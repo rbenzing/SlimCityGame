@@ -296,11 +296,12 @@ MUTCD citations below use 11th-edition section numbers.
   preview judges the grid road against the world as the move leaves it, with
   the same function. — [interaction.md](../ux/interaction.md#snapping-to-roads);
   `moveRoadEnd` and `gridRunRefusalAfter` in `src/world/freeroads.ts`
-- [R-roads-060] A grid drag into ground a road off the grid holds, anywhere but a tile
-  centre where the two meet, is refused in the preview with the world's own
-  sentence, never shown valid and refused after release. One predicate
-  decides it for the world's `buildRoad` and for the tool's preview against
-  the mirror. — [interaction.md](../ux/interaction.md#snapping-to-roads);
+- [R-roads-060] The world refuses a grid run into ground a road off the grid holds,
+  anywhere but a tile centre where the two meet. The road tool never sends
+  one: it plans the join of [R-roads-100], and its preview shows that plan
+  or the plan's refusal with the world's own sentence, never a road shown
+  valid and refused after release. One predicate decides it for the world's
+  `buildRoad` and for the tool's plan against the mirror. — [interaction.md](../ux/interaction.md#snapping-to-roads);
   `gridRunRefusal` in `src/world/freeroads.ts`
 - [R-roads-076] A road levels its footprint and a one-tile apron, and past a dead end the
   levelling runs out two tiles, each run-out cell taking the height of the

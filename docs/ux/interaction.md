@@ -97,7 +97,7 @@ snaps to a row or column.
 
 With snapping to roads on (see [Snapping to roads](#snapping-to-roads)), each
 click, and each end of a drag, snaps to what is already there: onto a road
-end within 10 m, onto an existing node within 4 m, onto an existing free road within 4 m of its centre
+end within 10 m, onto an existing node within 4 m, onto an existing free road its end would touch, at its centre
 line (splitting it with a new junction, in the same undo step as the new
 road), onto the centre of a grid road tile, or, with guide snapping on, into
 line with a road nearby. A curve that starts on the end of an existing road
@@ -200,10 +200,9 @@ save and a load, and traffic, utilities, services and the renderers all treat
 the two as separate roads (see
 [How roads meet](../world-sim/road-model/how-roads-meet-rank-replacement-and-transitions.md)).
 
-**The preview says what the commit will do.** A grid drag that would run into
-a road off the grid anywhere but at a tile centre it meets is shown refused,
-with the world's own reason, rather than shown valid and refused after
-release.
+**The preview says what the commit will do.** A drag that reaches or crosses
+a road off the grid is shown joined to it, or refused with the world's own
+reason ([geometry rules](../world-sim/road-network/geometry-rules.md)).
 
 **Status:** built.
 

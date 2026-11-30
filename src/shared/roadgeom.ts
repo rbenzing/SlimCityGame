@@ -484,18 +484,35 @@ export function bendBetween(
   });
 }
 
-/** The nearest two samples of two centre lines come, metres. */
-export function closestApproachM(p: readonly MPoint[], q: readonly MPoint[]): number {
+/** How far a point is from a sampled centre line, measured to its pieces, metres. */
+export function distanceToCentreLineM(p: MPoint, line: readonly MPoint[]): number {
   let best = Infinity;
-  for (const a of p) {
-    for (const b of q) {
-      const dx = a.x - b.x;
-      const dz = a.z - b.z;
-      const d = dx * dx + dz * dz;
-      if (d < best) best = d;
-    }
+  for (let i = 0; i < line.length; i++) {
+    const a = line[i]!;
+    const b = line[i + 1] ?? a;
+    const vx = b.x - a.x;
+    const vz = b.z - a.z;
+    const len2 = vx * vx + vz * vz;
+    const t =
+      len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.z - a.z) * vz) / len2));
+    const dx = p.x - (a.x + vx * t);
+    const dz = p.z - (a.z + vz * t);
+    const d = dx * dx + dz * dz;
+    if (d < best) best = d;
   }
   return Math.sqrt(best);
+}
+
+/**
+ * The nearest two sampled centre lines come, metres: each sample of one
+ * measured to the pieces of the other, so two roads running at a slant are
+ * not judged apart by the gaps between their samples.
+ */
+export function closestApproachM(p: readonly MPoint[], q: readonly MPoint[]): number {
+  let best = Infinity;
+  for (const a of p) best = Math.min(best, distanceToCentreLineM(a, q));
+  for (const b of q) best = Math.min(best, distanceToCentreLineM(b, p));
+  return best;
 }
 
 /** Where two straight pieces of centre line cross, strictly inside both. */
