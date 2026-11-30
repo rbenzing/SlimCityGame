@@ -510,7 +510,8 @@ describe('ServiceVehicleRenderer', () => {
     }
     expect(fire.instanceMatrix.updateRanges).toEqual([{ start: 0, count: 3 * 16 }]);
 
-    const { 9: _gone, ...rest } = live;
+    const rest = { ...live };
+    delete rest[9];
     renderer.setBuffer(makeBuffer(rest));
     renderer.update(0);
     expect(fire.count).toBe(2);

@@ -27,7 +27,8 @@
  *   --census       list the triangles each group and the five largest meshes submit, and how many
  *                  instances are in view;
  *   --profile      a CPU profile of the main thread over the baseline oblique and street views;
- *   --tag name     names the files written to the out directory (ablate-name.json / .md). */
+ *   --tag name     names the files written to the out directory (ablate-name.json / .md);
+ *   --traffic N    once the city has settled, stand N vehicles on its roads (dev hook fillTraffic). */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { hooksReady, tileCamera } from '../shots/lib/camera.mjs';
 import { launchBrowser } from '../shots/lib/session.mjs';
@@ -118,6 +119,7 @@ const flagValues = new Set([
   '--views',
   '--runs',
   '--tag',
+  '--traffic',
 ]);
 const base =
   args.find((a, i) => !a.startsWith('--') && !flagValues.has(args[i - 1] ?? '')) ??
@@ -134,6 +136,7 @@ const CENSUS = args.includes('--census');
 const PROFILE = args.includes('--profile');
 const RUNS = Number(flag('runs', 3));
 const TAG = flag('tag', 'run');
+const TRAFFIC = Number(flag('traffic', 0));
 const ONLY_CASES = flag('cases', undefined)?.split(',');
 const ONLY_VIEWS = flag('views', undefined)?.split(',');
 const WARMUP = 30;
@@ -913,6 +916,11 @@ try {
   );
   await settle('buildings', buildingCount);
   result.buildMs = Date.now() - started;
+
+  if (TRAFFIC > 0) {
+    result.traffic = await page.evaluate((n) => window.__slimcity.fillTraffic(n), TRAFFIC);
+    console.log('traffic', result.traffic, 'vehicles standing on the roads');
+  }
 
   const standing = await page.evaluate(() => window.__slimcity.readBuildings());
   if (args.includes('--build-only')) {

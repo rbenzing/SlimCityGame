@@ -283,7 +283,8 @@ describe('VehicleRenderer', () => {
       for (let i = 0; i < mesh.count; i++) expect(isHiddenAt(mesh, i)).toBe(false);
     }
 
-    const { 9: _gone, ...rest } = live;
+    const rest = { ...live };
+    delete rest[9];
     renderer.setBuffer(makeBuffer(rest));
     renderer.update(0);
     expect(car.count).toBe(2);
