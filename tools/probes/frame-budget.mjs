@@ -1202,7 +1202,9 @@ try {
             r.inView,
             r.culledWhole ? 1 : 0,
             r.castsShadow ? 1 : 0,
+            r.bufferBytes ?? 0,
           ]),
+        instanceBufferMB: rows.reduce((a, r) => a + (r.bufferBytes ?? 0), 0) / 1048576,
       };
       console.log('census', v.name, JSON.stringify(census[v.name]));
     }
