@@ -5,6 +5,7 @@
  * give one verdict; a step list that comes back ok lays as it stands.
  */
 
+import { TILE_METERS } from '../shared/constants';
 import {
   MIN_SEGMENT_M,
   distanceToCentreLineM,
@@ -160,17 +161,19 @@ function applyFreeDrag(
     const refusal = at === null ? null : split(at);
     if (refusal) return { ok: false, reason: refusal };
   }
-  // Every free road the line crosses is split where it crosses, and the road
-  // is laid as the pieces between those nodes.
+  // Every free road the line crosses is split where it crosses, and every
+  // grid road it crosses is met at the centre of the tile nearest the crossing;
+  // the road is laid as the pieces between those nodes.
   const crossings = crossingsOf(copy, geom);
   for (const c of crossings) {
     const refusal = split(c.at);
     if (refusal) return { ok: false, reason: refusal };
   }
+  const through = [...crossings, ...gridCrossingsOf(g, geom)].sort((a, b) => a.t - b.t);
   const pieces: SegmentGeom[] = [];
   let rest = geom;
   let done = 0;
-  for (const c of crossings) {
+  for (const c of through) {
     const [left, right] = splitGeom(rest, (c.t - done) / (1 - done), c.at);
     pieces.push(left);
     rest = right;
@@ -285,6 +288,40 @@ export function dragCommands(
     out.push(segment);
   }
   return out;
+}
+
+/**
+ * Where the centre line of `geom` crosses grid roads: for each run of road
+ * tiles it passes over, between its two ends, the centre of the tile in the
+ * middle of the run and how far along `geom` that is. A road that begins or
+ * ends on a grid road is joined there, not crossed.
+ */
+function gridCrossingsOf(g: SegmentGround, geom: SegmentGeom): Crossing[] {
+  const samples = sampleCentreLine(geom);
+  const tileOf = (p: MPoint): number =>
+    Math.floor(p.z / TILE_METERS) * g.size + Math.floor(p.x / TILE_METERS);
+  const onRoad = (p: MPoint): boolean => {
+    const idx = tileOf(p);
+    return (g.roadTier[idx] ?? 0) !== 0 && (g.roadElevation[idx] ?? 0) === 0;
+  };
+  const found: Crossing[] = [];
+  let i = 0;
+  while (i < samples.length) {
+    if (!onRoad(samples[i]!)) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j + 1 < samples.length && onRoad(samples[j + 1]!)) j++;
+    const mid = samples[(i + j) >> 1]!;
+    if (i > 0 && j < samples.length - 1) {
+      const tx = Math.floor(mid.x / TILE_METERS);
+      const tz = Math.floor(mid.z / TILE_METERS);
+      found.push({ at: { x: tileCentreCm(tx), z: tileCentreCm(tz) }, t: mid.t });
+    }
+    i = j + 1;
+  }
+  return found;
 }
 
 /** Every free road's centre line, sampled. */

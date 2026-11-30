@@ -453,3 +453,53 @@ describe('the world stays strict about what a raw command sends', () => {
     expect(freeRoadCount(h)).toBe(1);
   });
 });
+
+describe('a road dragged across a street on the grid', () => {
+  const row = (z: number): TilePoint[] => Array.from({ length: 41 }, (_, i) => ({ x: 40 + i, z }));
+  const withStreet = (): Harness => {
+    const h = sandboxed();
+    expect(run(h, 1, [{ kind: 'buildRoad', tier: RoadTier.TwoLane, tiles: row(50) }]).ok).toBe(
+      true,
+    );
+    return h;
+  };
+  /** The street is the row of tile centres at z = 1010 m. */
+  const from = { x: 820, z: 880 };
+  const to = { x: 900, z: 1140 };
+
+  it('is laid as two pieces that meet at the centre of the tile nearest the crossing', () => {
+    const h = withStreet();
+    const { plan } = toolPlan(h, ask(from, to));
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    const pieces = plan.steps.filter((s) => s.kind === 'segment');
+    expect(pieces).toHaveLength(2);
+    const joint = (pieces[0] as { b: { x: number; z: number } }).b;
+    expect(joint.z).toBe(101000);
+    expect(joint.x % 2000).toBe(1000);
+    // The kink: the node is at most half a tile from where the drawn line crosses the street.
+    const crossingX = from.x + ((1010 - from.z) / (to.z - from.z)) * (to.x - from.x);
+    expect(Math.abs(joint.x / 100 - crossingX)).toBeLessThanOrEqual(10);
+  });
+
+  it('is joined to the street at that tile and laid in one undo step', () => {
+    const h = withStreet();
+    const before = freeRoadsOf(h);
+    const ack = dragAck(h, 2, ask(from, to));
+    expect(ack.ok, ack.reason).toBe(true);
+    expect(linked(h, from, to)).toBe(true);
+    expect(linked(h, from, { x: 40 * 20 + 10, z: 1010 })).toBe(true);
+    expect(linked(h, to, { x: 80 * 20 + 10, z: 1010 })).toBe(true);
+    expect(run(h, 3, ack.inverse).ok).toBe(true);
+    expect(freeRoadsOf(h)).toEqual(before);
+  });
+
+  it('is refused at 25 degrees to the street, with the angle sentence', () => {
+    const h = withStreet();
+    const a = { x: 1000 - 75 * Math.cos(25 * DEG), z: 1010 - 75 * Math.sin(25 * DEG) };
+    const b = { x: 1000 + 75 * Math.cos(25 * DEG), z: 1010 + 75 * Math.sin(25 * DEG) };
+    const ack = dragAck(h, 2, ask(a, b));
+    expect(ack.ok).toBe(false);
+    expect(ack.reason).toMatch(/angle/i);
+  });
+});
