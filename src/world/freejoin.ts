@@ -18,6 +18,7 @@ import type { CmPoint, MPoint, SegmentGeom } from '../shared/roadgeom';
 import type { Command, GridState, RoadNet, RoadProfile, TilePoint } from '../shared/types';
 import {
   END_CLEARANCE_M,
+  NODE_SNAP_M,
   RUNS_INTO_FREE_ROAD,
   SPLIT_MATCH_M,
   deriveRoadFootprint,
@@ -34,7 +35,13 @@ import {
   splitSegment,
 } from './freeroads';
 import type { ProfileLookup, SegmentGround, SegmentRequest } from './freeroads';
-import { decodeRoadNetwork, encodeRoadNetwork, isFreeSegment, segmentGeom } from './roadnet';
+import {
+  decodeRoadNetwork,
+  encodeRoadNetwork,
+  isFreeSegment,
+  segmentGeom,
+  segmentsAt,
+} from './roadnet';
 
 /** One thing a drag lays, in the order it is laid. */
 export type DragStep =
@@ -166,7 +173,7 @@ function applyFreeDrag(
   // the road is laid as the pieces between those nodes.
   const crossings = crossingsOf(copy, geom);
   for (const c of crossings) {
-    const refusal = split(c.at);
+    const refusal = c.split ? split(c.at) : null;
     if (refusal) return { ok: false, reason: refusal };
   }
   const through = [...crossings, ...gridCrossingsOf(g, geom)].sort((a, b) => a.t - b.t);
@@ -191,10 +198,14 @@ function applyFreeDrag(
   return { ok: true, steps, piecesM, lengthM: piecesM.reduce((sum, m) => sum + m, 0) };
 }
 
-/** Where a line crosses the centre line of a free road: the point on that road, and how far along the line. */
+/**
+ * Where a line meets a road on its way: the point, and how far along the line.
+ * `split` says the road is cut there; a node already there is passed through.
+ */
 interface Crossing {
   at: CmPoint;
   t: number;
+  split: boolean;
 }
 
 /**
@@ -231,12 +242,34 @@ function crossingsOf(net: RoadNet, geom: SegmentGeom): Crossing[] {
         const hit = nearestRoadPoint(net, near, 0.5);
         const at = hit && hit.seg === s ? hit.at : near;
         if (!found.some((f) => Math.hypot(f.at.x - at.x, f.at.z - at.z) < 100)) {
-          found.push({ at, t });
+          found.push({ at, t, split: true });
         }
       }
     }
   }
-  return found.sort((a, b) => a.t - b.t);
+  // A road's node within the snap distance of the line is passed through, not
+  // cut round: the pieces end and start at the node, so the line may kink by
+  // up to that distance.
+  const ends = [mine[0]!, mine[mine.length - 1]!];
+  const vias: Crossing[] = [];
+  for (let n = 0; n < net.nodeSlots; n++) {
+    if (net.nodeLive[n] !== 1 || net.nodeTier[n] !== 0) continue;
+    if (!segmentsAt(net, n).some((s) => isFreeSegment(net, s))) continue;
+    const m = { x: net.nodeX[n]! / 100, z: net.nodeZ[n]! / 100 };
+    if (distanceToCentreLineM(m, mine) >= NODE_SNAP_M) continue;
+    if (ends.some((e) => Math.hypot(e.x - m.x, e.z - m.z) < NODE_SNAP_M)) continue;
+    let nearest = mine[0]!;
+    for (const s of mine) {
+      if (Math.hypot(s.x - m.x, s.z - m.z) < Math.hypot(nearest.x - m.x, nearest.z - m.z)) {
+        nearest = s;
+      }
+    }
+    vias.push({ at: { x: net.nodeX[n]!, z: net.nodeZ[n]! }, t: nearest.t, split: false });
+  }
+  const clear = found.filter(
+    (f) => !vias.some((v) => Math.hypot(f.at.x - v.at.x, f.at.z - v.at.z) < NODE_SNAP_M * 100),
+  );
+  return [...clear, ...vias].sort((a, b) => a.t - b.t);
 }
 
 /** What lays a plan's steps: the road's tier, profile and way it runs, and its section if it is not a preset. */
@@ -317,7 +350,7 @@ function gridCrossingsOf(g: SegmentGround, geom: SegmentGeom): Crossing[] {
     if (i > 0 && j < samples.length - 1) {
       const tx = Math.floor(mid.x / TILE_METERS);
       const tz = Math.floor(mid.z / TILE_METERS);
-      found.push({ at: { x: tileCentreCm(tx), z: tileCentreCm(tz) }, t: mid.t });
+      found.push({ at: { x: tileCentreCm(tx), z: tileCentreCm(tz) }, t: mid.t, split: false });
     }
     i = j + 1;
   }
@@ -386,29 +419,45 @@ export function planGridDrag(
       continue;
     }
     // The last good tile before the road's ground, and the first one past it.
+    // Only a drag that begins in the road's ground has no tile before it.
     let a = k - 1;
     while (a >= from && bad(tiles[a]!)) a--;
-    if (a < from) return refuse;
+    if (a < from && from > 0) return refuse;
     let b = k;
     while (b < tiles.length && bad(tiles[b]!)) b++;
-    if (!straight(tiles.slice(a, b + 1))) return refuse;
-    const start = centre(tiles[a]!);
+    const span = tiles.slice(Math.max(a, from), b + 1);
+    if (!straight(span)) return refuse;
+    const first = centre(span[0]!);
+    const last = centre(span[span.length - 1]!);
+    const run = { x: Math.sign(last.x - first.x), z: Math.sign(last.z - first.z) };
+    const reach = MIN_SEGMENT_M * 100;
+    // Where the line meets a road beyond the tiles it stands on: the nearest
+    // one before `first`, or the farthest one past `last`.
+    let start: CmPoint;
+    if (a >= from) {
+      start = first;
+    } else {
+      const probe = { a: last, b: { x: first.x - run.x * reach, z: first.z - run.z * reach } };
+      const before = crossingsOf(copy, { ...probe, control: null });
+      if (before.length === 0) return refuse;
+      start = before[before.length - 1]!.at;
+    }
     let end: CmPoint;
     if (b < tiles.length) {
-      end = centre(tiles[b]!);
+      end = last;
     } else {
-      // The drag stops in the road's ground: its line ends at the last road it reaches.
-      const last = centre(tiles[tiles.length - 1]!);
-      const run = { x: Math.sign(last.x - start.x), z: Math.sign(last.z - start.z) };
-      const reach = MIN_SEGMENT_M * 100;
-      const crossings = crossingsOf(copy, {
-        a: start,
-        b: { x: last.x + run.x * reach, z: last.z + run.z * reach },
-        control: null,
-      });
-      if (crossings.length === 0) return refuse;
-      end = crossings[crossings.length - 1]!.at;
+      const probe = { a: start, b: { x: last.x + run.x * reach, z: last.z + run.z * reach } };
+      const past = crossingsOf(copy, { ...probe, control: null });
+      if (past.length === 0) return refuse;
+      end = past[past.length - 1]!.at;
     }
+    if (start.x === end.x && start.z === end.z) return refuse;
+    // A line that meets no road is no piece off the grid, whatever it grazes.
+    const joins = crossingsOf(copy, { a: start, b: end, control: null }).length;
+    const ends = [start, end].filter(
+      (p) => nodeAt(copy, p) >= 0 || nearestRoadPoint(copy, p, SPLIT_MATCH_M),
+    );
+    if (joins === 0 && ends.length === 0) return refuse;
     const plan = applyFreeDrag(
       g,
       copy,
@@ -417,11 +466,9 @@ export function planGridDrag(
       false,
     );
     if (!plan.ok) return plan;
-    // A line that meets no road is no piece off the grid, whatever it grazes.
-    if (!plan.steps.some((s) => s.kind === 'split')) return refuse;
     free.push(...plan.steps);
     piecesM.push(...plan.piecesM);
-    runs.push(tiles.slice(from, a + 1));
+    if (a >= from) runs.push(tiles.slice(from, a + 1));
     from = b;
     k = b;
   }

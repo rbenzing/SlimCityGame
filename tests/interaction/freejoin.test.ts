@@ -572,3 +572,67 @@ describe('the tool’s verdict is the world’s', () => {
     }
   });
 });
+
+describe('a grid drag that starts on a road off the grid', () => {
+  const column = (x: number, from: number, to: number): TilePoint[] =>
+    Array.from({ length: to - from + 1 }, (_, i) => ({ x, z: from + i }));
+  const centreOf = (t: TilePoint): { x: number; z: number } => ({
+    x: t.x * 20 + 10,
+    z: t.z * 20 + 10,
+  });
+  /** Column 60 meets road A at about (1210, 1031), on tile row 51. */
+  const fromA51 = column(60, 51, 58);
+
+  it('joins as a drag that ends there does: connected to both halves of the road', () => {
+    const h = withRoadA();
+    const ack = gridAck(h, 2, fromA51);
+    expect(ack.ok, ack.reason).toBe(true);
+    const out = centreOf({ x: 60, z: 58 });
+    expect(linked(h, out, A0)).toBe(true);
+    expect(linked(h, out, A1)).toBe(true);
+  });
+
+  it('is one undo step and costs the sum of its pieces and runs', () => {
+    const h = withRoadA();
+    const before = freeRoadsOf(h);
+    const { commands } = (() => {
+      h.sim.handleMessage({ type: 'requestSave' });
+      const g = latestSaveGrid(h);
+      deriveRoadFootprint(g, g.roads!, () => null);
+      const plan = planGridDrag(g, g.roads!, fromA51, twoLane, () => null);
+      return { commands: plan.ok ? dragCommands(plan.steps, twoLane) : [] };
+    })();
+    expect(commands.length).toBeGreaterThan(0);
+    const whole = run(h, 2, commands);
+    expect(whole.ok, whole.reason).toBe(true);
+    const alone = withRoadA();
+    const sum = commands.reduce((cost, c, i) => cost + run(alone, 10 + i, [c]).cost, 0);
+    expect(whole.cost).toBe(sum);
+    expect(run(h, 3, whole.inverse).ok).toBe(true);
+    expect(freeRoadsOf(h)).toEqual(before);
+  });
+
+  it('joins a drag that starts on one road and ends on another, to both', () => {
+    const h = withRoadA();
+    const b0 = { x: A0.x, z: A0.z + 100 };
+    const b1 = { x: A1.x, z: A1.z + 100 };
+    run(h, 1, [
+      { kind: 'buildSegment', tier: RoadTier.TwoLane, a: cm(b0.x, b0.z), b: cm(b1.x, b1.z) },
+    ]);
+    const ack = gridAck(h, 2, column(60, 51, 56));
+    expect(ack.ok, ack.reason).toBe(true);
+    expect(linked(h, A0, b1)).toBe(true);
+    expect(linked(h, A1, b0)).toBe(true);
+  });
+
+  it('is refused at 25 degrees to the road, with the angle sentence', () => {
+    const h = sandboxed();
+    const a = { x: 1100, z: 1000 };
+    const b = { x: 1100 + 400 * Math.sin(25 * DEG), z: 1000 + 400 * Math.cos(25 * DEG) };
+    run(h, 1, [{ kind: 'buildSegment', tier: RoadTier.TwoLane, a: cm(a.x, a.z), b: cm(b.x, b.z) }]);
+    const ack = gridAck(h, 2, column(55, 51, 60));
+    expect(ack.ok).toBe(false);
+    expect(ack.reason).toMatch(/angle/i);
+    expect(freeRoadCount(h)).toBe(1);
+  });
+});
