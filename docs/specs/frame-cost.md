@@ -1,14 +1,14 @@
 # Frame cost
 
-- **Status:** Proposed
+- **Status:** Agreed
 
 **Owns:** the frame-time target on the card the browser picks, what a frame may submit, and how a render cost is measured.
 
 **Rules:**
 
-- Hold 16.7 ms a frame, settled, with 5,000 buildings standing, on the integrated card, in the five probe views. Proposed.
-- Submit only what the view or the shadow square can show: a layer that spans the map is split by map cell. Proposed.
-- An instanced pool draws its live instances; it never draws a full count with the unused slots hidden. Proposed.
+- Hold 16.7 ms a frame, settled, with 5,000 buildings standing, on the integrated card, in the five probe views. Not yet met.
+- Submit only what the view or the shadow square can show: a layer that spans the map is split by map cell `[R-render-057]`.
+- An instanced pool draws its live instances; it never draws a full count with the unused slots hidden `[R-render-056]`.
 - A frame-time figure names the buildings standing, the card and that the read was settled `[R-process-012]`.
 - Rank a cost by frame ms above the display's cap and by GPU ms below it `[R-process-012]`.
 - A cut merges with its gain measured by the probe on both cards; a cut the player can see is the user's choice.
@@ -21,7 +21,7 @@
 | City the target holds  | 5,000  | buildings | the user's goal; standing, not the probe's target  |
 | `SHADOW_SPAN_METERS`   | 360    | m         | `src/render/scene.ts`; a 720 m square, 2% of a map |
 | `MAX_VEHICLES`         | 1,024  | slots     | `src/shared/types.ts`; drawn in full for each kind |
-| Map cell (proposed)    | 320    | m         | 16 tiles; fixed by measurement in slice 1          |
+| `INSTANCE_CELL_CHUNKS` | 1      | chunks    | a cell of 16 tiles, 320 m; 2 is measured beside it |
 
 **Code:** `tools/probes/frame-budget.mjs` `--ablate --census --profile` — the cost mode; `src/render/framecostprobe.ts` — dev-only switches and the mesh census; `src/render/vehicles.ts` `VehicleRenderer`, `VehicleKitPool` — the pools the first cut changes.
 
@@ -89,6 +89,16 @@ Each slice re-runs the probe at 5,023 standing on both cards and reports its gai
 Slice 1 is expected to bring the four close views to the cap: hiding the cars alone already does in the street view, where 98% of them are off screen. The overview is the open case. The ceilings overlap, so they do not add; slice 1 should land it between 18 and 25 ms, and slices 2 and 3 are there to close the rest. Slice 3 is put to the user with fresh numbers, since it is the first cut that can be seen.
 
 Splitting a layer by cell adds draws, and each draw is a buffer write on the page. The cell size is therefore set by measurement: 320 m gives 256 cells a map, 640 m gives 64. A slice that lowers GPU time but raises the frame is not merged.
+
+## Slice 1: how it is built
+
+**Traffic and service pools.** Each kind of vehicle keeps its mesh of `MAX_VEHICLES` slots. Every frame the live vehicles of a kind are packed to the front of its mesh, `count` is set to their number, and only that range is uploaded. Nothing picks a vehicle, so an instance's place in the mesh carries no meaning; its tint still comes from its sim slot. These meshes stay untested against the view: there are at most 1,024 live cars a map.
+
+**Parked cars and trees.** A layer is one InstancedMesh for each kind in each occupied map cell. A cell is `INSTANCE_CELL_CHUNKS` chunks a side, on the grid the terrain, roads and lot grounds are already cut on. A caller names the tile when it takes a slot and keeps the handle it is given. A freed slot is hidden at its cell's centre, so the cell's bounds never reach the origin. A cell's bounds are recomputed when its instances change.
+
+**The shadow pass.** No code of its own. The sun's camera covers `SHADOW_SPAN_METERS` each side of the view's target, and three tests the same meshes against it, so cells outside the square drop out. The renderer's triangle count with shadows on and off proves it.
+
+**Measured with the slice.** The five views at 5,023 standing on both cards, before and after. The same with every traffic slot live, filled by a dev hook, since the probe's city has no traffic. A grown town with the sim running, before and after. Cells of one chunk against two.
 
 ## What was measured wrong before
 
