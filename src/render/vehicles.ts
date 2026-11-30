@@ -43,6 +43,7 @@ import { MAX_VEHICLES, VEHICLE_STRIDE, INACTIVE_VEHICLE_X, VehicleKind } from '.
 import { SNAPSHOT_HZ, TILE_METERS } from '../shared/constants';
 import { ROAD_Y_OFFSET } from './roadsmesh';
 import { CellInstancePool, InstanceSlots } from './cellpool';
+import { MIN_INSTANCE_CAPACITY } from './groundquad';
 
 /** The interval vehicles interpolate over until two snapshots have landed to measure one. */
 export const DEFAULT_SNAPSHOT_INTERVAL_MS = 1000 / SNAPSHOT_HZ;
@@ -689,7 +690,12 @@ export class VehicleKitPool {
 
   constructor(scene: THREE.Scene, kind: number, capacity: number) {
     this.kind = kind;
-    this.slots = new InstanceSlots(scene, kitMeshBuilder(kind), HIDDEN_MATRIX, capacity);
+    this.slots = new InstanceSlots(
+      scene,
+      kitMeshBuilder(kind),
+      HIDDEN_MATRIX,
+      Math.max(MIN_INSTANCE_CAPACITY, capacity),
+    );
   }
 
   get mesh(): THREE.InstancedMesh {

@@ -1,6 +1,20 @@
 import * as THREE from 'three';
 import { CHUNK_TILES, INSTANCE_CELL_CHUNKS, TILE_METERS } from '../shared/constants';
-import { MIN_INSTANCE_CAPACITY } from './groundquad';
+
+/**
+ * The uniform block limit WebGPU grants a device that asks for no more
+ * (maxUniformBufferBindingSize), and the bytes of one instance matrix.
+ */
+const UNIFORM_BLOCK_BYTES = 65536;
+const MATRIX_BYTES = 64;
+
+/**
+ * The fewest slots a cell's mesh is allocated: one more than fits the uniform
+ * block, so three reads its matrices as a vertex attribute and every cell mesh
+ * of a kind shares one pipeline whatever its capacity. Fewer slots would
+ * compile a program for each capacity.
+ */
+export const CELL_MESH_FLOOR = UNIFORM_BLOCK_BYTES / MATRIX_BYTES + 1;
 
 /**
  * Chunks a side of one pool cell. The shipped value is INSTANCE_CELL_CHUNKS;
@@ -34,7 +48,7 @@ export class InstanceSlots {
     private readonly hidden: THREE.Matrix4,
     capacity: number,
   ) {
-    this.capacity = Math.max(MIN_INSTANCE_CAPACITY, capacity);
+    this.capacity = capacity;
     this.mesh = this.newMesh(this.capacity);
     scene.add(this.mesh);
   }
@@ -142,7 +156,7 @@ export class CellInstancePool {
   constructor(
     private readonly scene: THREE.Scene,
     private readonly build: (capacity: number) => THREE.InstancedMesh,
-    private readonly initialCapacity = MIN_INSTANCE_CAPACITY,
+    private readonly initialCapacity = CELL_MESH_FLOOR,
   ) {}
 
   /** Takes a slot in the cell holding tile (tileX, tileZ). */
