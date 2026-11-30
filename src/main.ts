@@ -50,6 +50,7 @@ import {
   RoadFlow,
   RoadTier,
   VEHICLE_STRIDE,
+  VehicleKind,
   ZoneType,
   flowDirection,
   isFrontageTier,
@@ -3632,6 +3633,23 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       frameJsMs.length = 0;
       renderJsMs.length = 0;
       return taken;
+    };
+    // Stands n stopped vehicles on road tiles in a fixed pattern (a bus in 16, a truck in 8,
+    // the rest cars), so a paused city can be measured with traffic on its streets.
+    hook.fillTraffic = (n: number): number => {
+      const tiles = latestRoadTiles;
+      if (tiles.length === 0) return 0;
+      const count = Math.min(Math.max(0, Math.floor(n)), MAX_VEHICLES);
+      const step = Math.max(1, Math.floor(tiles.length / Math.max(1, count)));
+      const list: { x: number; z: number; heading: number; kind: number }[] = [];
+      for (let i = 0; i < count; i++) {
+        const tile = tiles[(i * step) % tiles.length]!;
+        const kind =
+          i % 16 === 1 ? VehicleKind.Bus : i % 8 === 0 ? VehicleKind.Truck : VehicleKind.Car;
+        list.push({ x: tileToWorld(tile.x), z: tileToWorld(tile.z), heading: 0, kind });
+      }
+      (hook.setVehicles as (l: typeof list) => void)(list);
+      return list.length;
     };
     // Which graphics backend draws the page: 'webgpu', or 'webgl2' on the fallback.
     hook.backend = (): string =>

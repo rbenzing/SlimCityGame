@@ -182,6 +182,106 @@ Draw calls (street / overview): base 426 / 1,107; hide buildings 83 / 612. Trian
 
 In the overview the render call equals the GPU time plus about 1 ms (28.1 against 26.9), so the call is waiting on the GPU there and the GPU sets the frame; in the street view the GPU (15.4) is under the cap and the frame is at it. The street render-call baseline of 23.8 ms in the scale table above is a read taken inside the post-build tail.
 
+## After slice 1 (5,023 standing, target 13,700)
+
+Slice 1: parked cars and trees one InstancedMesh a kind a map cell (`src/render/cellpool.ts`), moving-vehicle pools drawing live vehicles only. "main" is the tree before slice 1 plus the dev hooks of the probe (`fillTraffic`, the census columns). "cell N" is `?cell=N`, a cell N chunks (16 tiles) a side. Each run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --cases base --runs 3 --census --out tools/probes/framecost --tag s1-<build>-<card>` (`--cell N`, `--traffic 1024`, `--views` as stated); files are `ablate-s1-*`, `census-s1-*`. Mean and (sd) are over six readings. The machine was busier than for the tables above (main reads 34 ms in the street where it read 23 ms then; another user's browser tests ran in the background), so compare rows within these tables, not with the tables above. Cell meshes start at 1,025 slots: three reads a mesh's matrices as a uniform array while 64 bytes a slot fits the device's 64 KB uniform block (`Instance.js` line 43, `WebGPUCapabilities.js` line 42), and a program is compiled for each array length; one slot more than 1,024 reads them as an attribute, which does not depend on capacity.
+
+Integrated, base, three passes:
+
+| View | Build | GPU ms | render call ms | upload ms | upload MB | frame mean ms | frame p95 ms | draw calls | triangles |
+| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| 1-street | main | 19.3 (0.5) | 33.3 (0.7) | 14.9 (1.3) | 2.39 | 34.0 (0.8) | 51.0 (1.0) | 447 | 24.28M |
+| 1-street | cell 1 | 9.0 (0.3) | 18.3 (0.9) | 5.6 (2.3) | 2.23 | 19.1 (1.1) | 35.8 (2.1) | 542 | 7.57M |
+| 1-street | cell 2 | 9.3 (0.2) | 18.7 (0.5) | 5.9 (1.1) | 2.23 | 19.4 (0.5) | 37.2 (2.1) | 483 | 8.18M |
+| 1-street | cell 4 | 9.4 (0.7) | 18.9 (0.4) | 1.2 (0.1) | 2.23 | 19.7 (0.4) | 38.6 (1.5) | 457 | 9.43M |
+| 2-oblique | main | 17.9 (0.5) | 32.6 (1.0) | 18.5 (0.5) | 2.66 | 33.2 (1.0) | 49.9 (1.5) | 628 | 24.59M |
+| 2-oblique | cell 1 | 8.4 (0.3) | 24.1 (10.0) | 11.8 (10.1) | 2.49 | 24.5 (9.9) | 40.4 (8.6) | 708 | 7.97M |
+| 2-oblique | cell 2 | 10.4 (0.6) | 21.1 (0.9) | 4.7 (1.7) | 2.49 | 21.8 (1.0) | 39.2 (5.3) | 681 | 9.70M |
+| 2-oblique | cell 4 | 12.6 (1.2) | 23.1 (1.6) | 0.7 (0.1) | 2.49 | 23.9 (1.6) | 45.9 (1.5) | 652 | 13.41M |
+| 3-overview | main | 37.3 (1.0) | 52.6 (1.1) | 8.3 (0.5) | 2.69 | 53.3 (1.2) | 69.1 (0.5) | 1029 | 27.70M |
+| 3-overview | cell 1 | 30.1 (6.8) | 46.4 (15.5) | 28.7 (15.3) | 2.52 | 47.0 (15.6) | 63.1 (17.1) | 1427 | 13.71M |
+| 3-overview | cell 2 | 31.1 (0.4) | 41.6 (1.1) | 23.1 (1.2) | 2.52 | 42.3 (1.1) | 50.4 (7.0) | 1181 | 15.13M |
+| 3-overview | cell 4 | 32.1 (1.6) | 42.7 (1.6) | 25.2 (1.6) | 2.52 | 43.4 (1.6) | 58.0 (5.9) | 1085 | 17.89M |
+| 4-oblique-night | main | 17.9 (0.7) | 32.3 (1.2) | 17.4 (1.7) | 2.66 | 33.1 (1.3) | 45.6 (8.3) | 628 | 24.59M |
+| 4-oblique-night | cell 1 | 8.5 (0.3) | 24.1 (9.1) | 10.5 (10.3) | 2.49 | 24.6 (9.0) | 40.4 (8.7) | 697 | 7.75M |
+| 4-oblique-night | cell 2 | 9.3 (0.6) | 18.9 (1.0) | 3.5 (1.8) | 2.49 | 19.7 (1.0) | 37.8 (2.3) | 671 | 8.40M |
+| 4-oblique-night | cell 4 | 12.9 (0.2) | 23.1 (0.4) | 0.7 (0.0) | 2.49 | 23.9 (0.4) | 46.1 (1.0) | 651 | 12.96M |
+| 5-water | main | 16.8 (0.8) | 30.7 (0.9) | 14.9 (0.5) | 2.36 | 31.3 (0.9) | 39.1 (7.3) | 457 | 24.01M |
+| 5-water | cell 1 | 6.8 (0.6) | 20.4 (8.5) | 9.5 (10.2) | 2.19 | 21.0 (8.5) | 33.3 (15.1) | 461 | 6.98M |
+| 5-water | cell 2 | 8.2 (0.1) | 17.0 (0.4) | 4.8 (0.5) | 2.19 | 17.7 (0.4) | 34.3 (1.4) | 446 | 7.45M |
+| 5-water | cell 4 | 8.7 (0.8) | 16.9 (1.6) | 6.2 (2.6) | 2.19 | 17.7 (1.6) | 31.3 (9.2) | 446 | 8.99M |
+
+Discrete, base, three passes:
+
+| View | Build | GPU ms | render call ms | upload ms | upload MB | frame mean ms | frame p95 ms | draw calls | triangles |
+| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| 1-street | main | 8.3 (0.1) | 12.8 (0.2) | 1.9 (0.6) | 2.39 | 13.5 (0.1) | 15.9 (0.4) | 447 | 24.28M |
+| 1-street | cell 1 | 3.1 (0.1) | 13.7 (1.2) | 0.6 (0.1) | 2.23 | 14.5 (1.2) | 21.6 (6.9) | 542 | 7.57M |
+| 1-street | cell 2 | 3.3 (0.1) | 11.2 (2.6) | 0.5 (0.1) | 2.23 | 11.7 (2.7) | 18.0 (8.1) | 483 | 8.18M |
+| 1-street | cell 4 | 3.6 (0.1) | 10.7 (0.3) | 0.5 (0.0) | 2.23 | 11.2 (0.4) | 15.2 (0.6) | 457 | 9.43M |
+| 2-oblique | main | 8.5 (0.1) | 14.1 (0.8) | 1.1 (0.5) | 2.66 | 14.9 (0.9) | 18.2 (1.7) | 628 | 24.59M |
+| 2-oblique | cell 1 | 3.4 (0.1) | 19.7 (4.5) | 0.8 (0.1) | 2.49 | 20.5 (4.6) | 37.7 (9.4) | 708 | 7.97M |
+| 2-oblique | cell 2 | 4.1 (0.2) | 13.0 (1.6) | 0.6 (0.1) | 2.49 | 13.5 (1.6) | 23.9 (9.6) | 681 | 9.70M |
+| 2-oblique | cell 4 | 5.3 (0.3) | 15.1 (1.6) | 0.7 (0.1) | 2.49 | 15.8 (1.6) | 32.9 (2.4) | 652 | 13.41M |
+| 3-overview | main | 12.9 (0.1) | 18.4 (0.2) | 1.0 (0.1) | 2.69 | 19.0 (0.3) | 38.2 (0.9) | 1029 | 27.70M |
+| 3-overview | cell 1 | 7.9 (0.2) | 26.9 (4.3) | 0.8 (0.1) | 2.52 | 27.7 (4.3) | 46.7 (0.2) | 1427 | 13.71M |
+| 3-overview | cell 2 | 9.7 (0.8) | 17.2 (2.0) | 0.7 (0.0) | 2.52 | 17.8 (2.0) | 33.1 (1.5) | 1181 | 15.13M |
+| 3-overview | cell 4 | 10.5 (0.6) | 17.1 (1.5) | 0.7 (0.1) | 2.52 | 17.7 (1.5) | 33.5 (0.7) | 1085 | 17.89M |
+| 4-oblique-night | main | 8.5 (0.1) | 13.5 (0.5) | 1.5 (0.3) | 2.66 | 14.2 (0.5) | 17.9 (1.3) | 628 | 24.59M |
+| 4-oblique-night | cell 1 | 3.3 (0.2) | 17.0 (1.2) | 0.7 (0.0) | 2.49 | 17.6 (1.2) | 33.5 (6.6) | 697 | 7.75M |
+| 4-oblique-night | cell 2 | 3.5 (0.1) | 12.6 (2.0) | 0.6 (0.1) | 2.49 | 13.2 (1.9) | 24.6 (6.8) | 671 | 8.40M |
+| 4-oblique-night | cell 4 | 5.3 (0.1) | 12.9 (1.5) | 0.7 (0.1) | 2.49 | 13.4 (1.5) | 28.9 (6.0) | 651 | 12.96M |
+| 5-water | main | 8.9 (0.0) | 13.6 (0.0) | 2.7 (0.5) | 2.36 | 14.4 (0.0) | 16.7 (0.4) | 457 | 24.01M |
+| 5-water | cell 1 | 3.5 (0.1) | 12.4 (1.6) | 0.5 (0.1) | 2.19 | 13.0 (1.7) | 16.2 (1.7) | 461 | 6.98M |
+| 5-water | cell 2 | 4.0 (0.2) | 9.8 (1.0) | 0.5 (0.0) | 2.19 | 10.3 (1.1) | 15.0 (1.3) | 446 | 7.45M |
+| 5-water | cell 4 | 4.6 (0.3) | 10.0 (1.0) | 0.5 (0.0) | 2.19 | 10.6 (1.0) | 14.7 (0.6) | 446 | 8.99M |
+
+Instance buffers (matrix and colour of every instanced mesh) and the renderer's triangles with shadows on and off, street view, integrated:
+
+| Build | instance buffers MB | triangles on | triangles off | draw calls on / off |
+| ---- | ---- | ---- | ---- | ---- |
+| main | 48.0 | 24.28M | 12.76M | 447 / 268 |
+| cell 1 | 114.8 | 7.57M | 4.48M | 542 / 333 |
+| cell 2 | 65.3 | 8.18M | 4.73M | 483 / 289 |
+| cell 4 | 52.1 | 9.43M | 5.45M | 457 / 274 |
+
+With 1,024 vehicles standing on the roads (integrated, base, three passes):
+
+| View | Build | GPU ms | render call ms | upload ms | frame mean ms | frame p95 ms | draw calls | triangles |
+| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| 1-street | main | 17.7 (0.2) | 30.6 (0.5) | 12.5 (0.5) | 31.9 (0.5) | 39.5 (6.0) | 447 | 24.28M |
+| 1-street | cell 2 | 9.5 (0.1) | 18.4 (0.2) | 6.5 (0.8) | 19.6 (0.3) | 34.9 (0.4) | 489 | 8.59M |
+| 3-overview | main | 32.0 (0.2) | 46.5 (1.0) | 7.0 (0.3) | 47.7 (0.9) | 59.7 (3.3) | 1029 | 27.70M |
+| 3-overview | cell 2 | 28.2 (0.3) | 38.0 (1.0) | 19.0 (0.9) | 39.2 (0.9) | 50.7 (2.1) | 1187 | 15.54M |
+| 4-oblique-night | main | 17.2 (0.2) | 31.0 (1.0) | 15.6 (0.3) | 32.2 (1.0) | 46.0 (1.1) | 628 | 24.59M |
+| 4-oblique-night | cell 2 | 9.1 (0.1) | 18.9 (0.6) | 2.0 (0.2) | 20.1 (0.6) | 34.6 (0.7) | 677 | 8.81M |
+
+Census, integrated, main against cell 2 (meshes drawn / in the scene; triangles drawn / in view):
+
+| Group | Build | street meshes | street triangles drawn | street triangles in view | overview meshes | overview triangles drawn | overview triangles in view |
+| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| vehicles | main | 13/16 | 5.93M | 0.10M | 16/16 | 5.99M | 1.22M |
+| vehicles | cell 2 | 11/13 | 0.02M | 0.00M | 13/13 | 0.03M | 0.00M |
+| lots | main | 26/728 | 0.41M | 0.41M | 245/728 | 2.09M | 2.09M |
+| lots | cell 2 | 30/799 | 0.43M | 0.42M | 281/799 | 4.34M | 3.16M |
+| roads | main | 25/246 | 0.37M | 0.37M | 111/246 | 1.54M | 1.54M |
+| roads | cell 2 | 25/246 | 0.37M | 0.37M | 111/246 | 1.54M | 1.54M |
+| buildings | main | 147/292 | 2.73M | 0.23M | 263/292 | 2.95M | 0.99M |
+| buildings | cell 2 | 147/292 | 2.73M | 0.23M | 263/292 | 2.95M | 0.99M |
+| trees | main | 4/4 | 2.78M | 0.09M | 4/4 | 2.78M | 0.44M |
+| trees | cell 2 | 23/189 | 0.41M | 0.19M | 107/189 | 1.77M | 0.89M |
+| other:cellpool | cell 2 | 9/40 | 0.23M | 0.09M | 23/40 | 0.54M | 0.31M |
+| furniture | main | 5/5 | 0.47M | 0.04M | 5/5 | 0.47M | 0.16M |
+| furniture | cell 2 | 5/5 | 0.47M | 0.04M | 5/5 | 0.47M | 0.16M |
+
+Notes on the census table: on main the parked cars and home cars count under `vehicles` (the pool class lives in `vehicles.ts`); on this branch the parked cars count under `lots` and the home cars under `other:cellpool`. "Meshes" is drawn / in the scene; a mesh three drops whole is not drawn.
+
+Sun shadow (grown town, WebGPU, `__slimcity.setShadows`): shadows draw. At mid-morning a water tower throws a dark soft-edged shadow across the grass and its pad, and poles lay thin shadows on the road; at noon the tower's shadow is a short dark patch on its pad. Parked cars, trees and low walls show no shadow of their own in the frames taken (the sun is behind them from that camera). With `setShadows(false)` all of it is gone. `setShadows(false)` followed by `setShadows(true, 4096)` does not bring the shadow back and logs `Cannot read properties of null (reading 'depthTexture')` once (`src/main.ts` hook `setShadows`).
+
+Grown town, sim at speed 1, oblique view (600 frames after 12 s): main 55 and 64 ms mean (p95 217 and 233), this branch 45 and 47 ms (p95 208 and 208). Both have a p95 near 200 ms from the sim's snapshot work. Frames a second apart show cars moving on the street, parked cars and trees in place, no flicker.
+
+Tint: on the WebGL2 fallback a parked car, a bus body and building walls show a high-frequency speckle; on WebGPU the same crops are flat, on main and on this branch.
+
 ## Not measured
 
 - A live simulation: the sim is paused, so traffic and walkers do not move and no snapshots arrive. The 29 to 47 ms of a played city may include per-frame buffer updates from motion that this run does not have.

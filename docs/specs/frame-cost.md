@@ -1,14 +1,14 @@
 # Frame cost
 
-- **Status:** Proposed
+- **Status:** Agreed
 
 **Owns:** the frame-time target on the card the browser picks, what a frame may submit, and how a render cost is measured.
 
 **Rules:**
 
-- Hold 16.7 ms a frame, settled, with 5,000 buildings standing, on the integrated card, in the five probe views. Proposed.
-- Submit only what the view or the shadow square can show: a layer that spans the map is split by map cell. Proposed.
-- An instanced pool draws its live instances; it never draws a full count with the unused slots hidden. Proposed.
+- Hold 16.7 ms a frame, settled, with 5,000 buildings standing, on the integrated card, in the five probe views. Not yet met.
+- Submit only what the view or the shadow square can show: a layer that spans the map is split by map cell `[R-render-057]`.
+- An instanced pool draws its live instances; it never draws a full count with the unused slots hidden `[R-render-056]`.
 - A frame-time figure names the buildings standing, the card and that the read was settled `[R-process-012]`.
 - Rank a cost by frame ms above the display's cap and by GPU ms below it `[R-process-012]`.
 - A cut merges with its gain measured by the probe on both cards; a cut the player can see is the user's choice.
@@ -21,13 +21,14 @@
 | City the target holds  | 5,000  | buildings | the user's goal; standing, not the probe's target  |
 | `SHADOW_SPAN_METERS`   | 360    | m         | `src/render/scene.ts`; a 720 m square, 2% of a map |
 | `MAX_VEHICLES`         | 1,024  | slots     | `src/shared/types.ts`; drawn in full for each kind |
-| Map cell (proposed)    | 320    | m         | 16 tiles; fixed by measurement in slice 1          |
+| `INSTANCE_CELL_CHUNKS` | 2      | chunks    | a cell of 32 tiles, 640 m; lowest frame of 1, 2, 4 |
+| `CELL_MESH_FLOOR`      | 1,025  | slots     | three's attribute path: one pipeline for a kind    |
 
 **Code:** `tools/probes/frame-budget.mjs` `--ablate --census --profile` — the cost mode; `src/render/framecostprobe.ts` — dev-only switches and the mesh census; `src/render/vehicles.ts` `VehicleRenderer`, `VehicleKitPool` — the pools the first cut changes.
 
 **Tests:** `src/render/framecostprobe.test.ts` — the census counts triangles, live instances and instances in view; a switch hides its group only.
 
-**Open:** the build has not started; the four items under "Not known yet" are logged in [the roadmap](../ROADMAP.md).
+**Open:** slice 1 is built and the target is not yet met; slices 2 and 3 and the items under "Not known yet" are logged in [the roadmap](../ROADMAP.md).
 
 ## What a city of 5,000 costs today
 
@@ -86,9 +87,38 @@ Each slice re-runs the probe at 5,023 standing on both cards and reports its gai
 | 3 | Far detail: a simpler parked car and lot ground past a set distance | not measured; 3.3 M triangles of cars and lots stay on screen in the overview | detail too small to see at that distance, to be shown in frames first |
 | 3 | Antialiasing by a post pass in place of the built-in kind | 3.7 to 6.3 ms of GPU time, none of the frame today | thin lines (wires, paint, poles) shimmer more in motion |
 
-Slice 1 is expected to bring the four close views to the cap: hiding the cars alone already does in the street view, where 98% of them are off screen. The overview is the open case. The ceilings overlap, so they do not add; slice 1 should land it between 18 and 25 ms, and slices 2 and 3 are there to close the rest. Slice 3 is put to the user with fresh numbers, since it is the first cut that can be seen.
+Slice 1 is built; its measured gain is under "After slice 1". The ceilings overlap, so they do not add. Slices 2 and 3 are there to close the rest, and slice 3 is put to the user with fresh numbers, since it is the first cut that can be seen.
 
-Splitting a layer by cell adds draws, and each draw is a buffer write on the page. The cell size is therefore set by measurement: 320 m gives 256 cells a map, 640 m gives 64. A slice that lowers GPU time but raises the frame is not merged.
+Splitting a layer by cell adds draws, and each draw is a buffer write on the page. The cell size is therefore set by measurement. A slice that lowers GPU time but raises the frame is not merged.
+
+## Slice 1: how it is built
+
+**Traffic and service pools.** Each kind of vehicle keeps its mesh of `MAX_VEHICLES` slots. Every frame the live vehicles of a kind are packed to the front of its mesh, `count` is set to their number, and only that range is uploaded. Nothing picks a vehicle, so an instance's place in the mesh carries no meaning; its tint still comes from its sim slot. These meshes stay untested against the view: there are at most 1,024 live cars a map.
+
+**Parked cars and trees.** A layer is one InstancedMesh for each kind in each occupied map cell. A cell is `INSTANCE_CELL_CHUNKS` chunks a side, on the grid the terrain, roads and lot grounds are already cut on. A caller names the tile when it takes a slot and keeps the handle it is given. A freed slot is hidden at its cell's centre, so the cell's bounds never reach the origin. A cell's bounds are recomputed when its instances change.
+
+**The shadow pass.** No code of its own. The sun's camera covers `SHADOW_SPAN_METERS` each side of the view's target, and three tests the same meshes against it, so cells outside the square drop out. The renderer's triangle count with shadows on and off proves it.
+
+**A cell's mesh.** It starts at `CELL_MESH_FLOOR` slots and doubles. Three reads a smaller mesh's matrices as a uniform array whose length is compiled into the program, so every capacity below the floor would cost a pipeline of its own.
+
+## After slice 1
+
+5,023 standing, settled, sim paused, frame ms as the mean, before and after. The machine was busier than for the first tables, so read each row against itself; the other tables are in `tools/probes/framecost/README.md`.
+
+| View     | Integrated frame | Integrated GPU | Discrete frame | Discrete GPU |
+| -------- | ---------------- | -------------- | -------------- | ------------ |
+| Street   | 34.0 to 19.4     | 19.3 to 9.3    | 13.5 to 11.7   | 8.3 to 3.3   |
+| Oblique  | 33.2 to 21.8     | 17.9 to 10.4   | 14.9 to 13.5   | 8.5 to 4.1   |
+| Overview | 53.3 to 42.3     | 37.3 to 31.1   | 19.0 to 17.8   | 12.9 to 9.7  |
+| Night    | 33.1 to 19.7     | 17.9 to 9.3    | 14.2 to 13.2   | 8.5 to 3.5   |
+| Water    | 31.3 to 17.7     | 16.8 to 8.2    | 14.4 to 10.3   | 8.9 to 4.0   |
+
+- **The cell size.** Cells of 320 m cut the most triangles and add the most draws: 1,427 in the overview against 1,029. The discrete card then runs slower than before, 27.7 ms against 19.0. Cells of 640 m are faster than before in every view on both cards; cells of 1,280 m are no better.
+- **Triangles.** A street-level frame submits 8.2 million, down from 24.3 million. Its shadow pass submits 3.5 million, down from 11.5 million, which is the proof that the pass now skips cells.
+- **Memory.** Instance buffers take 65 MB, up from 48 MB; cells of 320 m would take 115 MB.
+- **With traffic.** With all 1,024 vehicles standing on the roads, the integrated card's street frame falls from 31.9 to 19.6 ms and its overview from 47.7 to 39.2 ms.
+- **The page now sets the frame up close.** On the integrated card the street view's GPU time is 9.3 ms and its frame 19.4 ms: the render call takes 18.7 ms of it. Slice 2, fewer draws, is therefore next.
+- **The overview is still far over.** Most of the map is on screen there, so skipping cells gains little: 31.1 ms of GPU time remains.
 
 ## What was measured wrong before
 
@@ -96,7 +126,7 @@ The figure of 29 to 47 ms for "a city of 3,000 buildings" was wrong twice. The p
 
 ## Not known yet
 
-- A running simulation. The probe city has no power or water, so the sim stays paused: no car moves and no snapshot arrives. A played save must be measured before slice 1 is called done.
+- What a running simulation costs at 5,000 buildings. A small grown town, sim at speed 1, draws at 45 to 47 ms a frame on the integrated card (55 to 64 before slice 1), and one frame in twenty takes 210 to 230 ms. That is the page's work when a snapshot arrives, not the GPU, and it is not yet broken down. The probe's city cannot run: it has no power or water.
 - Why the page's render call takes about 30 seconds to settle after a build, and whether one placed building starts it.
 - The page's own time on the integrated card. Its render call waits on the GPU, so the two cannot be told apart until the GPU time falls.
 - Why the probe stands 37% to 47% of what it is asked for. It should take the count to stand.
@@ -106,4 +136,5 @@ The figure of 29 to 47 ms for "a city of 3,000 buildings" was wrong twice. The p
 - The target city is 5,000 buildings standing, not 3,000: the user's goal, and the size the first measurement claimed but never built.
 - The target card is the integrated one, since a browser picks it; the discrete card must not get slower.
 - Cuts that lose nothing come first, over turning off shadows, bloom or antialiasing: the measured waste is larger than any of the three.
+- A cell is 640 m, not 320 m: the smaller cell's extra draws made the discrete card slower than it was, and cost 115 MB against 65 MB.
 - Layers are split by map cell rather than culled per instance on the page: 250,000 tests a frame would move the cost to the page, which already limits the discrete card.

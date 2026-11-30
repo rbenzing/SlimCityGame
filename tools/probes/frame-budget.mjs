@@ -24,10 +24,12 @@
  *                  time, `--runs N` passes (default 3), every case interleaved with the baseline;
  *   --cases a,b    only these cases (see CASES); --views 1-street,3-overview only these views;
  *   --noaa         load the page with antialiasing off (a fresh renderer, so a separate run);
+ *   --cell N       load the page with the parked-car and tree cells N chunks a side (dev only);
  *   --census       list the triangles each group and the five largest meshes submit, and how many
  *                  instances are in view;
  *   --profile      a CPU profile of the main thread over the baseline oblique and street views;
- *   --tag name     names the files written to the out directory (ablate-name.json / .md). */
+ *   --tag name     names the files written to the out directory (ablate-name.json / .md);
+ *   --traffic N    once the city has settled, stand N vehicles on its roads (dev hook fillTraffic). */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { hooksReady, tileCamera } from '../shots/lib/camera.mjs';
 import { launchBrowser } from '../shots/lib/session.mjs';
@@ -118,6 +120,8 @@ const flagValues = new Set([
   '--views',
   '--runs',
   '--tag',
+  '--traffic',
+  '--cell',
 ]);
 const base =
   args.find((a, i) => !a.startsWith('--') && !flagValues.has(args[i - 1] ?? '')) ??
@@ -134,6 +138,8 @@ const CENSUS = args.includes('--census');
 const PROFILE = args.includes('--profile');
 const RUNS = Number(flag('runs', 3));
 const TAG = flag('tag', 'run');
+const TRAFFIC = Number(flag('traffic', 0));
+const CELL = flag('cell', undefined);
 const ONLY_CASES = flag('cases', undefined)?.split(',');
 const ONLY_VIEWS = flag('views', undefined)?.split(',');
 const WARMUP = 30;
@@ -587,7 +593,11 @@ await page.addInitScript(
 
 const result = { seed: SEED, target: TARGET, frames: FRAMES };
 try {
-  const query = [NOAA ? 'noaa' : '', ABLATE || CENSUS || PROFILE ? 'gputime' : '']
+  const query = [
+    NOAA ? 'noaa' : '',
+    ABLATE || CENSUS || PROFILE ? 'gputime' : '',
+    CELL ? `cell=${CELL}` : '',
+  ]
     .filter(Boolean)
     .join('&');
   await page.goto(query ? `${base.replace(/\/$/, '')}/?${query}` : base, {
@@ -835,7 +845,10 @@ try {
     }, t);
     await page.waitForTimeout(2000);
     phase = t;
+    // The snapshot that carried the phase also replaced the parked traffic.
+    if (trafficOn) await page.evaluate((n) => window.__slimcity.fillTraffic(n), TRAFFIC);
   };
+  let trafficOn = false;
 
   const readViews = async (tag) => {
     const rows = [];
@@ -913,6 +926,12 @@ try {
   );
   await settle('buildings', buildingCount);
   result.buildMs = Date.now() - started;
+
+  if (TRAFFIC > 0) {
+    result.traffic = await page.evaluate((n) => window.__slimcity.fillTraffic(n), TRAFFIC);
+    console.log('traffic', result.traffic, 'vehicles standing on the roads');
+    trafficOn = result.traffic > 0;
+  }
 
   const standing = await page.evaluate(() => window.__slimcity.readBuildings());
   if (args.includes('--build-only')) {
@@ -1143,12 +1162,21 @@ try {
           trianglesSubmitted: 0,
           trianglesInView: 0,
           uncullable: 0,
+          meshesDrawn: 0,
+          instancesDrawn: 0,
+          trianglesDrawn: 0,
         });
         g.meshes++;
         g.instances += r.instances;
         g.inView += r.inView;
         g.trianglesSubmitted += r.instances * r.trianglesEach;
         g.trianglesInView += r.inView * r.trianglesEach;
+        // A mesh three drops whole is not drawn: only the others submit their instances.
+        if (!r.culledWhole) {
+          g.meshesDrawn++;
+          g.instancesDrawn += r.instances;
+          g.trianglesDrawn += r.instances * r.trianglesEach;
+        }
         if (!r.frustumCulled) g.uncullable++;
       }
       const top = rows
@@ -1165,6 +1193,18 @@ try {
         sceneTrianglesInView: rows.reduce((a, r) => a + r.inView * r.trianglesEach, 0),
         byGroup,
         top,
+        instancedRows: rows
+          .filter((r) => r.instanced && r.instances > 0)
+          .map((r) => [
+            r.group,
+            r.instances,
+            r.trianglesEach,
+            r.inView,
+            r.culledWhole ? 1 : 0,
+            r.castsShadow ? 1 : 0,
+            r.bufferBytes ?? 0,
+          ]),
+        instanceBufferMB: rows.reduce((a, r) => a + (r.bufferBytes ?? 0), 0) / 1048576,
       };
       console.log('census', v.name, JSON.stringify(census[v.name]));
     }

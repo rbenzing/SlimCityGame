@@ -33,10 +33,12 @@ import {
   BuildingState,
   VehicleKind,
 } from '../shared/types';
+import { TILE_METERS } from '../shared/constants';
+import type { CellInstancePool, CellSlot } from './cellpool';
 import { maxHeightOverRect } from './footprint';
 import { InstancedSlotPool, massingLifecycleTint } from './massing';
 import { isHouseEntry } from './archetypes';
-import { sizeForKind, variantScaleForKind, VehicleKitPool, VEHICLE_PALETTE_HEX } from './vehicles';
+import { kitCellPool, sizeForKind, variantScaleForKind, VEHICLE_PALETTE_HEX } from './vehicles';
 import { materialHex, saturatedHex } from './palette';
 import { FRAME_DARKEN, deriveFacadeParams } from './facade';
 import { NO_STREETS, type StreetLookup } from './frontage';
@@ -452,7 +454,7 @@ interface OwnedSlot {
 
 interface HouseSlots {
   parts: OwnedSlot[];
-  cars: number[];
+  cars: CellSlot[];
 }
 
 /** A frame rectangle as a world-space box: its centre, the yaw it turns by and its extents along its own X and Z. */
@@ -507,7 +509,7 @@ export class HouseRoofRenderer {
   private readonly catalogById: Map<string, BuildingCatalogEntry>;
   private readonly nightFactorUniform = uniform(0);
   private readonly pools: Record<HousePart, InstancedSlotPool>;
-  private readonly carPool: VehicleKitPool;
+  private readonly carPool: CellInstancePool;
   private readonly buildingSlots = new Map<number, HouseSlots>();
   private readonly lotPlans = new Map<number, { plan: HouseLotPlan; state: BuildingState }>();
   private readonly fenceBook = new FenceBook();
@@ -559,7 +561,7 @@ export class HouseRoofRenderer {
     // Cars are real vehicle-kit models, lit naturally (they darken with the
     // scene at night, like the lot-parked cars in parked.ts) — body-only
     // palette tint, lights off.
-    this.carPool = new VehicleKitPool(scene, VehicleKind.Car, INITIAL_KIT_CAPACITY);
+    this.carPool = kitCellPool(scene, VehicleKind.Car);
   }
 
   private kitMaterial(vertexColors: boolean): MeshStandardNodeMaterial {
@@ -628,16 +630,16 @@ export class HouseRoofRenderer {
   }
 
   carCount(): number {
-    return this.carPool.usedSlots();
+    return this.carPool.liveCount();
   }
 
   /** Car slots a building owns, one per drive while it is Active. For tests/introspection. */
-  carSlotsFor(buildingId: number): number[] {
+  carSlotsFor(buildingId: number): CellSlot[] {
     return this.buildingSlots.get(buildingId)?.cars ?? [];
   }
 
-  getCarMatrix(slot: number, out: THREE.Matrix4): void {
-    this.carPool.mesh.getMatrixAt(slot, out);
+  getCarMatrix(slot: CellSlot, out: THREE.Matrix4): void {
+    this.carPool.getMatrix(slot, out);
   }
 
   /** Frees a home's fence and stands it again, cut back to the lot's own line by the lots beside it. */
@@ -928,17 +930,20 @@ export class HouseRoofRenderer {
           Math.floor(hash1(seed + HASH_SLOT_CAR_VARIANT) * 3),
         );
         const sy = size[1] * variant[1];
-        const slot = this.carPool.allocate();
+        const slot = this.carPool.take(
+          Math.floor(at.x / TILE_METERS),
+          Math.floor(at.z / TILE_METERS),
+        );
         // Kit geometry is a unit cube with its base at y=-0.5: scale sets real
         // meters and the center rides at the drive surface + half height.
         _position.set(at.x, this.heightAt(at.x, at.z) + DRIVE_Y_OFFSET + sy / 2, at.z);
         _quaternion.setFromAxisAngle(_yAxis, inwardYaw(plan.frame));
         _scale.set(size[0] * variant[0], sy, size[2] * variant[2]);
         _matrix.compose(_position, _quaternion, _scale);
-        this.carPool.mesh.setMatrixAt(slot, _matrix);
+        this.carPool.setMatrix(slot, _matrix);
         const ci = Math.floor(hash1(seed + HASH_SLOT_CAR_COLOR) * CAR_PALETTE.length);
         _color.setHex(CAR_PALETTE[Math.min(CAR_PALETTE.length - 1, ci)]!);
-        this.carPool.mesh.setColorAt(slot, _color);
+        this.carPool.setColor(slot, _color);
         slots.cars.push(slot);
       });
     }

@@ -1,0 +1,15 @@
+# Truths — Rendering: what a frame submits
+
+Back to [the index](../GROUND-TRUTHS.md).
+
+- [R-render-055] A mesh uses at most 8 vertex buffers, WebGPU's limit: pack scalars into
+  `vec4` attributes. WebGL2 allows 16, so only a WebGPU run shows the fault.
+  — [water-surface.md](../specs/water-surface.md)
+- [R-render-056] An instanced pool draws its live instances only: `count` is the live
+  number and only that range is uploaded. A pool never draws its capacity
+  with the unused slots hidden. — [frame-cost.md](../specs/frame-cost.md)
+- [R-render-057] A layer of instances that spans the map is one InstancedMesh a kind a
+  map cell, so the view and the sun's shadow square skip the cells they
+  cannot show. A freed slot is hidden inside its own cell, never at the
+  origin, or the cell's bounds reach across the map.
+  — [frame-cost.md](../specs/frame-cost.md)

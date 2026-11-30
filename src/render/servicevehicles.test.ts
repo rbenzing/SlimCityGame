@@ -328,24 +328,26 @@ describe('buildServiceVehicleGeometry', () => {
   });
 });
 
+const SERVICE_MESH_KINDS = [
+  VehicleKind.Fire,
+  VehicleKind.Police,
+  VehicleKind.Ambulance,
+  VehicleKind.Garbage,
+  VehicleKind.Recycling,
+  VehicleKind.Hearse,
+];
+
 describe('ServiceVehicleRenderer', () => {
-  it('adds one hidden InstancedMesh per service kind (Fire/Police/Ambulance/Garbage) up front, sized MAX_VEHICLES, plus an incident-marker mesh', () => {
+  it('adds one empty InstancedMesh per service kind up front, with room for every slot, plus incident-marker meshes', () => {
     const scene = new THREE.Scene();
     const renderer = new ServiceVehicleRenderer(scene, flatHeightAt);
     expect(() => renderer.update(0.5)).not.toThrow();
 
-    const fireMesh = meshForKind(scene, VehicleKind.Fire);
-    const policeMesh = meshForKind(scene, VehicleKind.Police);
-    const ambulanceMesh = meshForKind(scene, VehicleKind.Ambulance);
-    const garbageMesh = meshForKind(scene, VehicleKind.Garbage);
-    expect(fireMesh.count).toBe(MAX_VEHICLES);
-    expect(policeMesh.count).toBe(MAX_VEHICLES);
-    expect(ambulanceMesh.count).toBe(MAX_VEHICLES);
-    expect(garbageMesh.count).toBe(MAX_VEHICLES);
-    expect(isHiddenAt(fireMesh, 0)).toBe(true);
-    expect(isHiddenAt(policeMesh, 0)).toBe(true);
-    expect(isHiddenAt(ambulanceMesh, 0)).toBe(true);
-    expect(isHiddenAt(garbageMesh, 0)).toBe(true);
+    for (const kind of SERVICE_MESH_KINDS) {
+      const mesh = meshForKind(scene, kind);
+      expect(mesh.count).toBe(0);
+      expect(mesh.instanceMatrix.count).toBe(MAX_VEHICLES);
+    }
 
     const instancedMeshes = scene.children.filter(
       (c): c is THREE.InstancedMesh => c instanceof THREE.InstancedMesh,
@@ -364,7 +366,8 @@ describe('ServiceVehicleRenderer', () => {
     renderer.setBuffer(makeBuffer({ 3: [32, 48, 0, 5, VehicleKind.Hearse] }));
     renderer.update(0);
 
-    expect(isHiddenAt(meshForKind(scene, VehicleKind.Hearse), 3)).toBe(false);
+    expect(meshForKind(scene, VehicleKind.Hearse).count).toBe(1);
+    expect(isHiddenAt(meshForKind(scene, VehicleKind.Hearse), 0)).toBe(false);
     for (const kind of [
       VehicleKind.Fire,
       VehicleKind.Police,
@@ -372,9 +375,9 @@ describe('ServiceVehicleRenderer', () => {
       VehicleKind.Garbage,
       VehicleKind.Recycling,
     ]) {
-      expect(isHiddenAt(meshForKind(scene, kind), 3)).toBe(true);
+      expect(meshForKind(scene, kind).count).toBe(0);
     }
-    const { pos, scl } = decomposeAt(meshForKind(scene, VehicleKind.Hearse), 3);
+    const { pos, scl } = decomposeAt(meshForKind(scene, VehicleKind.Hearse), 0);
     expect(scl.x).toBeCloseTo(1.9, 5);
     expect(scl.y).toBeCloseTo(1.9, 5);
     expect(scl.z).toBeCloseTo(6.2, 5);
@@ -391,7 +394,7 @@ describe('ServiceVehicleRenderer', () => {
     for (const mesh of meshes) expect(mesh.frustumCulled).toBe(false);
   });
 
-  it('places an active Fire-kind slot in the fire mesh and hides it in police/ambulance meshes', () => {
+  it('draws an active Fire-kind slot in the fire mesh and not in the police/ambulance meshes', () => {
     const scene = new THREE.Scene();
     const renderer = new ServiceVehicleRenderer(scene, flatHeightAt);
     const buf = makeBuffer({ 5: [32, 48, 0, 5, VehicleKind.Fire] });
@@ -402,16 +405,17 @@ describe('ServiceVehicleRenderer', () => {
     const policeMesh = meshForKind(scene, VehicleKind.Police);
     const ambulanceMesh = meshForKind(scene, VehicleKind.Ambulance);
 
-    expect(isHiddenAt(fireMesh, 5)).toBe(false);
-    expect(isHiddenAt(policeMesh, 5)).toBe(true);
-    expect(isHiddenAt(ambulanceMesh, 5)).toBe(true);
+    expect(fireMesh.count).toBe(1);
+    expect(isHiddenAt(fireMesh, 0)).toBe(false);
+    expect(policeMesh.count).toBe(0);
+    expect(ambulanceMesh.count).toBe(0);
 
-    const { pos, scl } = decomposeAt(fireMesh, 5);
+    const { pos, scl } = decomposeAt(fireMesh, 0);
     expect(pos.y).toBeCloseTo(ROAD_Y_OFFSET + scl.y / 2, 5); // rides the road plate
     expect(scl.x).toBeGreaterThan(0);
   });
 
-  it('places an active Garbage-kind slot in the garbage mesh and hides it in the other service meshes', () => {
+  it('draws an active Garbage-kind slot in the garbage mesh and no other service mesh', () => {
     const scene = new THREE.Scene();
     const renderer = new ServiceVehicleRenderer(scene, flatHeightAt);
     const buf = makeBuffer({ 7: [32, 48, 0, 5, VehicleKind.Garbage] });
@@ -419,12 +423,13 @@ describe('ServiceVehicleRenderer', () => {
     renderer.update(0);
 
     const garbageMesh = meshForKind(scene, VehicleKind.Garbage);
-    expect(isHiddenAt(garbageMesh, 7)).toBe(false);
+    expect(garbageMesh.count).toBe(1);
+    expect(isHiddenAt(garbageMesh, 0)).toBe(false);
     for (const kind of [VehicleKind.Fire, VehicleKind.Police, VehicleKind.Ambulance]) {
-      expect(isHiddenAt(meshForKind(scene, kind), 7)).toBe(true);
+      expect(meshForKind(scene, kind).count).toBe(0);
     }
 
-    const { pos, scl } = decomposeAt(garbageMesh, 7);
+    const { pos, scl } = decomposeAt(garbageMesh, 0);
     expect(pos.y).toBeCloseTo(ROAD_Y_OFFSET + scl.y / 2, 5); // rides the road plate
     expect(scl.x).toBeGreaterThan(0);
   });
@@ -440,24 +445,19 @@ describe('ServiceVehicleRenderer', () => {
     renderer.update(0);
 
     const fire = decomposeAt(meshForKind(scene, VehicleKind.Fire), 0);
-    const police = decomposeAt(meshForKind(scene, VehicleKind.Police), 1);
+    const police = decomposeAt(meshForKind(scene, VehicleKind.Police), 0);
     expect(fire.scl.z).toBeGreaterThan(police.scl.z);
   });
 
-  it('leaves civilian-kind slots (Car/Truck/Bus) hidden across all three service meshes', () => {
+  it('draws no civilian-kind slot (Car/Truck/Bus) in any service mesh', () => {
     const scene = new THREE.Scene();
     const renderer = new ServiceVehicleRenderer(scene, flatHeightAt);
     const buf = makeBuffer({ 0: [10, 10, 0, 5, VehicleKind.Car] });
     renderer.setBuffer(buf);
     renderer.update(0);
 
-    for (const kind of [
-      VehicleKind.Fire,
-      VehicleKind.Police,
-      VehicleKind.Ambulance,
-      VehicleKind.Garbage,
-    ]) {
-      expect(isHiddenAt(meshForKind(scene, kind), 0)).toBe(true);
+    for (const kind of SERVICE_MESH_KINDS) {
+      expect(meshForKind(scene, kind).count).toBe(0);
     }
   });
 
@@ -472,24 +472,50 @@ describe('ServiceVehicleRenderer', () => {
     renderer.update(0.5);
 
     const mesh = meshForKind(scene, VehicleKind.Police);
-    const { pos } = decomposeAt(mesh, 2);
+    const { pos } = decomposeAt(mesh, 0);
     const offset = laneOffset(0); // heading is 0 in both frames
     expect(pos.x).toBeCloseTo(6 + offset.dx, 4);
   });
 
-  it('hides every service mesh slot for an inactive (INACTIVE_VEHICLE_X) slot', () => {
+  it('draws nothing from any service mesh when every slot is inactive', () => {
     const scene = new THREE.Scene();
     const renderer = new ServiceVehicleRenderer(scene, flatHeightAt);
     renderer.setBuffer(makeBuffer({}));
     renderer.update(0);
-    for (const kind of [
-      VehicleKind.Fire,
-      VehicleKind.Police,
-      VehicleKind.Ambulance,
-      VehicleKind.Garbage,
-    ]) {
-      expect(isHiddenAt(meshForKind(scene, kind), 0)).toBe(true);
+    for (const kind of SERVICE_MESH_KINDS) {
+      expect(meshForKind(scene, kind).count).toBe(0);
     }
+  });
+
+  it('packs each kind to the front of its mesh, lowers count when a vehicle goes inactive, and uploads only the live range', () => {
+    const scene = new THREE.Scene();
+    const renderer = new ServiceVehicleRenderer(scene, flatHeightAt);
+    const live = {
+      2: [10, 10, 0, 5, VehicleKind.Fire],
+      6: [20, 10, 0, 5, VehicleKind.Police],
+      9: [30, 10, 0, 5, VehicleKind.Fire],
+      30: [40, 10, 0, 5, VehicleKind.Fire],
+      31: [50, 10, 0, 5, VehicleKind.Car],
+    } as Record<number, [number, number, number, number, number]>;
+    renderer.setBuffer(makeBuffer(live));
+    renderer.update(0);
+
+    const fire = meshForKind(scene, VehicleKind.Fire);
+    const police = meshForKind(scene, VehicleKind.Police);
+    expect(fire.count).toBe(3);
+    expect(police.count).toBe(1);
+    expect(meshForKind(scene, VehicleKind.Ambulance).count).toBe(0);
+    for (const mesh of [fire, police]) {
+      for (let i = 0; i < mesh.count; i++) expect(isHiddenAt(mesh, i)).toBe(false);
+    }
+    expect(fire.instanceMatrix.updateRanges).toEqual([{ start: 0, count: 3 * 16 }]);
+
+    const rest = { ...live };
+    delete rest[9];
+    renderer.setBuffer(makeBuffer(rest));
+    renderer.update(0);
+    expect(fire.count).toBe(2);
+    for (let i = 0; i < fire.count; i++) expect(isHiddenAt(fire, i)).toBe(false);
   });
 
   describe('setIncidents (marker pins)', () => {
