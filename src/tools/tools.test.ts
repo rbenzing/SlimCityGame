@@ -57,7 +57,7 @@ import {
   roadEndDirection,
   snapRoadEnd,
 } from '../world/freeroads';
-import { planFreeDrag } from '../world/freejoin';
+import { planFreeDrag, planGridDrag } from '../world/freejoin';
 import { networkFromGrid, reconcileRoads } from '../world/roadnet';
 import { applyRoad } from '../world/roads';
 import { roundaboutGroundOf } from '../world/roundabouts';
@@ -4183,5 +4183,68 @@ describe('the Interchange tool, before its roads are unlocked', () => {
     tm.pointerDown(40, 50, 0);
     tm.pointerUp(40, 50, 0);
     expect(made.sent).toHaveLength(0);
+  });
+});
+
+describe('ToolManager — a grid drag that reaches a road off the grid is laid across it', () => {
+  const cm = (x: number, z: number) => ({ x: x * 100, z: z * 100 });
+  /** A tool over a 48-tile world holding one road off the grid, 4.9 degrees off the rows. */
+  function crossingTool() {
+    const world = createGrid(48);
+    world.roads = networkFromGrid(world);
+    layRoad(world, cm(100, 400), cm(800, 460));
+    deriveRoadFootprint(world, world.roads!, () => null);
+    const { env, previews, sent } = makeEnv();
+    env.gridRunRefusal = (tiles, moves) =>
+      gridRunRefusalAfter(world, world.roads!, tiles, moves, () => null);
+    env.planGridDrag = (tiles, road) => planGridDrag(world, world.roads!, tiles, road, () => null);
+    const tm = new ToolManager(env);
+    tm.setTool('road.two');
+    return { tm, previews, sent };
+  }
+
+  it('shows the plan, charges the runs and the pieces, and sends one batch on release', () => {
+    const { tm, previews, sent } = crossingTool();
+    tm.pointerDown(20, 10, 0);
+    tm.pointerMove(20, 30, 0);
+    const shown = previews.at(-1)!;
+    expect(shown.invalidReason).toBeUndefined();
+    expect(shown.valid).toBe(true);
+    expect(shown.curve!.centre.length).toBeGreaterThan(0);
+    expect(shown.cost).toBeGreaterThan(shown.tiles.length * 20);
+    tm.pointerUp(20, 30, 0);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.commands.map((c) => c.kind)).toEqual([
+      'splitSegment',
+      'buildSegment',
+      'buildSegment',
+      'buildRoad',
+      'buildRoad',
+    ]);
+  });
+
+  it('lays a drag that stops on the road as one run and one piece to a node on it', () => {
+    const { tm, sent } = crossingTool();
+    tm.pointerDown(20, 10, 0);
+    tm.pointerMove(20, 21, 0);
+    tm.pointerUp(20, 21, 0);
+    expect(sent[0]!.commands.map((c) => c.kind)).toEqual([
+      'splitSegment',
+      'buildSegment',
+      'buildRoad',
+    ]);
+  });
+
+  it('still refuses a Grid rectangle over it, with the world’s reason, and lays nothing', () => {
+    const { tm, previews, sent } = crossingTool();
+    tm.setFlags({ gridMode: true });
+    tm.pointerDown(18, 10, 0);
+    tm.pointerMove(22, 30, 0);
+    expect(previews.at(-1)).toMatchObject({
+      valid: false,
+      invalidReason: 'It runs into a road off the grid',
+    });
+    tm.pointerUp(22, 30, 0);
+    expect(sent).toEqual([]);
   });
 });

@@ -81,7 +81,7 @@ import {
   segmentHalfWidthM,
   snapRoadEnd,
 } from './world/freeroads';
-import { planFreeDrag } from './world/freejoin';
+import { planFreeDrag, planGridDrag } from './world/freejoin';
 import { bridgeRefusalText, solveElevationProfile } from './world/bridges';
 import { isRoadBuildable } from './world/grid';
 import { alongStreetRefusal, feedsLines, sourceEndRefusal } from './world/powerline';
@@ -2259,6 +2259,14 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
         ask,
         (id) => (id === ask.profileId ? profile : clientGrid.profileById(id)),
         ask.roadSnap,
+      );
+    },
+    // A grid drag that reaches a road off the grid, planned by the same
+    // function the tests send their batches from.
+    planGridDrag: (tiles, road, profile) => {
+      if (!clientGrid.roads) return { ok: false, reason: 'The roads are still loading' };
+      return planGridDrag(clientGrid, clientGrid.roads, tiles, road, (id) =>
+        id === road.profileId ? profile : clientGrid.profileById(id),
       );
     },
     // The world's own rule for the ground roads off the grid hold, against the

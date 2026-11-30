@@ -6,16 +6,22 @@
  */
 
 import {
+  MIN_SEGMENT_M,
   distanceToCentreLineM,
   leavingDirection,
   pointAt,
   sampleCentreLine,
+  tileCentreCm,
 } from '../shared/roadgeom';
 import type { CmPoint, MPoint, SegmentGeom } from '../shared/roadgeom';
-import type { Command, GridState, RoadNet, RoadProfile } from '../shared/types';
+import type { Command, GridState, RoadNet, RoadProfile, TilePoint } from '../shared/types';
 import {
   END_CLEARANCE_M,
+  RUNS_INTO_FREE_ROAD,
   SPLIT_MATCH_M,
+  deriveRoadFootprint,
+  freeJunctionTiles,
+  gridRunRefusal,
   halfWidthOf,
   laySegment,
   nearestRoadPoint,
@@ -32,7 +38,8 @@ import { decodeRoadNetwork, encodeRoadNetwork, isFreeSegment, segmentGeom } from
 /** One thing a drag lays, in the order it is laid. */
 export type DragStep =
   | { kind: 'split'; at: CmPoint }
-  | { kind: 'segment'; a: CmPoint; b: CmPoint; control: CmPoint | null };
+  | { kind: 'segment'; a: CmPoint; b: CmPoint; control: CmPoint | null }
+  | { kind: 'grid'; tiles: TilePoint[] };
 
 export type DragPlan =
   | {
@@ -117,7 +124,17 @@ export function planFreeDrag(
   lookup: ProfileLookup,
   roadSnap: boolean,
 ): DragPlan {
-  const copy = decodeRoadNetwork(encodeRoadNetwork(net));
+  return applyFreeDrag(g, decodeRoadNetwork(encodeRoadNetwork(net)), req, lookup, roadSnap);
+}
+
+/** `planFreeDrag`, laid into `copy` itself, so a second drag can be planned against the first. */
+function applyFreeDrag(
+  g: SegmentGround & Pick<GridState, 'roadFlow'>,
+  copy: RoadNet,
+  req: SegmentRequest,
+  lookup: ProfileLookup,
+  roadSnap: boolean,
+): DragPlan {
   const half = halfWidthOf(profileOf(req.profileId, lookup));
   let geom: SegmentGeom = { a: req.a, b: req.b, control: req.control };
   if (roadSnap) {
@@ -227,8 +244,20 @@ export interface DragRoad {
   profile: RoadProfile | null;
 }
 
-/** The commands that lay a plan's steps, in order, for the world to take as one batch. */
-export function dragCommands(steps: readonly DragStep[], road: DragRoad): Command[] {
+/**
+ * The commands that lay a plan's steps, in order, for the world to take as one
+ * batch. `grid` makes the command that lays a run of grid tiles.
+ */
+export function dragCommands(
+  steps: readonly DragStep[],
+  road: DragRoad,
+  grid: (tiles: TilePoint[]) => Command = (tiles) => ({
+    kind: 'buildRoad',
+    tier: road.tier,
+    tiles,
+    elevation: 0,
+  }),
+): Command[] {
   const out: Command[] = [];
   let defined = road.profile === null;
   for (const step of steps) {
@@ -239,6 +268,10 @@ export function dragCommands(steps: readonly DragStep[], road: DragRoad): Comman
     if (!defined && road.profile) {
       out.push({ kind: 'defineRoadProfile', id: road.profileId, profile: road.profile });
       defined = true;
+    }
+    if (step.kind === 'grid') {
+      out.push(grid(step.tiles));
+      continue;
     }
     const segment: Command = {
       kind: 'buildSegment',
@@ -252,4 +285,121 @@ export function dragCommands(steps: readonly DragStep[], road: DragRoad): Comman
     out.push(segment);
   }
   return out;
+}
+
+/** Every free road's centre line, sampled. */
+function freeLines(net: RoadNet): MPoint[][] {
+  const lines: MPoint[][] = [];
+  for (let s = 0; s < net.segSlots; s++) {
+    if (net.segLive[s] === 1 && isFreeSegment(net, s))
+      lines.push(sampleCentreLine(segmentGeom(net, s)));
+  }
+  return lines;
+}
+
+/**
+ * Plans a grid drag over `tiles` that meets roads off the grid. Where its
+ * line reaches one, the grid run stops at the last tile centre at least
+ * `MIN_SEGMENT_M` short of every road's centre line, and a straight piece off
+ * the grid carries the same line across the road to the first tile centre that
+ * far past it, where grid tiles begin again, or, if the drag stops there, to a
+ * node on the last road. The pieces are laid first, so the grid runs find
+ * their end nodes at the tile centres. A drag that reaches no road off the
+ * grid is one grid run, unchanged. Refused with `RUNS_INTO_FREE_ROAD` where
+ * the line does not reach the road's centre line, bends in the road's ground,
+ * or begins inside it.
+ */
+export function planGridDrag(
+  g: SegmentGround & Pick<GridState, 'roadFlow' | 'roadFootprint'>,
+  net: RoadNet,
+  tiles: readonly TilePoint[],
+  road: Pick<SegmentRequest, 'tier' | 'profileId' | 'flow'>,
+  lookup: ProfileLookup,
+): DragPlan {
+  if (gridRunRefusal(g, net, tiles) === null) {
+    return { ok: true, steps: [{ kind: 'grid', tiles: [...tiles] }], piecesM: [], lengthM: 0 };
+  }
+  const refuse = { ok: false, reason: RUNS_INTO_FREE_ROAD } as const;
+  const junctions = freeJunctionTiles(net, g.size);
+  const inFootprint = (t: TilePoint): boolean => {
+    if (t.x < 0 || t.z < 0 || t.x >= g.size || t.z >= g.size) return false;
+    const idx = t.z * g.size + t.x;
+    return g.roadFootprint[idx] === 1 && !junctions.has(idx);
+  };
+  const centre = (t: TilePoint): CmPoint => ({ x: tileCentreCm(t.x), z: tileCentreCm(t.z) });
+  const lines = freeLines(net);
+  const tooNear = (t: TilePoint): boolean => {
+    const c = centre(t);
+    const m = { x: c.x / 100, z: c.z / 100 };
+    return lines.some((line) => distanceToCentreLineM(m, line) < MIN_SEGMENT_M);
+  };
+  const bad = (t: TilePoint): boolean => inFootprint(t) || tooNear(t);
+  const straight = (ts: readonly TilePoint[]): boolean =>
+    ts.every((t) => t.x === ts[0]!.x) || ts.every((t) => t.z === ts[0]!.z);
+
+  const copy = decodeRoadNetwork(encodeRoadNetwork(net));
+  const free: DragStep[] = [];
+  const runs: TilePoint[][] = [];
+  const piecesM: number[] = [];
+  let from = 0;
+  let k = 0;
+  while (k < tiles.length) {
+    if (!inFootprint(tiles[k]!)) {
+      k++;
+      continue;
+    }
+    // The last good tile before the road's ground, and the first one past it.
+    let a = k - 1;
+    while (a >= from && bad(tiles[a]!)) a--;
+    if (a < from) return refuse;
+    let b = k;
+    while (b < tiles.length && bad(tiles[b]!)) b++;
+    if (!straight(tiles.slice(a, b + 1))) return refuse;
+    const start = centre(tiles[a]!);
+    let end: CmPoint;
+    if (b < tiles.length) {
+      end = centre(tiles[b]!);
+    } else {
+      // The drag stops in the road's ground: its line ends at the last road it reaches.
+      const last = centre(tiles[tiles.length - 1]!);
+      const run = { x: Math.sign(last.x - start.x), z: Math.sign(last.z - start.z) };
+      const reach = MIN_SEGMENT_M * 100;
+      const crossings = crossingsOf(copy, {
+        a: start,
+        b: { x: last.x + run.x * reach, z: last.z + run.z * reach },
+        control: null,
+      });
+      if (crossings.length === 0) return refuse;
+      end = crossings[crossings.length - 1]!.at;
+    }
+    const plan = applyFreeDrag(
+      g,
+      copy,
+      { ...road, a: start, b: end, control: null },
+      lookup,
+      false,
+    );
+    if (!plan.ok) return plan;
+    // A line that meets no road is no piece off the grid, whatever it grazes.
+    if (!plan.steps.some((s) => s.kind === 'split')) return refuse;
+    free.push(...plan.steps);
+    piecesM.push(...plan.piecesM);
+    runs.push(tiles.slice(from, a + 1));
+    from = b;
+    k = b;
+  }
+  if (from < tiles.length) runs.push(tiles.slice(from));
+  // Each run is judged against the roads as the pieces leave them.
+  const ground = { size: g.size, roadFootprint: new Uint8Array(g.size * g.size) };
+  deriveRoadFootprint(ground, copy, lookup);
+  for (const run of runs) {
+    const refusal = gridRunRefusal(ground, copy, run);
+    if (refusal !== null) return { ok: false, reason: refusal };
+  }
+  return {
+    ok: true,
+    steps: [...free, ...runs.map((run): DragStep => ({ kind: 'grid', tiles: run }))],
+    piecesM,
+    lengthM: piecesM.reduce((sum, m) => sum + m, 0),
+  };
 }

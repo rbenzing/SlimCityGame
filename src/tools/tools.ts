@@ -208,6 +208,11 @@ export interface RoadEndSnap {
   splits: boolean;
 }
 
+/** The grid tiles a plan lays, its runs end to end. */
+function gridTilesOf(steps: readonly DragStep[]): TilePoint[] {
+  return steps.flatMap((s) => (s.kind === 'grid' ? s.tiles : []));
+}
+
 /** What laying pieces of these lengths costs: the world prices and rounds each piece alone. */
 function freeCost(piecesM: readonly number[], costPerTile: number): number {
   return piecesM.reduce((sum, m) => sum + Math.round((m / TILE_METERS) * costPerTile), 0);
@@ -215,9 +220,17 @@ function freeCost(piecesM: readonly number[], costPerTile: number): number {
 
 /** The centre line a ghost shows: the plan's pieces where it has one, else the drag's own. */
 function centreOfPlan(plan: DragPlan | null, drawn: SegmentGeom): { x: number; z: number }[] {
-  const pieces: SegmentGeom[] = plan?.ok
-    ? plan.steps.filter((s): s is Extract<DragStep, { kind: 'segment' }> => s.kind === 'segment')
-    : [drawn];
+  return plan?.ok ? piecesCentre(plan) : centreLine([drawn]);
+}
+
+/** The centre line of the pieces off the grid a plan lays. */
+function piecesCentre(plan: Extract<DragPlan, { ok: true }>): { x: number; z: number }[] {
+  return centreLine(
+    plan.steps.filter((s): s is Extract<DragStep, { kind: 'segment' }> => s.kind === 'segment'),
+  );
+}
+
+function centreLine(pieces: readonly SegmentGeom[]): { x: number; z: number }[] {
   return pieces.flatMap((geom) => sampleCentreLine(geom).map((p) => ({ x: p.x, z: p.z })));
 }
 
@@ -423,6 +436,18 @@ export interface ToolEnv {
    */
   planFreeRoad?(ask: FreeRoadAsk, profile: RoadProfile): DragPlan;
   /**
+   * How a grid run over `tiles` that reaches a road off the grid is laid: the
+   * runs it stops short with, and the pieces off the grid that carry its line
+   * across, or the rule that refuses it. `profile` is the cross-section the
+   * road is laid in. Optional: without it such a run is refused as the world
+   * refuses it.
+   */
+  planGridDrag?(
+    tiles: readonly TilePoint[],
+    road: { tier: RoadTier; profileId: number; flow: number },
+    profile: RoadProfile,
+  ): DragPlan;
+  /**
    * Why a grid run may not be laid over `tiles` by the world's own rule for
    * the ground roads off the grid hold, once `moves` have brought the ends of
    * roads off the grid it starts or stops on onto their tile centres — or why
@@ -474,6 +499,12 @@ interface RoadDragPlan {
   section: RoadProfile;
   profileId: number | undefined;
   moves: EndMove[];
+  /**
+   * Where the run reaches a road off the grid: the plan that stops it short of
+   * that road and carries its line across, or null where the run is one grid
+   * run. Its grid runs are `tiles`.
+   */
+  join: Extract<DragPlan, { ok: true }> | null;
   /** Why it may not be laid, in the words the cursor shows, or null. */
   refusal: string | null;
 }
@@ -2235,11 +2266,13 @@ export class ToolManager {
     const onStreet = section.class === 'ramp' && at && last ? (at(last)?.class ?? null) : null;
     const path = onStreet !== null && isStreetClass(onStreet) ? drawn.slice(0, -1) : drawn;
     const corridor = this.roadCorridor(build.profile, path);
-    const tiles = corridor.runs ? corridorTiles(corridor.runs) : path;
+    const laid = corridor.runs ? corridorTiles(corridor.runs) : path;
     // A corridor is two runs side by side; only a single run crosses over.
-    const overpass = corridor.runs ? null : this.overpassPlan(tiles, section);
+    const overpass = corridor.runs ? null : this.overpassPlan(laid, section);
     const profileId = build.profile ? this.env.profileIdFor?.(build.profile) : undefined;
-    const moves = this.endMoves(tiles);
+    const moves = this.endMoves(laid);
+    const join = this.gridJoin(build, section, profileId, laid, corridor.runs, overpass, moves);
+    const tiles = join?.ok ? gridTilesOf(join.steps) : laid;
     // A composition the tile cannot hold, or a run touching a road its class
     // may not meet, is refused here with the reason rather than laid as
     // something else.
@@ -2248,6 +2281,7 @@ export class ToolManager {
       (path.length === 0 ? RAMP_NEEDS_ROOM : null) ??
       (corridor.needed && !corridor.runs ? 'A corridor is laid in a straight run' : null) ??
       overpass?.refusal ??
+      (join && !join.ok ? join.reason : null) ??
       this.meetRefusal(tiles, section, passingBy(overpass), moves) ??
       this.splitRefusal(
         tiles,
@@ -2265,8 +2299,44 @@ export class ToolManager {
       section,
       profileId,
       moves,
+      join: join?.ok ? join : null,
       refusal,
     };
+  }
+
+  /**
+   * How a single grid run that reaches a road off the grid is laid, by the
+   * world's own plan, or null where it reaches none, or is not a plain run on
+   * the ground (a corridor, an overpass, a curve end moved, a raised deck, a
+   * `Grid` rectangle) and the world's refusal of it stands.
+   */
+  private gridJoin(
+    build: RoadBuild,
+    section: RoadProfile,
+    profileId: number | undefined,
+    tiles: TilePoint[],
+    runs: CorridorRuns | null,
+    overpass: OverpassPlan | null,
+    moves: readonly EndMove[],
+  ): DragPlan | null {
+    const plain =
+      runs === null &&
+      (overpass === null || (overpass.crossings.size === 0 && overpass.under.size === 0)) &&
+      moves.length === 0 &&
+      this.roadElevation === 0 &&
+      !(this.flags.gridMode && offersGrid(this._tool));
+    if (!plain || (this.env.gridRunRefusal?.(tiles, []) ?? null) === null) return null;
+    return (
+      this.env.planGridDrag?.(
+        tiles,
+        {
+          tier: build.tier,
+          profileId: profileId ?? build.tier,
+          flow: isOneWayProfile(section) ? 1 : 0,
+        },
+        section,
+      ) ?? null
+    );
   }
 
   /** `tile` pulled into line with a nearby road run, when guide snapping is on. */
@@ -2479,8 +2549,10 @@ export class ToolManager {
       // that is laid. A section too wide for one tile is laid as two
       // carriageways, so the preview outlines both and the cost covers both.
       const plan = this.judgeRoadDrag(ROAD_TOOL_TO_TIER[tool] as RoadTier, start, current);
-      const { build, path, tiles, corridor, overpass } = plan;
-      const cost = tiles.length * build.price.costPerTile;
+      const { build, path, tiles, corridor, overpass, join } = plan;
+      const cost =
+        tiles.length * build.price.costPerTile +
+        (join ? freeCost(join.piecesM, build.price.costPerTile) : 0);
       const evaluated = this.evaluate(tiles, cost, build.price.unlockMilestone, true);
       const deckRefusal = this.deckRefusalFor(
         corridor.runs ? [corridor.runs.near, corridor.runs.far] : [tiles],
@@ -2519,6 +2591,7 @@ export class ToolManager {
         lengthMeters: path.length * TILE_METERS,
         widthMeters: corridor.runs ? sectionWidth / 2 : sectionWidth,
         invalidReason,
+        ...(join ? { curve: { centre: piecesCentre(join), clicks: [] } } : {}),
       });
     } else if (tool in ZONE_TOOL_TO_TYPE) {
       const label = ZONE_TOOL_TO_LABEL[tool] ?? 'Zone';
@@ -2828,7 +2901,7 @@ export class ToolManager {
     } else if (tool in ROAD_TOOL_TO_TIER) {
       // Judged again as it is laid, by the same rule the ghost was drawn by.
       const plan = this.judgeRoadDrag(ROAD_TOOL_TO_TIER[tool] as RoadTier, start, end);
-      const { build, tiles, corridor, overpass, profileId, moves } = plan;
+      const { build, tiles, corridor, overpass, profileId, moves, join } = plan;
       // The deck height to send: what the player asked for, raised as far as
       // any road the run crosses over needs.
       const elevation = overpass?.elevation ?? this.roadElevation;
@@ -2848,6 +2921,30 @@ export class ToolManager {
         // The cursor said why while the drag was held and goes with it, so
         // the reason is said once more now the drag is let go.
         this.env.onRefused?.(build.spec.name, plan.refusal);
+      } else if (join) {
+        // The grid runs and the pieces between them are one batch: one undo
+        // step, one charge. The pieces go first, so each run finds its end
+        // node at the tile centre it stops on.
+        this.env.send(
+          build.spec.name,
+          dragCommands(
+            join.steps,
+            {
+              tier: build.tier,
+              profileId: profileId ?? build.tier,
+              flow: isOneWayProfile(plan.section) ? 1 : 0,
+              profile: build.profile,
+            },
+            (run): Command => ({
+              kind: 'buildRoad',
+              tier: build.tier,
+              tiles: run,
+              elevation,
+              ...(build.profile && profileId !== undefined ? { profile: profileId } : {}),
+              ...options,
+            }),
+          ),
+        );
       } else if (corridor.runs && build.profile && profileId !== undefined) {
         // Two carriageways of ONE road, laid by one command: each run is its
         // own contiguous path and carries the flow byte saying which half of
