@@ -838,7 +838,10 @@ try {
     }, t);
     await page.waitForTimeout(2000);
     phase = t;
+    // The snapshot that carried the phase also replaced the parked traffic.
+    if (trafficOn) await page.evaluate((n) => window.__slimcity.fillTraffic(n), TRAFFIC);
   };
+  let trafficOn = false;
 
   const readViews = async (tag) => {
     const rows = [];
@@ -920,6 +923,7 @@ try {
   if (TRAFFIC > 0) {
     result.traffic = await page.evaluate((n) => window.__slimcity.fillTraffic(n), TRAFFIC);
     console.log('traffic', result.traffic, 'vehicles standing on the roads');
+    trafficOn = result.traffic > 0;
   }
 
   const standing = await page.evaluate(() => window.__slimcity.readBuildings());
