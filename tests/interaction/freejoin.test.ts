@@ -636,3 +636,106 @@ describe('a grid drag that starts on a road off the grid', () => {
     expect(freeRoadCount(h)).toBe(1);
   });
 });
+
+describe('a drag through an existing node of a free road, within the 4 m node snap', () => {
+  /** Road A with a T at its middle: a node of three arms at MID. */
+  const withT = (): Harness => {
+    const h = withRoadA();
+    expect(dragAck(h, 2, ask(along(MID, 90 * DEG, 120), MID)).ok).toBe(true);
+    return h;
+  };
+  /** A line at `deg` to A, `off` metres to one side of MID, 120 m each way. */
+  const through = (
+    deg: number,
+    off = 3,
+  ): { from: { x: number; z: number }; to: { x: number; z: number } } => {
+    const side = { x: -Math.sin(ANGLE_A) * off, z: Math.cos(ANGLE_A) * off };
+    const shift = (p: { x: number; z: number }): { x: number; z: number } => ({
+      x: p.x + side.x,
+      z: p.z + side.z,
+    });
+    return {
+      from: shift(along(MID, (deg + 180) * DEG, 120)),
+      to: shift(along(MID, deg * DEG, 120)),
+    };
+  };
+
+  it('makes a four-way of a T with no split: pieces end and start at the node, joined on every arm', () => {
+    const h = withT();
+    const { from, to } = through(55);
+    const { plan } = toolPlan(h, ask(from, to));
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    expect(plan.steps.filter((s) => s.kind === 'split')).toHaveLength(0);
+    const pieces = plan.steps.filter((s) => s.kind === 'segment');
+    expect(pieces).toHaveLength(2);
+    expect((pieces[0] as { b: unknown }).b).toEqual(cm(MID.x, MID.z));
+    expect(dragAck(h, 3, ask(from, to)).ok).toBe(true);
+    const arm = along(MID, 90 * DEG, 120);
+    for (const p of [A0, A1, arm]) {
+      expect(linked(h, from, p)).toBe(true);
+      expect(linked(h, to, p)).toBe(true);
+    }
+  });
+
+  it('is one undo step, costs the sum of its pieces, and the world takes what the tool plans', () => {
+    const h = withT();
+    const before = freeRoadsOf(h);
+    const { from, to } = through(55);
+    const { plan, commands } = toolPlan(h, ask(from, to));
+    expect(plan.ok).toBe(true);
+    const whole = run(h, 3, commands);
+    expect(whole.ok, whole.reason).toBe(true);
+    const alone = withT();
+    const sum = commands.reduce((cost, c, i) => cost + run(alone, 10 + i, [c]).cost, 0);
+    expect(whole.cost).toBe(sum);
+    expect(run(h, 4, whole.inverse).ok).toBe(true);
+    expect(freeRoadsOf(h)).toEqual(before);
+  });
+
+  it('is refused at 25 degrees to a road at the node, with the angle sentence', () => {
+    const h = withT();
+    const { from, to } = through(25, 1);
+    const ack = dragAck(h, 3, ask(from, to));
+    expect(ack.ok).toBe(false);
+    expect(ack.reason).toMatch(/angle/i);
+  });
+
+  it('is refused where it would make more than six arms', () => {
+    const h = withRoadA();
+    for (const [i, deg] of [60, 120, 240, 300].entries()) {
+      expect(dragAck(h, 2 + i, ask(along(MID, deg * DEG, 120), MID)).ok).toBe(true);
+    }
+    const { from, to } = through(90, 1);
+    const ack = dragAck(h, 10, ask(from, to));
+    expect(ack.ok).toBe(false);
+    expect(ack.reason).toMatch(/At most 6/);
+  });
+
+  it('passes through the end of a road, joining it there', () => {
+    const h = withRoadA();
+    const from = along(A1, -90 * DEG, 120);
+    const to = along(A1, 90 * DEG, 120);
+    const ack = dragAck(h, 2, ask(from, to));
+    expect(ack.ok, ack.reason).toBe(true);
+    expect(linked(h, from, to)).toBe(true);
+    expect(linked(h, from, A0)).toBe(true);
+  });
+
+  it('is laid by a grid drag whose line may kink by up to 4 m to reach the node', () => {
+    const h = sandboxed();
+    // A road ending at (1211, 1030), 1 m off the centre line of column 60.
+    expect(
+      run(h, 1, [
+        { kind: 'buildSegment', tier: RoadTier.TwoLane, a: cm(1000, 1050), b: cm(1211, 1030) },
+      ]).ok,
+    ).toBe(true);
+    const tiles = Array.from({ length: 14 }, (_, i) => ({ x: 60, z: 45 + i }));
+    const ack = gridAck(h, 2, tiles);
+    expect(ack.ok, ack.reason).toBe(true);
+    const north = { x: 1210, z: 45 * 20 + 10 };
+    const south = { x: 1210, z: 58 * 20 + 10 };
+    expect(linked(h, north, south)).toBe(true);
+    expect(linked(h, north, { x: 1000, z: 1050 })).toBe(true);
+  });
+});
