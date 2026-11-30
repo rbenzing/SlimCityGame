@@ -48,7 +48,9 @@
   two centre lines cross and is laid as two pieces through that node, once
   for every road it crosses, in one undo step. `[R-roads-100]`
 - **No end rests against a road.** A road's end counts with its rounded cap
-  and its footway. An end whose cap would touch another road's cross-section
+  and its footway. An end whose cap would come within 2 m
+  (`END_CLEARANCE_M`, the game's own figure: a gap narrower than a car is no
+  gap) of another road's cross-section
   is carried along its own line to that road's centre line and joins it
   there; where it cannot (the roads run too nearly side by side, or road
   snapping is off) the road is refused. It is never laid touching a road it
@@ -66,7 +68,13 @@
   road's centre line, and a straight piece off the grid carries the same line
   to a node split into the free road. A drag that goes on across starts its
   next grid run at the first tile centre at least 10 m past. The pieces are
-  one road in one undo step, at one cost. `[R-roads-100]`
+  one road in one undo step, at one cost. `[R-roads-100]` A drag that starts
+  on a free road joins it the same way. A drag whose line passes within 4 m
+  of a node a free road already has goes through that node, with no split.
+  The straight pieces are laid first and the grid runs after them, so each
+  grid run ends on a node that is already there. `Straight` and `L-path`
+  drags join; a `Grid` rectangle over a free road is refused, as are
+  corridors and raised decks.
 - **On the ground, at a road's slope.** Until free roads can be raised
   (stage 7), a segment off the grid lies on the ground, and its centre line
   climbs no more than `ROAD_MAX_SLOPE` over any 20 m, the slope a grid road
