@@ -746,6 +746,22 @@ export class VehicleKitPool {
   }
 }
 
+/**
+ * Draws the first `count` instances of a mesh and uploads only that range of
+ * its matrix (and tint, where it has one). An empty mesh uploads nothing.
+ */
+export function publishLivePrefix(mesh: THREE.InstancedMesh, count: number): void {
+  mesh.count = count;
+  const attributes = [mesh.instanceMatrix, mesh.instanceColor];
+  for (const attribute of attributes) {
+    if (!attribute) continue;
+    attribute.clearUpdateRanges();
+    if (count === 0) continue;
+    attribute.addUpdateRange(0, count * attribute.itemSize);
+    attribute.needsUpdate = true;
+  }
+}
+
 export class VehicleRenderer {
   /**
    * The road surface under a vehicle. It is given the heading too: on a tile
@@ -754,6 +770,8 @@ export class VehicleRenderer {
   private readonly heightAt: (x: number, z: number, heading: number) => number;
   private readonly nightFactorUniform = uniform(0);
   private readonly meshes: THREE.InstancedMesh[] = [];
+  /** Live vehicles per kind in the frame being packed. */
+  private readonly liveCounts: number[] = ALL_KINDS.map(() => 0);
   private prevBuffer: Float32Array | null = null;
   private currBuffer: Float32Array | null = null;
   /** Bumped per-slot only on an observed inactive->active transition (palette re-roll). */
@@ -793,9 +811,7 @@ export class VehicleRenderer {
       geometry.setAttribute('vehicleInstanceTint', tintAttribute);
       mesh.userData.vehicleKind = kind;
 
-      for (let i = 0; i < MAX_VEHICLES; i++) mesh.setMatrixAt(i, HIDDEN_MATRIX);
-      mesh.count = MAX_VEHICLES;
-      mesh.instanceMatrix.needsUpdate = true;
+      mesh.count = 0;
 
       scene.add(mesh);
       this.meshes[kind] = mesh;
@@ -851,6 +867,10 @@ export class VehicleRenderer {
     if (!curr) return;
     const prev = this.prevBuffer ?? curr;
 
+    // Live vehicles are packed to the front of their kind's mesh.
+    const live = this.liveCounts;
+    live.fill(0);
+
     for (let slot = 0; slot < MAX_VEHICLES; slot++) {
       const base = slot * VEHICLE_STRIDE;
       const prevSlot = [
@@ -870,12 +890,11 @@ export class VehicleRenderer {
 
       const { x, z, heading } = lerpVehicle(prevSlot, currSlot, alphaToNext);
 
-      if (x === INACTIVE_VEHICLE_X) {
-        for (const kind of ALL_KINDS) this.meshFor(kind).setMatrixAt(slot, HIDDEN_MATRIX);
-        continue;
-      }
+      if (x === INACTIVE_VEHICLE_X) continue;
 
       const kind = currSlot[4] ?? VehicleKind.Car;
+      // Service kinds share the buffer and are drawn by ServiceVehicleRenderer.
+      if (!this.meshes[kind]) continue;
       const variantIdx = variantIndexForSlot(slot, kind);
       const [baseSx, baseSy, baseSz] = sizeForKind(kind);
       const [mx, my, mz] = variantScaleForKind(kind, variantIdx);
@@ -902,22 +921,14 @@ export class VehicleRenderer {
       const [cr, cg, cb] = paletteColorForSlot(slot, generation);
       _color.setRGB(cr, cg, cb);
 
-      for (const meshKind of ALL_KINDS) {
-        const mesh = this.meshFor(meshKind);
-        if (meshKind === kind) {
-          mesh.setMatrixAt(slot, _matrix);
-          mesh.setColorAt(slot, _color);
-        } else {
-          mesh.setMatrixAt(slot, HIDDEN_MATRIX);
-        }
-      }
+      const mesh = this.meshFor(kind);
+      const index = live[kind] ?? 0;
+      mesh.setMatrixAt(index, _matrix);
+      mesh.setColorAt(index, _color);
+      live[kind] = index + 1;
     }
 
-    for (const kind of ALL_KINDS) {
-      const mesh = this.meshFor(kind);
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    }
+    for (const kind of ALL_KINDS) publishLivePrefix(this.meshFor(kind), live[kind] ?? 0);
   }
 
   /** 0 (day, lights off) .. 1 (night, lights on above VEHICLE_NIGHT_LIGHT_THRESHOLD). */
