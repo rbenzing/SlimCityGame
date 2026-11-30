@@ -1,0 +1,222 @@
+import { describe, expect, it } from 'vitest';
+import {
+  frameSplit,
+  frameStats,
+  gcFromTrace,
+  lapGroup,
+  longFrames,
+  spread,
+  summariseProfile,
+  workerSummary,
+} from '../../tools/probes/lib/simcost.mjs';
+
+interface Span {
+  kind: 'frame' | 'snapshot';
+  t0: number;
+  ms: number;
+  laps: Record<string, number>;
+  info?: Record<string, number>;
+}
+
+const frame = (t0: number, dt: number, laps: Record<string, number> = {}): Span => ({
+  kind: 'frame',
+  t0,
+  ms: Object.values(laps).reduce((a, b) => a + b, 0),
+  laps,
+  info: { dt },
+});
+
+const snapshot = (
+  t0: number,
+  laps: Record<string, number>,
+  info: Record<string, number> = {},
+): Span => ({
+  kind: 'snapshot',
+  t0,
+  ms: Object.values(laps).reduce((a, b) => a + b, 0),
+  laps,
+  info,
+});
+
+describe('frameStats', () => {
+  it('counts the frames over 33 and over 100 ms, strictly', () => {
+    const s = frameStats([16.7, 33, 34, 100, 101, 230]);
+    expect(s.over33).toBe(4);
+    expect(s.over100).toBe(2);
+    expect(s.max).toBe(230);
+  });
+
+  it('reads an empty run as zeros rather than NaN', () => {
+    expect(frameStats([])).toMatchObject({ frames: 0, mean: 0, p95: 0, max: 0, over33: 0 });
+  });
+});
+
+describe('spread', () => {
+  it('gives the mean, the sample sd and the range of one number per run', () => {
+    const s = spread([10, 12, 14]);
+    expect(s.mean).toBe(12);
+    expect(s.sd).toBeCloseTo(2);
+    expect([s.min, s.max]).toEqual([10, 14]);
+    expect(spread([5]).sd).toBe(0);
+  });
+});
+
+describe('lapGroup', () => {
+  it('names the rows the tickets asks for', () => {
+    expect(lapGroup('bld.lots')).toBe('lots');
+    expect(lapGroup('bld.parkedCars')).toBe('parkedCars');
+    expect(lapGroup('bld.massing')).toBe('buildings');
+    expect(lapGroup('roads.mesh')).toBe('roads');
+    expect(lapGroup('ui.stats')).toBe('ui');
+    expect(lapGroup('defer.trees')).toBe('trees');
+    expect(lapGroup('render')).toBe('render');
+    expect(lapGroup('somethingNew')).toBe('other');
+  });
+});
+
+describe('frameSplit', () => {
+  it('leaves what the spans do not cover as the rest of the interval', () => {
+    const spans = [
+      frame(0, 20, { render: 4, vehicles: 1 }),
+      frame(20, 20, { render: 4, vehicles: 1 }),
+      snapshot(10, { 'bld.lots': 6, 'ui.stats': 2 }),
+    ];
+    const split = frameSplit(spans);
+    expect(split.intervalMs).toBe(20);
+    expect(split.frameCallbackMs).toBe(5);
+    expect(split.snapshotHandlersMs).toBe(4);
+    expect(split.restMs).toBe(11);
+    expect(split.renderMs).toBe(4);
+  });
+});
+
+describe('longFrames', () => {
+  const quiet = (t0: number): Span => frame(t0, 17, { render: 1 });
+
+  it('names a snapshot with building work and its lot rebuild as the cause of the long frame it fell in', () => {
+    const spans = [
+      quiet(0),
+      frame(100, 100, { render: 1 }),
+      snapshot(120, { 'bld.lots': 60, 'bld.massing': 20 }, { added: 3, updated: 1 }),
+      frame(320, 220, { render: 1 }),
+    ];
+    const found = longFrames(spans, [], []);
+    expect(found.count).toBe(1);
+    const row = found.rows[0]!;
+    expect(row.flags).toEqual(
+      expect.arrayContaining([
+        'a snapshot arriving',
+        'a building appearing or changing',
+        'a lot rebuild',
+      ]),
+    );
+    expect(row.dominant).toBe('snapshot: lots');
+    expect(found.byFlag['a lot rebuild']).toBe(1);
+  });
+
+  it('puts a collection in the window under its own cause, and calls an unexplained frame so', () => {
+    const spans = [quiet(0), frame(100, 17), frame(200, 150, {}), frame(500, 120, {})];
+    const gc = [{ t0: 150, ms: 40, major: true }];
+    const found = longFrames(spans, [], gc);
+    expect(found.count).toBe(2);
+    expect(found.rows[0]!.flags).toContain('a major collection');
+    expect(found.rows[0]!.dominant).toBe('garbage collection');
+    expect(found.rows[1]!.flags).toEqual([]);
+    expect(found.byFlag['nothing identified']).toBe(1);
+    expect(found.byDominant['none found']).toBe(1);
+  });
+
+  it('does not count a frame at the limit', () => {
+    expect(longFrames([quiet(0), frame(100, 100)], [], []).count).toBe(0);
+  });
+});
+
+describe('workerSummary', () => {
+  it('reports rates over the window and which snapshots carried buildings', () => {
+    const log = {
+      ticks: [
+        { at: 0, ms: 2 },
+        { at: 1, ms: 4 },
+      ],
+      pumps: [{ at: 0, ms: 3, ticks: 1 }],
+      snaps: [
+        {
+          n: 1,
+          at: 0,
+          buildMs: 1,
+          postMs: 2,
+          bytes: 2048,
+          transferred: 1024,
+          fields: { stats: 1, buildings: 2 },
+        },
+        {
+          n: 2,
+          at: 1,
+          buildMs: 3,
+          postMs: 4,
+          bytes: 4096,
+          transferred: 1024,
+          fields: { stats: 1 },
+        },
+      ],
+    };
+    const w = workerSummary(log, 2);
+    expect(w.ticksPerSecond).toBe(1);
+    expect(w.snapshotsPerSecond).toBe(1);
+    expect(w.withBuildings).toBe(1);
+    expect(w.kB.mean).toBe(3);
+    expect(w.fieldShare.stats).toBe(1);
+    expect(w.fieldShare.buildings).toBe(0.5);
+  });
+});
+
+describe('gcFromTrace', () => {
+  const events = [
+    { name: 'simcost-sync', ph: 'R', ts: 5_000_000, pid: 1, tid: 7 },
+    { name: 'MinorGC', ph: 'X', ts: 5_010_000, dur: 2000, pid: 1, tid: 7 },
+    { name: 'MajorGC', ph: 'X', ts: 5_020_000, dur: 9000, pid: 1, tid: 7 },
+    { name: 'MajorGC', ph: 'X', ts: 5_030_000, dur: 9000, pid: 1, tid: 8 },
+  ];
+
+  it('puts main-thread collections on the page clock and drops other threads', () => {
+    const gc = gcFromTrace(events, 'simcost-sync', 1000);
+    expect(gc).toHaveLength(2);
+    expect(gc[0]).toMatchObject({ t0: 1010, ms: 2, major: false });
+    expect(gc[1]).toMatchObject({ t0: 1020, ms: 9, major: true });
+  });
+
+  it('returns nothing when the sync mark is missing', () => {
+    expect(gcFromTrace(events.slice(1), 'simcost-sync', 1000)).toEqual([]);
+  });
+});
+
+describe('summariseProfile', () => {
+  const node = (id: number, fn: string, children: number[] = []) => ({
+    id,
+    callFrame: { functionName: fn, url: 'http://x/src/a.ts', lineNumber: id },
+    children,
+  });
+  const profile = {
+    nodes: [
+      node(1, '(root)', [2, 5]),
+      node(2, 'onSnapshot', [3]),
+      node(3, 'apply', [4]),
+      node(4, 'build'),
+      node(5, '(idle)'),
+    ],
+    samples: [4, 4, 3, 2, 5],
+    timeDeltas: [1000, 1000, 1000, 1000, 6000],
+  };
+
+  it('ranks self time and totals only what runs under the snapshot handler', () => {
+    const s = summariseProfile(profile);
+    expect(s.topSelf[0]![0]).toContain('build');
+    expect(s.topSelf[0]![1]).toBe(2);
+    expect(s.underSnapshotMs).toBe(4);
+    const under = summariseProfile(profile, 'onSnapshot');
+    // The handler's own frame is the root of the walk, so only its callees are totalled.
+    expect(under.topTotalUnderSnapshot.map(([k]) => k.split(' ')[0])).toEqual(['apply', 'build']);
+    expect(under.topTotalUnderSnapshot[0]![1]).toBe(3);
+    expect(under.idleMs).toBe(6);
+  });
+});
