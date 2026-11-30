@@ -39,11 +39,29 @@
   same level meets it: the road tool places a node where they cross,
   splitting both, and the crossing becomes a junction that obeys the class
   rules. The world refuses a crossing that is not at a node, whatever sent it.
+  The same holds off the grid: a drag across a free road splits it where the
+  two centre lines cross and is laid as two pieces through that node, once
+  for every road it crosses, in one undo step. `[R-roads-100]`
+- **No end rests against a road.** A road's end counts with its rounded cap
+  and its footway. An end whose cap would touch another road's cross-section
+  is carried along its own line to that road's centre line and joins it
+  there; where it cannot (the roads run too nearly side by side, or road
+  snapping is off) the road is refused. It is never laid touching a road it
+  has not joined. `[R-roads-101]`
 - **A free road meets a grid road at a tile centre.** A segment that is not
   on the grid ends on a grid road only at the centre of one of its tiles,
   which becomes a node of both, and never crosses a grid road anywhere else.
   Its first stretch out of that tile may overlap the grid road's tiles
-  beside it, since that is the junction.
+  beside it, since that is the junction. A free drag across a grid road is
+  therefore laid as two pieces that meet at the centre of the grid tile
+  nearest the crossing, a kink of at most half a tile.
+- **A grid drag joins a free road by a straight piece.** A grid run never
+  enters a free road's ground. Where a grid drag's line reaches a free road,
+  the grid run stops at the last tile centre at least 10 m short of that
+  road's centre line, and a straight piece off the grid carries the same line
+  to a node split into the free road. A drag that goes on across starts its
+  next grid run at the first tile centre at least 10 m past. The pieces are
+  one road in one undo step, at one cost. `[R-roads-100]`
 - **On the ground, at a road's slope.** Until free roads can be raised
   (stage 7), a segment off the grid lies on the ground, and its centre line
   climbs no more than `ROAD_MAX_SLOPE` over any 20 m, the slope a grid road
