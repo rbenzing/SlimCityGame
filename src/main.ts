@@ -77,11 +77,11 @@ import {
   gridRunRefusalAfter,
   nearestRoadEnd,
   nearestRoadPoint,
-  planWithSplits,
   roadEndDirection,
   segmentHalfWidthM,
   snapRoadEnd,
 } from './world/freeroads';
+import { planFreeDrag } from './world/freejoin';
 import { bridgeRefusalText, solveElevationProfile } from './world/bridges';
 import { isRoadBuildable } from './world/grid';
 import { alongStreetRefusal, feedsLines, sourceEndRefusal } from './world/powerline';
@@ -2253,10 +2253,13 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     // refuses exactly what the command would.
     planFreeRoad: (ask, profile) => {
       if (!clientGrid.roads) return { ok: false, reason: 'The roads are still loading' };
-      const plan = planWithSplits(clientGrid, clientGrid.roads, ask, ask.splits, (id) =>
-        id === ask.profileId ? profile : clientGrid.profileById(id),
+      return planFreeDrag(
+        clientGrid,
+        clientGrid.roads,
+        ask,
+        (id) => (id === ask.profileId ? profile : clientGrid.profileById(id)),
+        ask.roadSnap,
       );
-      return plan.ok ? { ok: true, lengthM: plan.lengthM } : plan;
     },
     // The world's own rule for the ground roads off the grid hold, against the
     // mirror as the drag's curve-end moves would leave it, so a grid drag into

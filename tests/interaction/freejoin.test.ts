@@ -5,6 +5,9 @@ import type { Command, CommandAck } from '../../src/shared/types';
 import { presetProfileForTier, profileWidth } from '../../src/shared/roadprofile';
 import { freeCellsOn, neighbours, roadCellsOf } from '../../src/world/roadnet';
 import { RUNS_INTO_FREE_ROAD } from '../../src/world/freeroads';
+import type { SegmentRequest } from '../../src/world/freeroads';
+import { dragCommands, planFreeDrag } from '../../src/world/freejoin';
+import type { DragPlan, DragRoad } from '../../src/world/freejoin';
 import { latestSaveGrid, run, sandboxed, type Harness } from '../support/sim';
 import { guardRoadNetwork } from '../support/guard';
 
@@ -199,5 +202,78 @@ describe('a road whose end lands beside a road off the grid without joining it',
     expect(unjoined, 'laid, but its end is not connected to the road it was dragged to').toBe(
       false,
     );
+  });
+});
+
+/** What the road tool asks for a road dragged from `a` to `b`, in centimetres. */
+const ask = (a: { x: number; z: number }, b: { x: number; z: number }): SegmentRequest => ({
+  tier: RoadTier.TwoLane,
+  profileId: RoadTier.TwoLane,
+  a: cm(a.x, a.z),
+  b: cm(b.x, b.z),
+  control: null,
+  flow: 0,
+});
+
+const twoLane: DragRoad = {
+  tier: RoadTier.TwoLane,
+  profileId: RoadTier.TwoLane,
+  flow: 0,
+  profile: null,
+};
+
+/** The tool's plan for a drag against the city as saved, and the batch it would send. */
+function toolPlan(
+  h: Harness,
+  req: SegmentRequest,
+  roadSnap = true,
+): { plan: DragPlan; commands: Command[] } {
+  h.sim.handleMessage({ type: 'requestSave' });
+  const g = latestSaveGrid(h);
+  const plan = planFreeDrag(g, g.roads!, req, () => null, roadSnap);
+  return { plan, commands: plan.ok ? dragCommands(plan.steps, twoLane) : [] };
+}
+
+describe('a road whose end rests against another road', () => {
+  const start = along(MID, 90 * DEG, 120);
+  const end = along(MID, 90 * DEG, 2 * HALF_M + 0.5);
+
+  it('is carried along its own line to the other road and joined by a split, snapping on', () => {
+    const h = withRoadA();
+    const { plan, commands } = toolPlan(h, ask(start, end));
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    const split = plan.steps.find((s) => s.kind === 'split');
+    expect(split, 'the other road is split where the end is carried to').toBeDefined();
+    // The carried end lies on road A's centre line, a few cm from where the
+    // square line meets it.
+    const at = (split as { at: { x: number; z: number } }).at;
+    const lineZ = A0.z + ((at.x / 100 - A0.x) * (A1.z - A0.z)) / (A1.x - A0.x);
+    expect(Math.abs(at.z / 100 - lineZ)).toBeLessThan(0.05);
+    const ack = fromA(h, 2, commands);
+    expect(ack.ok, ack.reason).toBe(true);
+    expect(linked(h, start, A0)).toBe(true);
+    expect(linked(h, start, A1)).toBe(true);
+  });
+
+  it('is refused with snapping off, and nothing is sent', () => {
+    const h = withRoadA();
+    const { plan } = toolPlan(h, ask(start, end), false);
+    expect(plan).toEqual({ ok: false, reason: 'Too close to another road' });
+  });
+
+  it('is refused by the world when sent as it is', () => {
+    const h = withRoadA();
+    const ack = fromA(h, 2, [
+      {
+        kind: 'buildSegment',
+        tier: RoadTier.TwoLane,
+        a: cm(start.x, start.z),
+        b: cm(end.x, end.z),
+      },
+    ]);
+    expect(ack.ok).toBe(false);
+    expect(ack.reason).toBe('Too close to another road');
+    expect(freeRoadCount(h)).toBe(1);
   });
 });

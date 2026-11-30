@@ -12,6 +12,7 @@ import {
   MIN_SEGMENT_M,
   centreLinesCross,
   closestApproachM,
+  distanceToCentreLineM,
   footprintTiles,
   isGridSegment,
   isTileCentre,
@@ -48,6 +49,12 @@ import {
   segmentGeom,
   segmentsAt,
 } from './roadnet';
+
+/**
+ * How far clear of another road's cross-section a road's unjoined end must
+ * stand, metres: a gap narrower than a car is no gap and no junction.
+ */
+export const END_CLEARANCE_M = 2;
 
 /** Resolves a stored profile id to the cross-section it names, or null. */
 export type ProfileLookup = (id: number) => RoadProfile | null;
@@ -98,7 +105,7 @@ export type SegmentPlan =
 export const halfWidthOf = (profile: RoadProfile): number => profileWidth(profile) / 2;
 
 /** The cross-section a stored profile id names: the lookup's, else its tier's preset. */
-function profileOf(id: number, lookup: ProfileLookup): RoadProfile {
+export function profileOf(id: number, lookup: ProfileLookup): RoadProfile {
   return lookup(id) ?? presetProfileForTier(id as RoadTier);
 }
 
@@ -149,7 +156,7 @@ export function groundAt(g: Pick<GridState, 'size' | 'height'>, x: number, z: nu
 }
 
 /** A live node standing exactly at `p`, or -1. */
-function nodeAt(net: RoadNet, p: CmPoint): number {
+export function nodeAt(net: RoadNet, p: CmPoint): number {
   for (let s = 0; s < net.nodeSlots; s++) {
     if (net.nodeLive[s] === 1 && net.nodeX[s] === p.x && net.nodeZ[s] === p.z) return s;
   }
@@ -347,6 +354,20 @@ export function planSegment(
       return refuse('It crosses another road where there is no junction');
     if (closestApproachM(mineAway, theirsAway) < half + otherHalf)
       return refuse('Too close to another road');
+    // An end that rests within a sliver of another road's cross-section
+    // without meeting it is no junction and no gap: refused.
+    const reach = half + otherHalf + END_CLEARANCE_M;
+    const restsOn = (e: CmPoint, line: readonly MPoint[], r: number): boolean =>
+      !shared.some((j) => same(j.p, e)) &&
+      distanceToCentreLineM({ x: e.x / 100, z: e.z / 100 }, line) < r;
+    if (restsOn(req.a, theirs, reach) || restsOn(req.b, theirs, reach)) {
+      return refuse('Too close to another road');
+    }
+    for (const theirEnd of [other.a, other.b]) {
+      if (!same(theirEnd, req.a) && !same(theirEnd, req.b) && restsOn(theirEnd, mine, reach)) {
+        return refuse('Too close to another road');
+      }
+    }
   }
 
   return { ok: true, geom, lengthM, ends: [ends[0]!, ends[1]!] };
@@ -481,7 +502,7 @@ export function splitRefusal(net: RoadNet, rp: RoadPoint): string | null {
 }
 
 /** A centre line cut in two at `t`, meeting at `at` (de Casteljau for a curve). */
-function splitGeom(g: SegmentGeom, t: number, at: CmPoint): [SegmentGeom, SegmentGeom] {
+export function splitGeom(g: SegmentGeom, t: number, at: CmPoint): [SegmentGeom, SegmentGeom] {
   if (g.control === null) {
     return [
       { a: g.a, b: at, control: null },

@@ -54,10 +54,10 @@ import {
   laySegment,
   nearestRoadEnd,
   planSegment,
-  planWithSplits,
   roadEndDirection,
   snapRoadEnd,
 } from '../world/freeroads';
+import { planFreeDrag } from '../world/freejoin';
 import { networkFromGrid, reconcileRoads } from '../world/roadnet';
 import { applyRoad } from '../world/roads';
 import { roundaboutGroundOf } from '../world/roundabouts';
@@ -3327,10 +3327,13 @@ describe('Curve mode lays a road off the grid in three clicks', () => {
         ? presetProfileForTier(world.roadTier[t.z * 48 + t.x] as RoadTier)
         : null;
     env.planFreeRoad = (ask, profile) => {
-      const plan = planWithSplits(world, world.roads!, ask, ask.splits, (id) =>
-        id === ask.profileId ? profile : null,
+      return planFreeDrag(
+        world,
+        world.roads!,
+        ask,
+        (id) => (id === ask.profileId ? profile : null),
+        ask.roadSnap,
       );
-      return plan.ok ? { ok: true, lengthM: plan.lengthM } : plan;
     };
     const tm = new ToolManager(env);
     tm.setTool(tool);
@@ -3540,10 +3543,13 @@ describe('Snapping to roads', () => {
     env.roadEndNear = (p) => nearestRoadEnd(world.roads!, p);
     env.roadEndDirection = (p) => roadEndDirection(world, world.roads!, p, () => null);
     env.planFreeRoad = (ask, profile) => {
-      const plan = planWithSplits(world, world.roads!, ask, ask.splits, (id) =>
-        id === ask.profileId ? profile : null,
+      return planFreeDrag(
+        world,
+        world.roads!,
+        ask,
+        (id) => (id === ask.profileId ? profile : null),
+        ask.roadSnap,
       );
-      return plan.ok ? { ok: true, lengthM: plan.lengthM } : plan;
     };
     const tm = new ToolManager(env);
     tm.setTool('road.two');

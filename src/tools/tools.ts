@@ -83,6 +83,8 @@ import {
   tileOfCm,
 } from '../shared/roadgeom';
 import type { EndMove } from '../world/freeroads';
+import { dragCommands } from '../world/freejoin';
+import type { DragPlan, DragStep } from '../world/freejoin';
 import type { CmPoint, SegmentGeom } from '../shared/roadgeom';
 import { ZONE_DEPTH } from '../world/zonable';
 import { planPipeRun, snapPipeEnd, type PipeWorld } from './pipe';
@@ -196,8 +198,8 @@ export interface FreeRoadAsk {
   control: CmPoint | null;
   /** 0 both ways; 1 one-way from `a` to `b`. */
   flow: number;
-  /** Points partway along free roads where its ends land, each split there first. */
-  splits: CmPoint[];
+  /** Whether an end resting against another road is carried onto it and joined. */
+  roadSnap: boolean;
 }
 
 /** Where a dropped road end lands, and whether it lands partway along a free road. */
@@ -206,10 +208,17 @@ export interface RoadEndSnap {
   splits: boolean;
 }
 
-/** A road off the grid the tool is drawing: its centre line, and the roads it splits. */
+/** The centre line a ghost shows: the plan's pieces where it has one, else the drag's own. */
+function centreOfPlan(plan: DragPlan | null, drawn: SegmentGeom): { x: number; z: number }[] {
+  const pieces: SegmentGeom[] = plan?.ok
+    ? plan.steps.filter((s): s is Extract<DragStep, { kind: 'segment' }> => s.kind === 'segment')
+    : [drawn];
+  return pieces.flatMap((geom) => sampleCentreLine(geom).map((p) => ({ x: p.x, z: p.z })));
+}
+
+/** A road off the grid the tool is drawing: its centre line. */
 interface FreeRoad {
   geom: SegmentGeom;
-  splits: CmPoint[];
 }
 
 /**
@@ -402,14 +411,12 @@ export interface ToolEnv {
   roadEndDirection?(p: CmPoint): { x: number; z: number } | null;
   /**
    * Whether a road off the grid may be laid, by the world's own rules, and
-   * how long it is along its centre line. `profile` is the cross-section
+   * if so the steps that lay it and how long it is along its centre line, or
+   * the rule it breaks. `profile` is the cross-section
    * `ask.profileId` names, which the world may not have been told yet.
    * Optional: without it a curve is drawn but never judged, and never laid.
    */
-  planFreeRoad?(
-    ask: FreeRoadAsk,
-    profile: RoadProfile,
-  ): { ok: true; lengthM: number } | { ok: false; reason: string };
+  planFreeRoad?(ask: FreeRoadAsk, profile: RoadProfile): DragPlan;
   /**
    * Why a grid run may not be laid over `tiles` by the world's own rule for
    * the ground roads off the grid hold, once `moves` have brought the ends of
@@ -1714,10 +1721,7 @@ export class ToolManager {
   /** A road off the grid from `start`, bent toward `control`, to where `end` lands. */
   private freeRoad(start: RoadEndSnap, control: CmPoint | null, end: CmPoint): FreeRoad {
     const b = this.snapEnd(end);
-    return {
-      geom: { a: start.at, b: b.at, control },
-      splits: [start, b].filter((e) => e.splits).map((e) => e.at),
-    };
+    return { geom: { a: start.at, b: b.at, control } };
   }
 
   /**
@@ -1736,7 +1740,7 @@ export class ToolManager {
     build: ReturnType<ToolManager['roadBuild']>;
     section: RoadProfile;
     ask: FreeRoadAsk;
-    plan: { ok: true; lengthM: number } | { ok: false; reason: string } | null;
+    plan: DragPlan | null;
   } {
     const build = this.roadBuild(ROAD_TOOL_TO_TIER[this._tool] as RoadTier);
     const section = build.profile ?? presetProfileForTier(build.tier);
@@ -1751,7 +1755,7 @@ export class ToolManager {
       control: geom.control,
       // A one-way road runs the way it is drawn: from the first click to the last.
       flow: isOneWayProfile(section) ? 1 : 0,
-      splits: road.splits,
+      roadSnap: this.flags.roadSnap === true,
     };
     // A road off the grid lies on the ground until it can be raised, so a deck
     // height the player set is refused rather than quietly dropped.
@@ -1814,7 +1818,7 @@ export class ToolManager {
       ...(Number.isFinite(radius) ? { radiusMeters: radius } : {}),
       ...(judged.invalidReason !== undefined ? { invalidReason: judged.invalidReason } : {}),
       widthMeters: profileWidth(section),
-      curve: { centre: sampleCentreLine(geom).map((p) => ({ x: p.x, z: p.z })), clicks },
+      curve: { centre: centreOfPlan(plan, geom), clicks },
     });
   }
 
@@ -1828,22 +1832,15 @@ export class ToolManager {
     if (build.refusal !== null || !plan?.ok) return false;
     const cost = Math.round((plan.lengthM / TILE_METERS) * build.price.costPerTile);
     if (!this.evaluate([], cost, build.price.unlockMilestone, true).valid) return false;
-    const segment: Command = {
-      kind: 'buildSegment',
-      tier: ask.tier,
-      a: ask.a,
-      b: ask.b,
-      flow: ask.flow,
-    };
-    if (ask.control) segment.control = ask.control;
-    if (build.profile) segment.profile = ask.profileId;
-    this.env.send(build.spec.name, [
-      ...road.splits.map((at): Command => ({ kind: 'splitSegment', at })),
-      ...(build.profile
-        ? [{ kind: 'defineRoadProfile' as const, id: ask.profileId, profile: build.profile }]
-        : []),
-      segment,
-    ]);
+    this.env.send(
+      build.spec.name,
+      dragCommands(plan.steps, {
+        tier: ask.tier,
+        profileId: ask.profileId,
+        flow: ask.flow,
+        profile: build.profile,
+      }),
+    );
     return true;
   }
 
