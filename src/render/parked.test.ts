@@ -1127,7 +1127,9 @@ describe('ParkedCarRenderer', () => {
 
     const slotsA = rendererA.stallSlotsFor(7);
     const slotsB = rendererB.stallSlotsFor(7);
-    expect(slotsA).toEqual(slotsB);
+    const where = (refs: typeof slotsA): { kind: number; index: number }[] =>
+      refs.map((r) => ({ kind: r.kind, index: r.slot.slot }));
+    expect(where(slotsA)).toEqual(where(slotsB));
 
     const mA = new THREE.Matrix4();
     const mB = new THREE.Matrix4();

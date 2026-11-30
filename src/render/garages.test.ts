@@ -294,7 +294,8 @@ describe('the cars in a garage', () => {
     renderer.apply({ added: [], removed: [1], updated: [] });
     expect(renderer.garageStallCount(1)).toBe(0);
     expect(renderer.ownStallCount(1)).toBe(0);
-    expect(renderer.carInstanceCount()).toBe(before);
+    expect(before).toBeGreaterThan(0);
+    expect(renderer.carInstanceCount()).toBe(0);
   });
 });
 

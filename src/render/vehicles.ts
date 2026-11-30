@@ -42,7 +42,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MAX_VEHICLES, VEHICLE_STRIDE, INACTIVE_VEHICLE_X, VehicleKind } from '../shared/types';
 import { SNAPSHOT_HZ, TILE_METERS } from '../shared/constants';
 import { ROAD_Y_OFFSET } from './roadsmesh';
-import { MIN_INSTANCE_CAPACITY } from './groundquad';
+import { CellInstancePool, InstanceSlots } from './cellpool';
 
 /** The interval vehicles interpolate over until two snapshots have landed to measure one. */
 export const DEFAULT_SNAPSHOT_INTERVAL_MS = 1000 / SNAPSHOT_HZ;
@@ -646,40 +646,24 @@ const _yAxis = new THREE.Vector3(0, 1, 0);
 const HIDDEN_MATRIX = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /**
- * A growable InstancedMesh of ONE vehicle-kit geometry for STATIC vehicles
- * (parked lots, driveways) — the moving-traffic path uses VehicleRenderer's
- * fixed-size buffer instead. The instanceColor buffer doubles as the
- * `vehicleInstanceTint` attribute (re-aliased on growth) so
- * VehiclePartMaterial tints ONLY body vertices; no emissive node is attached,
- * so parked vehicles keep their lights off at night.
- *
- * `mesh` is swapped out by growth — never cache it across an allocate() call.
+ * Builds the meshes of a static vehicle kind. The instanceColor buffer doubles
+ * as the `vehicleInstanceTint` attribute so VehiclePartMaterial tints ONLY body
+ * vertices; no emissive node is attached, so parked vehicles keep their lights
+ * off at night. Each mesh gets its own geometry shell sharing the kit's
+ * buffers, since the tint attribute belongs to the mesh and not to the kind.
  */
-export class VehicleKitPool {
-  readonly kind: number;
-  mesh: THREE.InstancedMesh;
-  private capacity: number;
-  private used = 0;
-  private readonly freeSlots: number[] = [];
-  private readonly geometry: THREE.BufferGeometry;
-  private readonly material: VehiclePartMaterial;
-  private readonly scene: THREE.Scene;
-
-  constructor(scene: THREE.Scene, kind: number, capacity: number) {
-    this.scene = scene;
-    this.kind = kind;
-    this.capacity = Math.max(MIN_INSTANCE_CAPACITY, capacity);
-    this.geometry = buildVehicleGeometry(kind);
-    this.material = new VehiclePartMaterial();
-    this.material.vertexColors = true;
-    this.mesh = this.buildMesh(this.capacity);
-    scene.add(this.mesh);
-  }
-
-  private buildMesh(capacity: number): THREE.InstancedMesh {
-    const mesh = new THREE.InstancedMesh(this.geometry, this.material, capacity);
-    mesh.count = 0;
-    mesh.visible = false; // empty until finalize() says otherwise
+function kitMeshBuilder(kind: number): (capacity: number) => THREE.InstancedMesh {
+  const geometry = buildVehicleGeometry(kind);
+  const material = new VehiclePartMaterial();
+  material.vertexColors = true;
+  return (capacity) => {
+    const shell = new THREE.BufferGeometry();
+    shell.setIndex(geometry.getIndex());
+    for (const [name, attribute] of Object.entries(geometry.attributes)) {
+      shell.setAttribute(name, attribute);
+    }
+    shell.groups = geometry.groups;
+    const mesh = new THREE.InstancedMesh(shell, material, capacity);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     const tintAttribute = new THREE.InstancedBufferAttribute(
@@ -687,63 +671,52 @@ export class VehicleKitPool {
       3,
     );
     mesh.instanceColor = tintAttribute;
-    this.geometry.setAttribute('vehicleInstanceTint', tintAttribute);
+    shell.setAttribute('vehicleInstanceTint', tintAttribute);
     return mesh;
+  };
+}
+
+/**
+ * A growable InstancedMesh of ONE vehicle-kit geometry for static vehicles
+ * that are drawn whole (a farm's moving trucks); parked cars use kitCellPool.
+ * The moving-traffic path uses VehicleRenderer's fixed-size buffer instead.
+ *
+ * `mesh` is swapped out by growth — never cache it across an allocate() call.
+ */
+export class VehicleKitPool {
+  readonly kind: number;
+  private readonly slots: InstanceSlots;
+
+  constructor(scene: THREE.Scene, kind: number, capacity: number) {
+    this.kind = kind;
+    this.slots = new InstanceSlots(scene, kitMeshBuilder(kind), HIDDEN_MATRIX, capacity);
+  }
+
+  get mesh(): THREE.InstancedMesh {
+    return this.slots.mesh;
   }
 
   allocate(): number {
-    const recycled = this.freeSlots.pop();
-    if (recycled !== undefined) return recycled;
-    if (this.used >= this.capacity) this.grow();
-    return this.used++;
+    return this.slots.allocate();
   }
 
   free(slot: number): void {
-    this.mesh.setMatrixAt(slot, HIDDEN_MATRIX);
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.freeSlots.push(slot);
+    this.slots.free(slot);
   }
 
   /** Flushes matrix/color buffers and re-arms frustum culling after a batch of writes. */
   finalize(): void {
-    this.mesh.count = this.used;
-    // A pool holding no vehicles is not drawn: an instanced mesh with zero
-    // instances is still submitted, and the backend warns about the empty draw.
-    this.mesh.visible = this.used > 0;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
-    // Invalidate the cached frustum-cull sphere (three.js only recomputes it
-    // while null — otherwise cars added after the first cull pass stay culled).
-    this.mesh.boundingSphere = null;
+    this.slots.finalize();
   }
 
   usedSlots(): number {
-    return this.used;
+    return this.slots.usedSlots();
   }
+}
 
-  private grow(): void {
-    const previous = this.mesh;
-    const newCapacity = this.capacity * 2;
-    const newMesh = this.buildMesh(newCapacity);
-
-    const m = new THREE.Matrix4();
-    const c = new THREE.Color();
-    for (let i = 0; i < this.used; i++) {
-      previous.getMatrixAt(i, m);
-      newMesh.setMatrixAt(i, m);
-      previous.getColorAt(i, c);
-      newMesh.setColorAt(i, c);
-    }
-    newMesh.count = this.used;
-    newMesh.instanceMatrix.needsUpdate = true;
-    if (newMesh.instanceColor) newMesh.instanceColor.needsUpdate = true;
-
-    this.scene.remove(previous);
-    previous.dispose();
-    this.scene.add(newMesh);
-    this.mesh = newMesh;
-    this.capacity = newCapacity;
-  }
+/** A pool of ONE vehicle kind drawn a mesh a map cell, for cars that stand still. */
+export function kitCellPool(scene: THREE.Scene, kind: number): CellInstancePool {
+  return new CellInstancePool(scene, kitMeshBuilder(kind));
 }
 
 /**

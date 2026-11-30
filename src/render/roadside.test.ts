@@ -405,15 +405,15 @@ describe('a street tree keeps clear', () => {
     const live = (): { x: number; z: number }[] => {
       const out: { x: number; z: number }[] = [];
       for (const species of ['broadleaf', 'pine', 'poplar', 'shrub'] as const) {
-        const mesh = renderer.meshFor(species);
-        if (!mesh) continue;
         const m = new THREE.Matrix4();
-        for (let i = 0; i < mesh.count; i++) {
-          mesh.getMatrixAt(i, m);
-          const e = m.elements;
-          // A hidden tree is a zero-scale matrix.
-          if (e[0] === 0 && e[5] === 0 && e[10] === 0) continue;
-          out.push({ x: e[12]!, z: e[14]! });
+        for (const mesh of renderer.meshesFor(species)) {
+          for (let i = 0; i < mesh.count; i++) {
+            mesh.getMatrixAt(i, m);
+            const e = m.elements;
+            // A hidden tree is a zero-scale matrix.
+            if (e[0] === 0 && e[5] === 0 && e[10] === 0) continue;
+            out.push({ x: e[12]!, z: e[14]! });
+          }
         }
       }
       return out;

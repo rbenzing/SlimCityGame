@@ -64,7 +64,8 @@ import {
 } from './frontage';
 import { kerbSideFacing, type KerbSide, type Side } from '../shared/roadedge';
 import { lotDriveCuts, type KerbSurroundings, type TileDriveCut } from '../shared/kerblayout';
-import { sizeForKind, variantScaleForKind, VehicleKitPool, VEHICLE_PALETTE_HEX } from './vehicles';
+import type { CellInstancePool, CellSlot } from './cellpool';
+import { kitCellPool, sizeForKind, variantScaleForKind, VEHICLE_PALETTE_HEX } from './vehicles';
 import { materialUnit } from './palette';
 import { pushConformingPolygon, pushConformingQuad, pushConformingTurnedQuad } from './groundquad';
 import { carParkShape, type CarBody } from '../shared/carparkshape';
@@ -296,7 +297,6 @@ export const STRIPE_LINE_HALF_WIDTH_M = 0.06;
 const SIDEWALK_TOP_ABOVE_ROAD_M = 0.08;
 /** The driveway crossing rides just over the sidewalk it interrupts. */
 export const CURB_CUT_Y_OFFSET = ROAD_Y_OFFSET + SIDEWALK_TOP_ABOVE_ROAD_M + 0.01;
-const INITIAL_CAR_CAPACITY = 64;
 const INITIAL_TREE_CAPACITY = 64;
 
 /** A planted island's kerb, 6 in wide, round its grass; both ride over the yard's paint. */
@@ -876,7 +876,7 @@ const _tmpColor = new THREE.Color();
 
 interface StallRef {
   kind: number;
-  slot: number;
+  slot: CellSlot;
 }
 
 /** A parked stall plus the transform it uses while occupied (zero-scale hides it). */
@@ -896,7 +896,6 @@ interface LotRecord {
 
 /** Occupancy is re-evaluated when the day advances by more than this fraction. */
 const OCCUPANCY_STEP = 1 / 96;
-const HIDDEN_MATRIX = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export class ParkedCarRenderer {
   private readonly scene: THREE.Scene;
@@ -921,7 +920,7 @@ export class ParkedCarRenderer {
   /** The kerb stalls a framed lot's frontage earns from its free road; null credits none. */
   private readonly kerbCreditOf: KerbCreditOf | null;
 
-  private readonly pools = new Map<number, VehicleKitPool>();
+  private readonly pools = new Map<number, CellInstancePool>();
   private readonly buildingSlots = new Map<number, LotRecord>();
   /** The cars standing in a dense block's garage, kept apart from the kerb cars it may also have. */
   private readonly garageSlots = new Map<number, LotRecord>();
@@ -1000,7 +999,9 @@ export class ParkedCarRenderer {
       const stall = vehicles[i]!;
       const occupied = stallOccupied(lot.category, buildingId, i, this.dayFraction);
       const pool = this.pools.get(stall.ref.kind);
-      pool?.mesh.setMatrixAt(stall.ref.slot, occupied ? stall.matrix : HIDDEN_MATRIX);
+      if (!pool) continue;
+      if (occupied) pool.setMatrix(stall.ref.slot, stall.matrix);
+      else pool.hide(stall.ref.slot);
     }
   }
 
@@ -1009,6 +1010,7 @@ export class ParkedCarRenderer {
     for (const id of delta.removed) this.freeBuilding(id);
     for (const building of delta.added) this.applyOne(building);
     for (const building of delta.updated) this.applyOne(building);
+    for (const pool of this.pools.values()) pool.finalize();
     this.treePool.commit();
   }
 
@@ -1023,16 +1025,18 @@ export class ParkedCarRenderer {
 
   // --- test/debug accessors --------------------------------------------------
 
-  /** Total instances across all kind pools (includes hidden, recycled slots). */
+  /** Total instances in use across all kind pools (empty stalls included, freed slots not). */
   carInstanceCount(): number {
     let total = 0;
-    for (const pool of this.pools.values()) total += pool.usedSlots();
+    for (const pool of this.pools.values()) total += pool.liveCount();
     return total;
   }
 
-  /** How many vehicle InstancedMeshes this renderer has added to the scene: one per kind parked. */
+  /** How many vehicle InstancedMeshes this renderer draws: one per kind parked in each map cell. */
   carMeshCount(): number {
-    return this.pools.size;
+    let total = 0;
+    for (const pool of this.pools.values()) total += pool.meshes().length;
+    return total;
   }
 
   /** Stall refs ({kind, slot}) currently owned by a building (empty if it has no cars). */
@@ -1121,11 +1125,11 @@ export class ParkedCarRenderer {
   }
 
   getCarMatrix(ref: StallRef, out: THREE.Matrix4): void {
-    this.pools.get(ref.kind)?.mesh.getMatrixAt(ref.slot, out);
+    this.pools.get(ref.kind)?.getMatrix(ref.slot, out);
   }
 
   getCarColor(ref: StallRef, out: THREE.Color): void {
-    this.pools.get(ref.kind)?.mesh.getColorAt(ref.slot, out);
+    this.pools.get(ref.kind)?.getColor(ref.slot, out);
   }
 
   hasStripeMesh(buildingId: number): boolean {
@@ -1180,7 +1184,7 @@ export class ParkedCarRenderer {
 
     const stalls: Stall[] = [];
     const berthTrucks: Stall[] = [];
-    const touchedPools = new Set<VehicleKitPool>();
+    const touchedPools = new Set<CellInstancePool>();
     // A stall holds one car, whatever the lot: a car standing on the apron.
     plan.layout.stalls.forEach((stall, i) => {
       stalls.push(
@@ -1228,7 +1232,7 @@ export class ParkedCarRenderer {
     const { garage, frame } = plan;
     const groundY = garageGroundY(this.heightAt, frame, garage);
     const stalls: Stall[] = [];
-    const touchedPools = new Set<VehicleKitPool>();
+    const touchedPools = new Set<CellInstancePool>();
     for (let tier = 0; tier < garage.tiers; tier++) {
       for (const s of garage.stalls) {
         const at = lotPointToWorld(frame, s.u, s.v);
@@ -1331,7 +1335,7 @@ export class ParkedCarRenderer {
     if (placements.length === 0) return;
 
     const stalls: Stall[] = [];
-    const touchedPools = new Set<VehicleKitPool>();
+    const touchedPools = new Set<CellInstancePool>();
     for (let i = 0; i < placements.length; i++) {
       const placement = placements[i]!;
       const kind = VehicleKind.Car; // a resident's car, never a box truck
@@ -1378,20 +1382,23 @@ export class ParkedCarRenderer {
     index: number,
     kind: number,
     surfaceY: number,
-    touched: Set<VehicleKitPool>,
+    touched: Set<CellInstancePool>,
     place: (length: number) => StallPlacement,
   ): Stall {
     const pool = this.poolFor(kind);
-    const slot = pool.allocate();
     const [sx, sy, sz] = vehicleDims(buildingId, index, kind);
     const placement = place(sz);
+    const slot = pool.take(
+      Math.floor(placement.worldX / TILE_METERS),
+      Math.floor(placement.worldZ / TILE_METERS),
+    );
     const groundY = this.heightAt(placement.worldX, placement.worldZ) + surfaceY;
     _position.set(placement.worldX, groundY + sy / 2, placement.worldZ);
     _quaternion.setFromAxisAngle(_yAxis, placement.baseYaw + stallYawJitter(buildingId, index));
     _scale.set(sx, sy, sz);
     _matrix.compose(_position, _quaternion, _scale);
     _tmpColor.setHex(CAR_PALETTE[stallColorIndex(buildingId, index)]!);
-    pool.mesh.setColorAt(slot, _tmpColor);
+    pool.setColor(slot, _tmpColor);
     touched.add(pool);
     return { ref: { kind, slot }, matrix: _matrix.clone() };
   }
@@ -1430,10 +1437,10 @@ export class ParkedCarRenderer {
     return any ? out : null;
   }
 
-  private poolFor(kind: number): VehicleKitPool {
+  private poolFor(kind: number): CellInstancePool {
     let pool = this.pools.get(kind);
     if (!pool) {
-      pool = new VehicleKitPool(this.scene, kind, INITIAL_CAR_CAPACITY);
+      pool = kitCellPool(this.scene, kind);
       this.pools.set(kind, pool);
     }
     return pool;

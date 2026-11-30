@@ -99,6 +99,8 @@ export interface MeshCensusRow {
   inView: number;
   /** Whether three tests this mesh against the frustum at all. */
   frustumCulled: boolean;
+  /** Whether that test drops the whole mesh from the camera's frame. */
+  culledWhole: boolean;
   castsShadow: boolean;
 }
 
@@ -141,6 +143,7 @@ export function meshCensus(scene: THREE.Scene, camera: THREE.Camera): MeshCensus
       trianglesEach: trianglesOf(geometry),
       inView,
       frustumCulled: obj.frustumCulled,
+      culledWhole: obj.frustumCulled && !frustum.intersectsObject(obj),
       castsShadow: obj.castShadow,
     });
   });

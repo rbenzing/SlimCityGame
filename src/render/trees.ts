@@ -24,7 +24,7 @@ import { uniform } from 'three/tsl';
 import { nightBodyMaterial } from './nightlook';
 import { MapData, TilePoint } from '../shared/types';
 import { TILE_METERS } from '../shared/constants';
-import { setInstanceCount } from './groundquad';
+import { CellInstancePool, type CellSlot } from './cellpool';
 import type { EndCap } from './roadsidespace';
 
 /** Farthest a tall tree's crown reaches from its trunk at scale 1 (the broadleaf's offset blob plus its radius). */
@@ -689,7 +689,7 @@ export function buildShrubGeometry(): THREE.BufferGeometry {
 
 interface TreeInstanceRef {
   species: TreeSpecies;
-  slot: number;
+  slot: CellSlot;
 }
 
 interface PendingTree {
@@ -714,7 +714,6 @@ const _leanQuat = new THREE.Quaternion();
 const _leanAxis = new THREE.Vector3();
 const _scale = new THREE.Vector3();
 const _color = new THREE.Color();
-const HIDDEN_MATRIX = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /**
  * Four-species tree kit. Each species' geometry and material
@@ -733,23 +732,17 @@ const HIDDEN_MATRIX = new THREE.Matrix4().makeScale(0, 0, 0);
  *  - instanceColor: the per-instance hue/value jitter multiplier.
  */
 export class TreeRenderer {
-  private readonly scene: THREE.Scene;
   private readonly heightAt: (x: number, z: number) => number;
   private readonly geometries: SpeciesRecord<THREE.BufferGeometry>;
   private readonly materials: SpeciesRecord<MeshLambertNodeMaterial>;
   /** 0 (day) .. 1 (night): what every species' colour shades by. */
   private readonly nightFactorUniform = uniform(0);
-  private readonly meshes: SpeciesRecord<THREE.InstancedMesh | null> = {
-    broadleaf: null,
-    pine: null,
-    poplar: null,
-    shrub: null,
-  };
+  /** Each species' trees, one InstancedMesh for each map cell that holds one. */
+  private readonly pools: SpeciesRecord<CellInstancePool>;
   private readonly tileToInstances = new Map<number, TreeInstanceRef[]>();
   private gridSize = 0;
 
   constructor(scene: THREE.Scene, heightAt: (x: number, z: number) => number) {
-    this.scene = scene;
     this.heightAt = heightAt;
     this.geometries = {
       broadleaf: buildBroadleafGeometry(),
@@ -767,6 +760,26 @@ export class TreeRenderer {
       poplar: foliage(),
       shrub: foliage(),
     };
+    const poolOf = (species: TreeSpecies): CellInstancePool =>
+      new CellInstancePool(scene, (capacity) => {
+        const mesh = new THREE.InstancedMesh(
+          this.geometries[species],
+          this.materials[species],
+          capacity,
+        );
+        mesh.castShadow = true; // shadow sweep: foliage casts onto ground/buildings
+        mesh.instanceColor = new THREE.InstancedBufferAttribute(
+          new Float32Array(capacity * 3).fill(1),
+          3,
+        );
+        return mesh;
+      });
+    this.pools = {
+      broadleaf: poolOf('broadleaf'),
+      pine: poolOf('pine'),
+      poplar: poolOf('poplar'),
+      shrub: poolOf('shrub'),
+    };
   }
 
   /** 0 (day) .. 1 (night): how far the foliage shades toward the night tint. */
@@ -779,28 +792,17 @@ export class TreeRenderer {
   }
 
   build(map: MapData, seed: number): void {
-    this.removeExistingMeshes();
+    for (const species of SPECIES_LIST) this.pools[species].clear();
     this.tileToInstances.clear();
     this.gridSize = map.size;
 
     const bySpecies = this.planPlacements(map, seed);
 
     for (const species of SPECIES_LIST) {
-      const pending = bySpecies[species];
-      const capacity = Math.max(1, pending.length);
-      const mesh = new THREE.InstancedMesh(
-        this.geometries[species],
-        this.materials[species],
-        capacity,
-      );
-      setInstanceCount(mesh, pending.length);
-      mesh.castShadow = true; // shadow sweep: foliage casts onto ground/buildings
-      const colorArray = new Float32Array(capacity * 3).fill(1);
-      mesh.instanceColor = new THREE.InstancedBufferAttribute(colorArray, 3);
-
-      for (let slot = 0; slot < pending.length; slot++) {
-        const tree = pending[slot]!;
-        this.writeInstance(mesh, slot, tree);
+      const pool = this.pools[species];
+      for (const tree of bySpecies[species]) {
+        const slot = pool.take(tree.tileKey % map.size, Math.floor(tree.tileKey / map.size));
+        this.writeInstance(pool, slot, tree);
 
         let refs = this.tileToInstances.get(tree.tileKey);
         if (!refs) {
@@ -809,12 +811,18 @@ export class TreeRenderer {
         }
         refs.push({ species, slot });
       }
-
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.instanceColor.needsUpdate = true;
-      this.scene.add(mesh);
-      this.meshes[species] = mesh;
+      pool.finalize();
     }
+  }
+
+  /** Flushes the cells the last clear touched, so a cell left empty is not drawn and its bounds shrink. */
+  private flush(): void {
+    for (const species of SPECIES_LIST) this.pools[species].finalize();
+  }
+
+  /** Hides a tree for good: its slot is freed in its cell. */
+  private remove(ref: TreeInstanceRef): void {
+    this.pools[ref.species].free(ref.slot);
   }
 
   /**
@@ -823,7 +831,6 @@ export class TreeRenderer {
    * footway, a parapet or a deck. Trees whose crowns stay clear are kept.
    */
   clearBeside(tiles: TilePoint[]): void {
-    const touchedSpecies = new Set<TreeSpecies>();
     const hide = (tx: number, tz: number, rect: TilePoint): void => {
       const key = tz * this.gridSize + tx;
       const refs = this.tileToInstances.get(key);
@@ -831,15 +838,12 @@ export class TreeRenderer {
       const x0 = rect.x * TILE_METERS;
       const z0 = rect.z * TILE_METERS;
       const kept = refs.filter((ref) => {
-        const mesh = this.meshes[ref.species];
-        if (!mesh) return true;
-        mesh.getMatrixAt(ref.slot, _matrix);
+        this.pools[ref.species].getMatrix(ref.slot, _matrix);
         _matrix.decompose(_position, _quaternion, _scale);
         const dx = Math.max(x0 - _position.x, 0, _position.x - (x0 + TILE_METERS));
         const dz = Math.max(z0 - _position.z, 0, _position.z - (z0 + TILE_METERS));
         if (Math.hypot(dx, dz) >= crownReach(ref.species, _scale.x)) return true;
-        mesh.setMatrixAt(ref.slot, HIDDEN_MATRIX);
-        touchedSpecies.add(ref.species);
+        this.remove(ref);
         return false;
       });
       if (kept.length === 0) this.tileToInstances.delete(key);
@@ -855,10 +859,7 @@ export class TreeRenderer {
         }
       }
     }
-    for (const species of touchedSpecies) {
-      const mesh = this.meshes[species];
-      if (mesh) mesh.instanceMatrix.needsUpdate = true;
-    }
+    this.flush();
   }
 
   /**
@@ -867,7 +868,6 @@ export class TreeRenderer {
    * clears never reach the trees standing there.
    */
   clearEndCaps(caps: readonly EndCap[]): void {
-    const touchedSpecies = new Set<TreeSpecies>();
     for (const cap of caps) {
       const reach = cap.radius + MAX_CROWN_REACH_M;
       const x0 = Math.floor((cap.x - reach) / TILE_METERS);
@@ -880,17 +880,14 @@ export class TreeRenderer {
           const refs = this.tileToInstances.get(key);
           if (!refs) continue;
           const kept = refs.filter((ref) => {
-            const mesh = this.meshes[ref.species];
-            if (!mesh) return true;
-            mesh.getMatrixAt(ref.slot, _matrix);
+            this.pools[ref.species].getMatrix(ref.slot, _matrix);
             _matrix.decompose(_position, _quaternion, _scale);
             const dx = _position.x - cap.x;
             const dz = _position.z - cap.z;
             // Only the half beyond the tile's edge is the cap's; the rest is the road's own tile.
             if (dx * cap.dx + dz * cap.dz < 0) return true;
             if (Math.hypot(dx, dz) >= cap.radius + crownReach(ref.species, _scale.x)) return true;
-            mesh.setMatrixAt(ref.slot, HIDDEN_MATRIX);
-            touchedSpecies.add(ref.species);
+            this.remove(ref);
             return false;
           });
           if (kept.length === 0) this.tileToInstances.delete(key);
@@ -898,33 +895,19 @@ export class TreeRenderer {
         }
       }
     }
-    for (const species of touchedSpecies) {
-      const mesh = this.meshes[species];
-      if (mesh) mesh.instanceMatrix.needsUpdate = true;
-    }
+    this.flush();
   }
 
-  /** Hides every instance on the given tiles, across whichever species mesh each tile's trees actually live in. */
+  /** Removes every tree on the given tiles, from whichever species and cell each one stands in. */
   clearAt(tiles: TilePoint[]): void {
-    const touchedSpecies = new Set<TreeSpecies>();
-
     for (const tile of tiles) {
       const key = tile.z * this.gridSize + tile.x;
       const refs = this.tileToInstances.get(key);
       if (!refs) continue;
-      for (const ref of refs) {
-        const mesh = this.meshes[ref.species];
-        if (!mesh) continue;
-        mesh.setMatrixAt(ref.slot, HIDDEN_MATRIX);
-        touchedSpecies.add(ref.species);
-      }
+      for (const ref of refs) this.remove(ref);
       this.tileToInstances.delete(key);
     }
-
-    for (const species of touchedSpecies) {
-      const mesh = this.meshes[species];
-      if (mesh) mesh.instanceMatrix.needsUpdate = true;
-    }
+    this.flush();
   }
 
   /**
@@ -933,7 +916,6 @@ export class TreeRenderer {
    * stands in the next tile. Only the trees it hides change.
    */
   clearNear(spots: readonly { x: number; z: number; radius: number }[]): void {
-    const touchedSpecies = new Set<TreeSpecies>();
     for (const spot of spots) {
       const x0 = Math.floor((spot.x - spot.radius) / TILE_METERS);
       const x1 = Math.floor((spot.x + spot.radius) / TILE_METERS);
@@ -945,13 +927,10 @@ export class TreeRenderer {
           const refs = this.tileToInstances.get(key);
           if (!refs) continue;
           const kept = refs.filter((ref) => {
-            const mesh = this.meshes[ref.species];
-            if (!mesh) return true;
-            mesh.getMatrixAt(ref.slot, _matrix);
+            this.pools[ref.species].getMatrix(ref.slot, _matrix);
             _position.setFromMatrixPosition(_matrix);
             if (Math.hypot(_position.x - spot.x, _position.z - spot.z) >= spot.radius) return true;
-            mesh.setMatrixAt(ref.slot, HIDDEN_MATRIX);
-            touchedSpecies.add(ref.species);
+            this.remove(ref);
             return false;
           });
           if (kept.length === 0) this.tileToInstances.delete(key);
@@ -959,10 +938,7 @@ export class TreeRenderer {
         }
       }
     }
-    for (const species of touchedSpecies) {
-      const mesh = this.meshes[species];
-      if (mesh) mesh.instanceMatrix.needsUpdate = true;
-    }
+    this.flush();
   }
 
   /**
@@ -976,7 +952,6 @@ export class TreeRenderer {
     isWater: (x: number, z: number) => boolean,
   ): void {
     const drowned: TilePoint[] = [];
-    const touchedSpecies = new Set<TreeSpecies>();
 
     for (const patch of patches) {
       for (let row = 0; row < patch.h; row++) {
@@ -990,23 +965,18 @@ export class TreeRenderer {
             continue;
           }
           for (const ref of refs) {
-            const mesh = this.meshes[ref.species];
-            if (!mesh) continue;
-            mesh.getMatrixAt(ref.slot, _matrix);
+            const pool = this.pools[ref.species];
+            pool.getMatrix(ref.slot, _matrix);
             _matrix.decompose(_position, _quaternion, _scale);
             _position.y = this.heightAt(_position.x, _position.z);
             _matrix.compose(_position, _quaternion, _scale);
-            mesh.setMatrixAt(ref.slot, _matrix);
-            touchedSpecies.add(ref.species);
+            pool.setMatrix(ref.slot, _matrix);
           }
         }
       }
     }
 
-    for (const species of touchedSpecies) {
-      const mesh = this.meshes[species];
-      if (mesh) mesh.instanceMatrix.needsUpdate = true;
-    }
+    this.flush();
     if (drowned.length > 0) this.clearAt(drowned);
   }
 
@@ -1017,9 +987,14 @@ export class TreeRenderer {
     this.materials.shrub.color.setRGB(r, g, b);
   }
 
-  /** This species' current InstancedMesh, or null before the first build(). */
-  meshFor(species: TreeSpecies): THREE.InstancedMesh | null {
-    return this.meshes[species];
+  /** This species' meshes now: one for each map cell that holds a tree of it. */
+  meshesFor(species: TreeSpecies): THREE.InstancedMesh[] {
+    return this.pools[species].meshes();
+  }
+
+  /** How many trees of this species stand, in all cells. */
+  treeCount(species: TreeSpecies): number {
+    return this.pools[species].liveCount();
   }
 
   /** This species' persistent material (survives rebuilds — see class doc). */
@@ -1091,7 +1066,7 @@ export class TreeRenderer {
     return bySpecies;
   }
 
-  private writeInstance(mesh: THREE.InstancedMesh, slot: number, tree: PendingTree): void {
+  private writeInstance(pool: CellInstancePool, slot: CellSlot, tree: PendingTree): void {
     const groundY = this.heightAt(tree.worldX, tree.worldZ);
 
     _yawQuat.setFromAxisAngle(Y_AXIS, tree.yaw);
@@ -1102,18 +1077,9 @@ export class TreeRenderer {
     _position.set(tree.worldX, groundY, tree.worldZ);
     _scale.set(tree.scale, tree.scale, tree.scale);
     _matrix.compose(_position, _quaternion, _scale);
-    mesh.setMatrixAt(slot, _matrix);
+    pool.setMatrix(slot, _matrix);
 
     _color.setRGB(tree.colorMultiplier[0], tree.colorMultiplier[1], tree.colorMultiplier[2]);
-    mesh.setColorAt(slot, _color);
-  }
-
-  /** Removes the current per-species meshes from the scene. Geometries/materials are shared and persist (never disposed here). */
-  private removeExistingMeshes(): void {
-    for (const species of SPECIES_LIST) {
-      const mesh = this.meshes[species];
-      if (mesh) this.scene.remove(mesh);
-      this.meshes[species] = null;
-    }
+    pool.setColor(slot, _color);
   }
 }
