@@ -8,19 +8,21 @@
 import {
   distanceToCentreLineM,
   leavingDirection,
+  pointAt,
   sampleCentreLine,
-  segmentLengthM,
 } from '../shared/roadgeom';
 import type { CmPoint, MPoint, SegmentGeom } from '../shared/roadgeom';
-import type { Command, RoadNet, RoadProfile } from '../shared/types';
+import type { Command, GridState, RoadNet, RoadProfile } from '../shared/types';
 import {
   END_CLEARANCE_M,
   SPLIT_MATCH_M,
   halfWidthOf,
+  laySegment,
   nearestRoadPoint,
   nodeAt,
   planSegment,
   profileOf,
+  splitGeom,
   splitRefusal,
   splitSegment,
 } from './freeroads';
@@ -33,7 +35,14 @@ export type DragStep =
   | { kind: 'segment'; a: CmPoint; b: CmPoint; control: CmPoint | null };
 
 export type DragPlan =
-  { ok: true; steps: DragStep[]; lengthM: number } | { ok: false; reason: string };
+  | {
+      ok: true;
+      steps: DragStep[];
+      /** The length of each piece laid, in order: the world prices each by its own. */
+      piecesM: number[];
+      lengthM: number;
+    }
+  | { ok: false; reason: string };
 
 /**
  * Where a road's end, carried along its own line, meets the centre line of a
@@ -102,7 +111,7 @@ function splitAt(net: RoadNet, p: CmPoint): CmPoint | null {
  * with that rule's words.
  */
 export function planFreeDrag(
-  g: SegmentGround,
+  g: SegmentGround & Pick<GridState, 'roadFlow'>,
   net: RoadNet,
   req: SegmentRequest,
   lookup: ProfileLookup,
@@ -120,21 +129,94 @@ export function planFreeDrag(
     }
   }
   const steps: DragStep[] = [];
-  for (const p of [geom.a, geom.b]) {
-    const at = splitAt(copy, p);
-    if (at === null) continue;
+  const split = (at: CmPoint): string | null => {
     const rp = nearestRoadPoint(copy, at, SPLIT_MATCH_M);
-    if (!rp) return { ok: false, reason: 'invalid' };
+    if (!rp) return 'invalid';
     const refusal = splitRefusal(copy, { ...rp, at });
-    if (refusal) return { ok: false, reason: refusal };
+    if (refusal) return refusal;
     splitSegment(copy, { ...rp, at });
     steps.push({ kind: 'split', at });
+    return null;
+  };
+  for (const p of [geom.a, geom.b]) {
+    const at = splitAt(copy, p);
+    const refusal = at === null ? null : split(at);
+    if (refusal) return { ok: false, reason: refusal };
   }
-  const piece: SegmentRequest = { ...req, a: geom.a, b: geom.b, control: geom.control };
-  const plan = planSegment(g, copy, piece, lookup);
-  if (!plan.ok) return plan;
-  steps.push({ kind: 'segment', a: geom.a, b: geom.b, control: geom.control });
-  return { ok: true, steps, lengthM: segmentLengthM(geom) };
+  // Every free road the line crosses is split where it crosses, and the road
+  // is laid as the pieces between those nodes.
+  const crossings = crossingsOf(copy, geom);
+  for (const c of crossings) {
+    const refusal = split(c.at);
+    if (refusal) return { ok: false, reason: refusal };
+  }
+  const pieces: SegmentGeom[] = [];
+  let rest = geom;
+  let done = 0;
+  for (const c of crossings) {
+    const [left, right] = splitGeom(rest, (c.t - done) / (1 - done), c.at);
+    pieces.push(left);
+    rest = right;
+    done = c.t;
+  }
+  pieces.push(rest);
+  const piecesM: number[] = [];
+  for (const p of pieces) {
+    const plan = planSegment(g, copy, { ...req, ...p }, lookup);
+    if (!plan.ok) return plan;
+    laySegment(g, copy, plan, { ...req, ...p });
+    steps.push({ kind: 'segment', ...p });
+    piecesM.push(plan.lengthM);
+  }
+  return { ok: true, steps, piecesM, lengthM: piecesM.reduce((sum, m) => sum + m, 0) };
+}
+
+/** Where a line crosses the centre line of a free road: the point on that road, and how far along the line. */
+interface Crossing {
+  at: CmPoint;
+  t: number;
+}
+
+/**
+ * The places the centre line of `geom` crosses a free road's, nearest its
+ * start first, each as the point on the road it crosses and how far along
+ * `geom` it is. Two samples of one line that cross one of the other count
+ * once.
+ */
+function crossingsOf(net: RoadNet, geom: SegmentGeom): Crossing[] {
+  const mine = sampleCentreLine(geom);
+  const found: Crossing[] = [];
+  for (let s = 0; s < net.segSlots; s++) {
+    if (net.segLive[s] !== 1 || !isFreeSegment(net, s)) continue;
+    const theirGeom = segmentGeom(net, s);
+    const theirs = sampleCentreLine(theirGeom);
+    for (let i = 1; i < mine.length; i++) {
+      const p = mine[i - 1]!;
+      const pv = { x: mine[i]!.x - p.x, z: mine[i]!.z - p.z };
+      for (let j = 1; j < theirs.length; j++) {
+        const q = theirs[j - 1]!;
+        const qv = { x: theirs[j]!.x - q.x, z: theirs[j]!.z - q.z };
+        const den = pv.x * qv.z - pv.z * qv.x;
+        if (Math.abs(den) < 1e-9) continue;
+        const u = ((q.x - p.x) * qv.z - (q.z - p.z) * qv.x) / den;
+        const w = ((q.x - p.x) * pv.z - (q.z - p.z) * pv.x) / den;
+        // Half open, so a crossing that falls on a sample is found once.
+        if (u < 0 || u >= 1 || w < 0 || w >= 1) continue;
+        const t = p.t + (mine[i]!.t - p.t) * u;
+        const tt = q.t + (theirs[j]!.t - q.t) * w;
+        // A road that only begins or ends on the other is joined there, not crossed.
+        if (t < 1e-9 || t > 1 - 1e-9 || tt < 1e-9 || tt > 1 - 1e-9) continue;
+        const there = pointAt(theirGeom, tt);
+        const near = { x: Math.round(there.x * 100), z: Math.round(there.z * 100) };
+        const hit = nearestRoadPoint(net, near, 0.5);
+        const at = hit && hit.seg === s ? hit.at : near;
+        if (!found.some((f) => Math.hypot(f.at.x - at.x, f.at.z - at.z) < 100)) {
+          found.push({ at, t });
+        }
+      }
+    }
+  }
+  return found.sort((a, b) => a.t - b.t);
 }
 
 /** What lays a plan's steps: the road's tier, profile and way it runs, and its section if it is not a preset. */

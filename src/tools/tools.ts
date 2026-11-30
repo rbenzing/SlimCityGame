@@ -208,6 +208,11 @@ export interface RoadEndSnap {
   splits: boolean;
 }
 
+/** What laying pieces of these lengths costs: the world prices and rounds each piece alone. */
+function freeCost(piecesM: readonly number[], costPerTile: number): number {
+  return piecesM.reduce((sum, m) => sum + Math.round((m / TILE_METERS) * costPerTile), 0);
+}
+
 /** The centre line a ghost shows: the plan's pieces where it has one, else the drag's own. */
 function centreOfPlan(plan: DragPlan | null, drawn: SegmentGeom): { x: number; z: number }[] {
   const pieces: SegmentGeom[] = plan?.ok
@@ -1799,7 +1804,7 @@ export class ToolManager {
     }
     const { build, section, plan } = this.judgeFree(road);
     const lengthM = plan?.ok ? plan.lengthM : segmentLengthM(geom);
-    const cost = Math.round((lengthM / TILE_METERS) * build.price.costPerTile);
+    const cost = freeCost(plan?.ok ? plan.piecesM : [lengthM], build.price.costPerTile);
     const judged =
       build.refusal !== null
         ? { valid: false, invalidReason: build.refusal }
@@ -1830,7 +1835,7 @@ export class ToolManager {
   private layFree(road: FreeRoad): boolean {
     const { build, ask, plan } = this.judgeFree(road);
     if (build.refusal !== null || !plan?.ok) return false;
-    const cost = Math.round((plan.lengthM / TILE_METERS) * build.price.costPerTile);
+    const cost = freeCost(plan.piecesM, build.price.costPerTile);
     if (!this.evaluate([], cost, build.price.unlockMilestone, true).valid) return false;
     this.env.send(
       build.spec.name,

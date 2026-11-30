@@ -3,7 +3,7 @@ import { MAP_SIZE } from '../../src/shared/constants';
 import { RoadTier } from '../../src/shared/types';
 import type { Command, CommandAck } from '../../src/shared/types';
 import { presetProfileForTier, profileWidth } from '../../src/shared/roadprofile';
-import { freeCellsOn, neighbours, roadCellsOf } from '../../src/world/roadnet';
+import { freeCellsOn, neighbours, roadCellsOf, segmentGeom } from '../../src/world/roadnet';
 import { RUNS_INTO_FREE_ROAD } from '../../src/world/freeroads';
 import type { SegmentRequest } from '../../src/world/freeroads';
 import { dragCommands, planFreeDrag } from '../../src/world/freejoin';
@@ -108,6 +108,45 @@ const fromA = (h: Harness, seq: number, cmds: Command[]): CommandAck => {
   return ack;
 };
 
+/** What the road tool asks for a road dragged from `a` to `b`, in centimetres. */
+const ask = (a: { x: number; z: number }, b: { x: number; z: number }): SegmentRequest => ({
+  tier: RoadTier.TwoLane,
+  profileId: RoadTier.TwoLane,
+  a: cm(a.x, a.z),
+  b: cm(b.x, b.z),
+  control: null,
+  flow: 0,
+});
+
+const twoLane: DragRoad = {
+  tier: RoadTier.TwoLane,
+  profileId: RoadTier.TwoLane,
+  flow: 0,
+  profile: null,
+};
+
+/** The tool's plan for a drag against the city as saved, and the batch it would send. */
+function toolPlan(
+  h: Harness,
+  req: SegmentRequest,
+  roadSnap = true,
+): { plan: DragPlan; commands: Command[] } {
+  h.sim.handleMessage({ type: 'requestSave' });
+  const g = latestSaveGrid(h);
+  const plan = planFreeDrag(g, g.roads!, req, () => null, roadSnap);
+  return { plan, commands: plan.ok ? dragCommands(plan.steps, twoLane) : [] };
+}
+
+/**
+ * The drag as the road tool lays it: its plan, sent as one batch. A drag the
+ * tool refuses sends nothing and answers with the refusal, as its cursor does.
+ */
+function dragAck(h: Harness, seq: number, req: SegmentRequest): CommandAck {
+  const { plan, commands } = toolPlan(h, req);
+  if (!plan.ok) return { seq, ok: false, cost: 0, inverse: [], reason: plan.reason };
+  return fromA(h, seq, commands);
+}
+
 describe('a road dragged to the middle of a road off the grid (the T)', () => {
   it('joins at 60 degrees: laid, and linked to both halves of the other road', () => {
     const h = withRoadA();
@@ -142,9 +181,7 @@ describe('a road dragged across a road off the grid (the crossing)', () => {
     const h = withRoadA();
     const from = along(MID, -90 * DEG, 120);
     const to = along(MID, 90 * DEG, 120);
-    const ack = fromA(h, 2, [
-      { kind: 'buildSegment', tier: RoadTier.TwoLane, a: cm(from.x, from.z), b: cm(to.x, to.z) },
-    ]);
+    const ack = dragAck(h, 2, ask(from, to));
     expect(ack.ok, ack.reason).toBe(true);
     expect(linked(h, from, to)).toBe(true);
     expect(linked(h, from, A0)).toBe(true);
@@ -155,9 +192,7 @@ describe('a road dragged across a road off the grid (the crossing)', () => {
     const h = withRoadA();
     const from = along(MID, -120 * DEG, 120);
     const to = along(MID, 60 * DEG, 120);
-    const ack = fromA(h, 2, [
-      { kind: 'buildSegment', tier: RoadTier.TwoLane, a: cm(from.x, from.z), b: cm(to.x, to.z) },
-    ]);
+    const ack = dragAck(h, 2, ask(from, to));
     expect(ack.ok, ack.reason).toBe(true);
     expect(linked(h, from, A1)).toBe(true);
   });
@@ -205,35 +240,6 @@ describe('a road whose end lands beside a road off the grid without joining it',
   });
 });
 
-/** What the road tool asks for a road dragged from `a` to `b`, in centimetres. */
-const ask = (a: { x: number; z: number }, b: { x: number; z: number }): SegmentRequest => ({
-  tier: RoadTier.TwoLane,
-  profileId: RoadTier.TwoLane,
-  a: cm(a.x, a.z),
-  b: cm(b.x, b.z),
-  control: null,
-  flow: 0,
-});
-
-const twoLane: DragRoad = {
-  tier: RoadTier.TwoLane,
-  profileId: RoadTier.TwoLane,
-  flow: 0,
-  profile: null,
-};
-
-/** The tool's plan for a drag against the city as saved, and the batch it would send. */
-function toolPlan(
-  h: Harness,
-  req: SegmentRequest,
-  roadSnap = true,
-): { plan: DragPlan; commands: Command[] } {
-  h.sim.handleMessage({ type: 'requestSave' });
-  const g = latestSaveGrid(h);
-  const plan = planFreeDrag(g, g.roads!, req, () => null, roadSnap);
-  return { plan, commands: plan.ok ? dragCommands(plan.steps, twoLane) : [] };
-}
-
 describe('a road whose end rests against another road', () => {
   const start = along(MID, 90 * DEG, 120);
   const end = along(MID, 90 * DEG, 2 * HALF_M + 0.5);
@@ -275,5 +281,85 @@ describe('a road whose end rests against another road', () => {
     expect(ack.ok).toBe(false);
     expect(ack.reason).toBe('Too close to another road');
     expect(freeRoadCount(h)).toBe(1);
+  });
+});
+
+/** Every free road in the saved city, by its ends, control and tier, in a fixed order. */
+function freeRoadsOf(h: Harness): string[] {
+  h.sim.handleMessage({ type: 'requestSave' });
+  const net = latestSaveGrid(h).roads!;
+  const out: string[] = [];
+  for (let s = 0; s < net.segSlots; s++) {
+    if (net.segLive[s] !== 1) continue;
+    const g = segmentGeom(net, s);
+    out.push(
+      [g.a.x, g.a.z, g.b.x, g.b.z, g.control?.x ?? '-', g.control?.z ?? '-', net.segTier[s]].join(),
+    );
+  }
+  return out.sort();
+}
+
+const segmentCount = (plan: DragPlan): number =>
+  plan.ok ? plan.steps.filter((s) => s.kind === 'segment').length : 0;
+
+describe('a road dragged across free roads is laid as pieces through a node on each', () => {
+  const from = along(MID, -90 * DEG, 120);
+  const to = along(MID, 90 * DEG, 120);
+
+  it('is one undo step that gives both roads back as they were', () => {
+    const h = withRoadA();
+    const before = freeRoadsOf(h);
+    const ack = dragAck(h, 2, ask(from, to));
+    expect(ack.ok, ack.reason).toBe(true);
+    expect(freeRoadsOf(h)).toHaveLength(before.length + 3);
+    const undone = run(h, 3, ack.inverse);
+    expect(undone.ok, undone.reason).toBe(true);
+    expect(freeRoadsOf(h)).toEqual(before);
+  });
+
+  it('costs the sum of its pieces, each priced alone', () => {
+    const h = withRoadA();
+    const { plan, commands } = toolPlan(h, ask(from, to));
+    expect(segmentCount(plan)).toBe(2);
+    const whole = run(h, 2, commands);
+    const alone = withRoadA();
+    const sum = commands.reduce((cost, c, i) => cost + run(alone, 10 + i, [c]).cost, 0);
+    expect(whole.cost).toBeGreaterThan(0);
+    expect(whole.cost).toBe(sum);
+  });
+
+  it('crosses two roads: split on each, three pieces, joined to every arm', () => {
+    const h = withRoadA();
+    const b0 = { x: A0.x, z: A0.z + 100 };
+    const b1 = { x: A1.x, z: A1.z + 100 };
+    run(h, 1, [
+      { kind: 'buildSegment', tier: RoadTier.TwoLane, a: cm(b0.x, b0.z), b: cm(b1.x, b1.z) },
+    ]);
+    const farTo = along(MID, 90 * DEG, 220);
+    const { plan } = toolPlan(h, ask(from, farTo));
+    expect(segmentCount(plan)).toBe(3);
+    const ack = dragAck(h, 2, ask(from, farTo));
+    expect(ack.ok, ack.reason).toBe(true);
+    expect(linked(h, from, farTo)).toBe(true);
+    expect(linked(h, from, A0)).toBe(true);
+    expect(linked(h, from, b1)).toBe(true);
+    expect(linked(h, farTo, b0)).toBe(true);
+    expect(freeRoadCount(h)).toBe(7);
+  });
+
+  it('crosses a curved road, splitting it by its curve', () => {
+    const h = sandboxed();
+    const curve: Command = {
+      kind: 'buildSegment',
+      tier: RoadTier.TwoLane,
+      a: cm(1000, 1000),
+      b: cm(1400, 1000),
+      control: cm(1200, 1100),
+    };
+    expect(run(h, 1, [curve]).ok).toBe(true);
+    const ack = dragAck(h, 2, ask({ x: 1200, z: 950 }, { x: 1200, z: 1150 }));
+    expect(ack.ok, ack.reason).toBe(true);
+    expect(linked(h, { x: 1200, z: 950 }, { x: 1000, z: 1000 })).toBe(true);
+    expect(linked(h, { x: 1200, z: 1150 }, { x: 1400, z: 1000 })).toBe(true);
   });
 });
