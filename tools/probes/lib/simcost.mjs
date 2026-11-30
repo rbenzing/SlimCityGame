@@ -311,6 +311,122 @@ export function summariseProfile(profile, rootName = 'onSnapshot', topSelf = 15,
 }
 
 /**
+ * Counts what the page asks the GPU for: render pipelines made (with the material label three.js
+ * gives each, and a signature of the descriptor), shader modules made, and buffer writes. Runs in
+ * the page before the game loads (`page.addInitScript`); read and reset with `takeGpuLog`.
+ */
+export function gpuHooks() {
+  const log = { pipelines: [], modules: [], sources: [], writes: { calls: 0, bytes: 0, ms: 0 } };
+  window.__gpuLog = log;
+  if (typeof GPUDevice === 'undefined') return;
+  const hashOf = (text) => {
+    let h = 5381;
+    for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  };
+  const codeOf = new WeakMap();
+  const createModule = GPUDevice.prototype.createShaderModule;
+  GPUDevice.prototype.createShaderModule = function (d) {
+    const module = createModule.call(this, d);
+    const code = hashOf(d.code ?? '');
+    codeOf.set(module, code);
+    log.modules.push({ at: performance.now(), code, length: (d.code ?? '').length });
+    if (log.sources.length < 80)
+      log.sources.push({ code, text: d.code ?? '', label: d.label ?? '' });
+    return module;
+  };
+  const note = (kind, d) => {
+    const buffers = (d.vertex?.buffers ?? []).length;
+    const signature = hashOf(
+      JSON.stringify({
+        v: codeOf.get(d.vertex?.module),
+        f: codeOf.get(d.fragment?.module),
+        t: d.fragment?.targets,
+        p: d.primitive,
+        d: d.depthStencil,
+        m: d.multisample,
+        b: d.vertex?.buffers,
+      }),
+    );
+    log.pipelines.push({ at: performance.now(), kind, label: d.label ?? '', buffers, signature });
+  };
+  for (const kind of ['createRenderPipeline', 'createRenderPipelineAsync']) {
+    const original = GPUDevice.prototype[kind];
+    GPUDevice.prototype[kind] = function (d) {
+      note(kind, d);
+      return original.call(this, d);
+    };
+  }
+  if (typeof GPUQueue !== 'undefined') {
+    const write = GPUQueue.prototype.writeBuffer;
+    GPUQueue.prototype.writeBuffer = function (buffer, offset, data, ...rest) {
+      const t = performance.now();
+      const result = write.call(this, buffer, offset, data, ...rest);
+      log.writes.ms += performance.now() - t;
+      log.writes.calls++;
+      log.writes.bytes += data.byteLength ?? 0;
+      return result;
+    };
+  }
+}
+
+/** Reads and clears the GPU log. */
+export const takeGpuLog = (page) =>
+  page.evaluate(() => {
+    const log = window.__gpuLog;
+    const out = {
+      pipelines: log.pipelines.slice(),
+      modules: log.modules.slice(),
+      sources: log.sources.slice(),
+      writes: { ...log.writes },
+    };
+    log.pipelines.length = 0;
+    log.modules.length = 0;
+    log.sources.length = 0;
+    log.writes = { calls: 0, bytes: 0, ms: 0 };
+    return out;
+  });
+
+/** The material a pipeline label names, with the id taken off. */
+export const labelStem = (label) => label.replace(/_\d+$/, '').replace(/^renderPipeline_/, '');
+
+/** What a window asked of the GPU: pipelines made, how many were repeats, by material, and buffer writes. */
+export function gpuSummary(log, seconds, spans = []) {
+  const seen = new Map();
+  let repeats = 0;
+  const stems = new Map();
+  for (const p of log.pipelines) {
+    const key = `${p.label}|${p.signature}`;
+    seen.set(key, (seen.get(key) ?? 0) + 1);
+    if (seen.get(key) > 1) repeats += 1;
+    const stem = labelStem(p.label);
+    stems.set(stem, (stems.get(stem) ?? 0) + 1);
+  }
+  const labels = new Set(log.pipelines.map((p) => p.label));
+  const snaps = spans.filter((s) => s.kind === 'snapshot');
+  const near = (p) => snaps.some((s) => p.at >= s.t0 - 5 && p.at <= s.t0 + s.ms + 500);
+  return {
+    pipelines: log.pipelines.length,
+    perSecond: log.pipelines.length / seconds,
+    asyncShare:
+      log.pipelines.filter((p) => p.kind === 'createRenderPipelineAsync').length /
+      Math.max(1, log.pipelines.length),
+    uniqueLabels: labels.size,
+    uniqueSignatures: new Set(log.pipelines.map((p) => p.signature)).size,
+    repeatsOfSameLabelAndSignature: repeats,
+    withinHalfSecondOfASnapshot: log.pipelines.filter(near).length,
+    shaderModules: log.modules.length,
+    uniqueShaderCode: new Set(log.modules.map((m) => m.code)).size,
+    topMaterials: [...stems.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10),
+    writes: {
+      callsPerSecond: log.writes.calls / seconds,
+      MBPerSecond: log.writes.bytes / 1048576 / seconds,
+      msPerSecond: log.writes.ms / seconds,
+    },
+  };
+}
+
+/**
  * Runs one timed window and returns what the page and the worker recorded in it. `speed` is set,
  * the page given `warmMs` to settle on it, then `seconds` recorded. With `profile` a CPU profile
  * of the main thread covers the window; with `browser` and `trace` a trace of the renderer
@@ -318,7 +434,7 @@ export function summariseProfile(profile, rootName = 'onSnapshot', topSelf = 15,
  */
 export async function record(
   page,
-  { speed, seconds, warmMs = 4000, profile = false, trace = null },
+  { speed, seconds, warmMs = 4000, profile = false, trace = null, during = null },
 ) {
   await page.evaluate((s) => window.__slimcity.setSpeed(s), speed);
   await page.waitForTimeout(warmMs);
@@ -331,8 +447,12 @@ export async function record(
     window.__slimcity.takeSimCost();
   });
   await page.evaluate(() => window.__slimcity.takeWorkerCost());
+  const hooked = await page.evaluate(() => Boolean(window.__gpuLog));
+  if (hooked) await takeGpuLog(page);
   if (trace) {
-    await trace.browser.startTracing(page, { categories: ['v8', 'blink.user_timing'] });
+    await trace.browser.startTracing(page, {
+      categories: ['v8', 'blink.user_timing', 'toplevel', ...(trace.categories ?? [])],
+    });
   }
   const sync = await page.evaluate(() => {
     performance.mark('simcost-sync');
@@ -341,18 +461,26 @@ export async function record(
   if (cdp) await cdp.send('Profiler.start');
   const before = await page.evaluate(() => window.__slimcity.readBuildings().length);
   const startedAt = Date.now();
+  // `during` runs at the start of the window (a command to give the page work), alongside the wait.
+  const doing = during ? during() : null;
   await page.waitForTimeout(seconds * 1000);
+  const duringResult = await doing;
   const wall = (Date.now() - startedAt) / 1000;
   const after = await page.evaluate(() => window.__slimcity.readBuildings().length);
   const cost = await page.evaluate(() => window.__slimcity.takeSimCost());
   const worker = await page.evaluate(() => window.__slimcity.takeWorkerCost());
+  const gpu = hooked
+    ? await takeGpuLog(page)
+    : { pipelines: [], modules: [], writes: { calls: 0, bytes: 0, ms: 0 } };
   let cpuProfile = null;
   if (cdp) cpuProfile = (await cdp.send('Profiler.stop')).profile;
   let gc = [];
+  let threads = null;
   if (trace) {
     const buffer = await trace.browser.stopTracing();
     const events = JSON.parse(buffer.toString('utf8')).traceEvents;
     gc = gcFromTrace(events, 'simcost-sync', sync);
+    threads = traceSummary(events, wall);
   }
   if (cdp) await cdp.detach();
   return {
@@ -364,9 +492,109 @@ export async function record(
     cost,
     worker,
     gc,
+    gpu,
+    threads,
     cpuProfile,
     sync,
+    duringResult,
   };
+}
+
+/**
+ * How busy each thread of a trace was: top-level task time per process and thread, as a share of
+ * the window, and (when the trace carries Dawn events) the GPU process's time in each Dawn call.
+ */
+export function traceSummary(events, seconds) {
+  const names = new Map();
+  for (const e of events) {
+    if (e.ph !== 'M') continue;
+    if (e.name === 'process_name') names.set(`${e.pid}:p`, e.args.name);
+    if (e.name === 'thread_name') names.set(`${e.pid}:${e.tid}`, e.args.name);
+  }
+  const busy = new Map();
+  const dawn = new Map();
+  for (const e of events) {
+    if (e.ph !== 'X' || !e.dur) continue;
+    const who = `${names.get(`${e.pid}:p`) ?? e.pid}/${names.get(`${e.pid}:${e.tid}`) ?? e.tid}`;
+    if (e.name === 'ThreadControllerImpl::RunTask')
+      busy.set(who, (busy.get(who) ?? 0) + e.dur / 1000);
+    if (e.cat?.includes('gpu.dawn')) {
+      const cur = dawn.get(e.name) ?? { n: 0, ms: 0, max: 0 };
+      cur.n += 1;
+      cur.ms += e.dur / 1000;
+      cur.max = Math.max(cur.max, e.dur / 1000);
+      dawn.set(e.name, cur);
+    }
+  }
+  return {
+    busyShare: Object.fromEntries(
+      [...busy.entries()]
+        .filter(([, ms]) => ms / 1000 / seconds > 0.01)
+        .sort((a, b) => b[1] - a[1])
+        .map(([who, ms]) => [who, ms / 1000 / seconds]),
+    ),
+    dawn: [...dawn.entries()]
+      .sort((a, b) => b[1].ms - a[1].ms)
+      .slice(0, 8)
+      .map(([name, v]) => ({ name, ...v })),
+  };
+}
+
+/**
+ * Over `frames` frames, whether any visible mesh's instance count changed since the frame before,
+ * and how many render pipelines were made in that frame. Needs `gpuHooks` and the dev hook
+ * `meshCensus`. Also which meshes' counts moved most (by material and group).
+ */
+export function countsVersusPipelines(page, frames = 60) {
+  return page.evaluate(
+    (n) =>
+      new Promise((done) => {
+        const log = window.__gpuLog;
+        log.pipelines.length = 0;
+        const seen = [];
+        const tick = () => {
+          const rows = window.__slimcity.meshCensus();
+          seen.push({
+            counts: rows.map((r) => r.instances),
+            names: rows.map((r) => `${r.group}:${r.material}`),
+            made: log.pipelines.length,
+          });
+          if (seen.length < n) requestAnimationFrame(tick);
+          else done(seen);
+        };
+        requestAnimationFrame(tick);
+      }).then((seen) => {
+        const moved = {};
+        const rows = [];
+        for (let i = 1; i < seen.length; i++) {
+          const a = seen[i];
+          const b = seen[i - 1];
+          const same = a.names.join() === b.names.join();
+          const changed = !same || a.counts.some((c, k) => c !== b.counts[k]);
+          if (same) {
+            a.counts.forEach((c, k) => {
+              if (c !== b.counts[k]) moved[a.names[k]] = (moved[a.names[k]] ?? 0) + 1;
+            });
+          }
+          rows.push({ changed, made: a.made - b.made });
+        }
+        const changedRows = rows.filter((r) => r.changed);
+        const quietRows = rows.filter((r) => !r.changed);
+        const per = (list) =>
+          list.length ? list.reduce((s, r) => s + r.made, 0) / list.length : 0;
+        return {
+          frames: rows.length,
+          framesWithCountChange: changedRows.length,
+          pipelinesPerFrameWithChange: per(changedRows),
+          framesWithoutChange: quietRows.length,
+          pipelinesPerFrameWithout: per(quietRows),
+          countsMovedByMesh: Object.entries(moved)
+            .sort((x, y) => y[1] - x[1])
+            .slice(0, 8),
+        };
+      }),
+    frames,
+  );
 }
 
 /**
@@ -424,6 +652,8 @@ export function analyse(rec) {
       rec.wall,
     ),
     long: longFrames(spans, rec.cost.entries, rec.gc),
+    gpu: gpuSummary(rec.gpu, rec.wall, spans),
+    threads: rec.threads,
     measures: measureNames(rec.cost.entries.filter((e) => e.t0 >= rec.sync)),
     longAnimationFrames: rec.cost.entries.filter(
       (e) => e.type === 'long-animation-frame' && e.t0 >= rec.sync,

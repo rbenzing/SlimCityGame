@@ -16,6 +16,8 @@ import { openSession } from '../shots/lib/session.mjs';
 import { growInPage, loadSave } from '../shots/lib/town.mjs';
 import {
   analyse,
+  countsVersusPipelines,
+  gpuHooks,
   record,
   runSuite,
   speedTable,
@@ -55,6 +57,7 @@ mkdirSync(OUT, { recursive: true });
 const session = await openSession(base, { bloom: true });
 const { page } = session;
 try {
+  await page.addInitScript(gpuHooks);
   const grown = await page.evaluate(growInPage, { interactionTown: true });
   console.log('grown', JSON.stringify(grown));
   const machine = await page.evaluate(async () => {
@@ -137,6 +140,25 @@ try {
     result.traced.push(a);
     console.log('traced', speed, JSON.stringify({ ...a.frame, gc: a.gc, long: a.long.byFlag }));
   }
+
+  // The GPU process under a Dawn trace, paused and running, and the frame-by-frame link between a
+  // mesh's instance count moving and a render pipeline being made.
+  result.dawn = [];
+  for (const speed of [0, 1]) {
+    await reload();
+    const traced = await record(page, {
+      speed,
+      seconds: 10,
+      trace: { browser: session.browser, categories: ['disabled-by-default-gpu.dawn'] },
+    });
+    result.dawn.push({ speed, threads: traced.threads, gpu: analyse(traced).gpu });
+    console.log('dawn', speed, JSON.stringify(traced.threads.dawn.slice(0, 3)));
+  }
+  await reload();
+  await page.evaluate(() => window.__slimcity.setSpeed(1));
+  await page.waitForTimeout(4000);
+  result.countsVersusPipelines = await countsVersusPipelines(page, 60);
+  console.log('counts', JSON.stringify(result.countsVersusPipelines));
 
   writeFileSync(`${OUT}/${TAG}.json`, `${JSON.stringify(result, null, 2)}\n`);
   writeFileSync(

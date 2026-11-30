@@ -8,6 +8,7 @@ import {
   spread,
   summariseProfile,
   workerSummary,
+  type WorkerLog,
 } from '../../tools/probes/lib/simcost.mjs';
 
 interface Span {
@@ -133,7 +134,7 @@ describe('longFrames', () => {
 
 describe('workerSummary', () => {
   it('reports rates over the window and which snapshots carried buildings', () => {
-    const log = {
+    const log: WorkerLog = {
       ticks: [
         { at: 0, ms: 2 },
         { at: 1, ms: 4 },
