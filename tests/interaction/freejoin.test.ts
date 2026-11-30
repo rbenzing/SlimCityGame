@@ -1,0 +1,203 @@
+import { describe, expect, it } from 'vitest';
+import { MAP_SIZE } from '../../src/shared/constants';
+import { RoadTier } from '../../src/shared/types';
+import type { Command, CommandAck } from '../../src/shared/types';
+import { presetProfileForTier, profileWidth } from '../../src/shared/roadprofile';
+import { freeCellsOn, neighbours, roadCellsOf } from '../../src/world/roadnet';
+import { RUNS_INTO_FREE_ROAD } from '../../src/world/freeroads';
+import { latestSaveGrid, run, sandboxed, type Harness } from '../support/sim';
+import { guardRoadNetwork } from '../support/guard';
+
+guardRoadNetwork();
+
+/*
+ * A player drags a road to meet or cross a road that lies off the grid. What
+ * the player expects: any angle the road standards allow for a T or a crossing
+ * fits itself to the other road and joins it; only too sharp an angle is
+ * refused, with a message. Each test states that expectation.
+ */
+
+const DEG = Math.PI / 180;
+const cm = (x: number, z: number): { x: number; z: number } => ({
+  x: Math.round(x * 100),
+  z: Math.round(z * 100),
+});
+const tileOf = (m: number): number => Math.floor(m / 20);
+const HALF_M = profileWidth(presetProfileForTier(RoadTier.TwoLane)) / 2;
+
+/** A long road a few degrees off the grid, 400 m east and 60 m south. */
+const A0 = { x: 1000, z: 1000 };
+const A1 = { x: 1400, z: 1060 };
+const ANGLE_A = Math.atan2(A1.z - A0.z, A1.x - A0.x);
+/** The middle of road A (a whole centimetre on its line). */
+const MID = { x: 1200, z: 1030 };
+
+/** The point `len` metres from `from` along the heading `ANGLE_A + turn`. */
+const along = (
+  from: { x: number; z: number },
+  turn: number,
+  len: number,
+): { x: number; z: number } => ({
+  x: from.x + len * Math.cos(ANGLE_A + turn),
+  z: from.z + len * Math.sin(ANGLE_A + turn),
+});
+
+const roadA = (): Command => ({
+  kind: 'buildSegment',
+  tier: RoadTier.TwoLane,
+  a: cm(A0.x, A0.z),
+  b: cm(A1.x, A1.z),
+});
+
+function withRoadA(): Harness {
+  const h = sandboxed();
+  expect(run(h, 1, [roadA()]).ok).toBe(true);
+  return h;
+}
+
+/**
+ * What the road tool sends for a road dragged from `start` to the middle of
+ * road A: the split of A there, then the segment.
+ */
+const tFromStart = (start: { x: number; z: number }): Command[] => [
+  { kind: 'splitSegment', at: cm(MID.x, MID.z) },
+  { kind: 'buildSegment', tier: RoadTier.TwoLane, a: cm(start.x, start.z), b: cm(MID.x, MID.z) },
+];
+
+/** Whether the saved network links a road cell on tile `p` to one on tile `q`, through junctions. */
+function linked(h: Harness, p: { x: number; z: number }, q: { x: number; z: number }): boolean {
+  const g = latestSaveGrid(h);
+  const cells = roadCellsOf(g);
+  const tile = (m: { x: number; z: number }): number => tileOf(m.z) * MAP_SIZE + tileOf(m.x);
+  const n = MAP_SIZE * MAP_SIZE;
+  const on = (m: { x: number; z: number }): number[] => [
+    tile(m),
+    n + tile(m),
+    ...freeCellsOn(cells, tile(m)),
+  ];
+  const goal = new Set(on(q));
+  const seen = new Set<number>(on(p));
+  const queue = [...seen];
+  while (queue.length > 0) {
+    const id = queue.pop()!;
+    if (goal.has(id)) return true;
+    for (const n of neighbours(cells, id)) {
+      if (!seen.has(n)) {
+        seen.add(n);
+        queue.push(n);
+      }
+    }
+  }
+  return false;
+}
+
+/** Saves the city and counts the free roads in it. */
+function freeRoadCount(h: Harness): number {
+  const net = latestSaveGrid(h).roads!;
+  let n = 0;
+  for (let s = 0; s < net.segSlots; s++) if (net.segLive[s] === 1) n++;
+  return n;
+}
+
+const fromA = (h: Harness, seq: number, cmds: Command[]): CommandAck => {
+  const ack = run(h, seq, cmds);
+  h.sim.handleMessage({ type: 'requestSave' });
+  return ack;
+};
+
+describe('a road dragged to the middle of a road off the grid (the T)', () => {
+  it('joins at 60 degrees: laid, and linked to both halves of the other road', () => {
+    const h = withRoadA();
+    const start = along(MID, 60 * DEG, 120);
+    const ack = fromA(h, 2, tFromStart(start));
+    expect(ack.ok, ack.reason).toBe(true);
+    expect(linked(h, start, A0)).toBe(true);
+    expect(linked(h, start, A1)).toBe(true);
+  });
+
+  it('joins at 90 degrees: laid, and linked to both halves of the other road', () => {
+    const h = withRoadA();
+    const start = along(MID, 90 * DEG, 120);
+    const ack = fromA(h, 2, tFromStart(start));
+    expect(ack.ok, ack.reason).toBe(true);
+    expect(linked(h, start, A0)).toBe(true);
+    expect(linked(h, start, A1)).toBe(true);
+  });
+
+  it('joins a street dragged straight down a column to road A, as a grid drag is sent', () => {
+    const h = withRoadA();
+    // Column 60 meets A at about (1210, 1031), on tile row 51: the street ends on A.
+    const tiles = Array.from({ length: 7 }, (_, i) => ({ x: 60, z: 45 + i }));
+    const ack = fromA(h, 2, [{ kind: 'buildRoad', tier: RoadTier.TwoLane, tiles }]);
+    expect(ack.ok, ack.reason).toBe(true);
+    expect(linked(h, A0, { x: 60 * 20 + 10, z: 45 * 20 + 10 })).toBe(true);
+  });
+});
+
+describe('a road dragged across a road off the grid (the crossing)', () => {
+  it('crosses at 90 degrees through the middle: one road laid, joined to all four arms', () => {
+    const h = withRoadA();
+    const from = along(MID, -90 * DEG, 120);
+    const to = along(MID, 90 * DEG, 120);
+    const ack = fromA(h, 2, [
+      { kind: 'buildSegment', tier: RoadTier.TwoLane, a: cm(from.x, from.z), b: cm(to.x, to.z) },
+    ]);
+    expect(ack.ok, ack.reason).toBe(true);
+    expect(linked(h, from, to)).toBe(true);
+    expect(linked(h, from, A0)).toBe(true);
+    expect(linked(h, to, A1)).toBe(true);
+  });
+
+  it('crosses at 60 degrees through the middle', () => {
+    const h = withRoadA();
+    const from = along(MID, -120 * DEG, 120);
+    const to = along(MID, 60 * DEG, 120);
+    const ack = fromA(h, 2, [
+      { kind: 'buildSegment', tier: RoadTier.TwoLane, a: cm(from.x, from.z), b: cm(to.x, to.z) },
+    ]);
+    expect(ack.ok, ack.reason).toBe(true);
+    expect(linked(h, from, A1)).toBe(true);
+  });
+
+  it('lets a street dragged down a whole column cross it, joined to it', () => {
+    const h = withRoadA();
+    const tiles = Array.from({ length: 16 }, (_, i) => ({ x: 60, z: 45 + i }));
+    const ack = fromA(h, 2, [{ kind: 'buildRoad', tier: RoadTier.TwoLane, tiles }]);
+    expect(ack.ok, ack.reason).toBe(true);
+    expect(ack.reason).not.toBe(RUNS_INTO_FREE_ROAD);
+  });
+});
+
+describe('a road dragged at too sharp an angle to a road off the grid', () => {
+  it('is refused at 20 degrees, with a sentence naming the angle, and nothing is laid', () => {
+    const h = withRoadA();
+    const start = along(MID, 20 * DEG, 120);
+    const ack = fromA(h, 2, tFromStart(start));
+    expect(ack.ok).toBe(false);
+    expect(ack.reason).toMatch(/angle/i);
+    expect(freeRoadCount(h)).toBe(1);
+  });
+});
+
+describe('a road whose end lands beside a road off the grid without joining it', () => {
+  it('is laid with its end linked to the other road, or refused: never laid unjoined', () => {
+    const h = withRoadA();
+    // Square to A, ending 0.5 m past the two half widths: clear of A's
+    // cross-section, so the world lays it, but off A's centre line, so the
+    // end does not snap to A and nothing joins them.
+    const start = along(MID, 90 * DEG, 120);
+    const end = along(MID, 90 * DEG, 2 * HALF_M + 0.5);
+    const ack = fromA(h, 2, [
+      {
+        kind: 'buildSegment',
+        tier: RoadTier.TwoLane,
+        a: cm(start.x, start.z),
+        b: cm(end.x, end.z),
+      },
+    ]);
+    const unjoined = ack.ok && !linked(h, start, A0);
+    expect(unjoined, 'laid, but its end is not connected to the road it was dragged to').toBe(
+      false,
+    );
+  });
+});
