@@ -308,6 +308,7 @@ import {
   type TruckTarget,
 } from './garbagetrucks';
 import { encodeSave, decodeSave } from '../app/persist';
+import { instrument, takeLog, timedPost } from './simcostprobe';
 
 /** Packed-hex palette for auto-created district defs (id 1..255 cycle through these). */
 const DISTRICT_PALETTE: readonly number[] = [
@@ -4767,10 +4768,22 @@ interface WorkerScopeLike {
 
 if (typeof WorkerGlobalScope !== 'undefined' && typeof postMessage === 'function') {
   const scope = globalThis as unknown as WorkerScopeLike;
-  const sim = createWorkerSim((msg, transfer) => {
+  const send: WorkerPost = (msg, transfer) => {
     if (transfer) scope.postMessage(msg, transfer);
     else scope.postMessage(msg);
-  });
+  };
+  const sim = createWorkerSim(
+    import.meta.env.DEV ? (timedPost(send as Parameters<typeof timedPost>[0]) as WorkerPost) : send,
+  );
+  if (import.meta.env.DEV) {
+    // Dev cost log: timers round the tick, the pump and the snapshot builder, read on request.
+    instrument(sim);
+    (globalThis as unknown as EventTarget).addEventListener('message', (ev) => {
+      if ((ev as MessageEvent<{ type?: string }>).data?.type === 'simcostTake') {
+        (scope as unknown as { postMessage(m: unknown): void }).postMessage(takeLog());
+      }
+    });
+  }
   scope.onmessage = (ev) => sim.handleMessage(ev.data);
   setInterval(() => sim.pump(TICK_MS), TICK_MS);
 }
