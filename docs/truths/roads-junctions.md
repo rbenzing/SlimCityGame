@@ -275,3 +275,14 @@ Back to [the index](../GROUND-TRUTHS.md).
   is ([R-roads-071]), with its paint and entry capacity ([R-roads-070],
   [R-roads-072]). No lot fronts any of its tiles, and no road but a leg
   touches the block. — [centred-circles.md](../specs/centred-circles.md)
+- [R-roads-100] A road dragged to or across a road off the grid joins it, in one undo
+  step: the tool splits that road where the two centre lines meet and lays
+  the new road in pieces through the node. A grid drag stops at a tile
+  centre short of that road's ground and reaches the node by a straight
+  piece off the grid on its own line. Only a geometry rule refuses the join,
+  with that rule's sentence, in the preview. —
+  [geometry-rules.md](../world-sim/road-network/geometry-rules.md)
+- [R-roads-101] A road's end, with its rounded cap and footway, never rests on another
+  road's cross-section unjoined: it is carried along its own line to that
+  road's centre line and joins it, or the road is refused. —
+  [geometry-rules.md](../world-sim/road-network/geometry-rules.md)

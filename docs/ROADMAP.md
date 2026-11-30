@@ -25,7 +25,7 @@ current behavior only and carry no dates of their own._
 
 ## Status (2026-09-29)
 
-**Test suite:** 11,789 tests passing across 339 test files, run 2026-11-25.
+**Test suite:** 11,838 tests passing across 340 test files, run 2026-11-30.
 This is the only test count in the documentation set. When the suite changes
 again, update the figure here and nowhere else.
 
@@ -124,13 +124,14 @@ again, update the figure here and nowhere else.
   `[R-roads-082]`; a tram depot's apron lies over a kerb that is not dropped;
   the lead's fit to sloped ground is tested and not yet shot.
 - A bus stop stands on grid street tiles only: its furniture frame reads a
-  grid road axis, so a free-form curve takes no stop yet. The lamp renderer
-  already lays furniture along a curve and is the frame to reuse.
-- Beside a curve an industrial box can still grow on verge tiles outside
-  any framed parcel, since industry has no frontage rule on the grid; a
-  framed building never levels up into a larger footprint; and a framed lot
-  that lays no car park still reads its kerbside allowance from grid edges.
-  All three are curved-parcels follow-ups.
+  grid road axis, so a curve takes no stop yet. The lamp renderer
+  lays furniture along a curve and is the frame to reuse.
+- A `Grid` rectangle, corridor or raised deck over a road off the
+  grid is refused, not joined `[R-roads-100]`.
+- Curved-parcels follow-ups: beside a curve an industrial box still grows
+  on verge tiles outside any framed parcel (industry has no frontage rule on
+  the grid); a framed building never levels up into a larger footprint; a
+  framed lot with no car park reads its kerbside allowance from grid edges.
 - The split-level's two-storey block is a wall-colour box: the facade's
   window grid covers the house body only, so the block's upper storey has no
   panes and reads blank up close and dark at night. Panes drawn by the house
