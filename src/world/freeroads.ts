@@ -357,16 +357,15 @@ export function planSegment(
     // An end that rests within a sliver of another road's cross-section
     // without meeting it is no junction and no gap: refused.
     const reach = half + otherHalf + END_CLEARANCE_M;
-    const restsOn = (e: CmPoint, line: readonly MPoint[], r: number): boolean =>
-      !shared.some((j) => same(j.p, e)) &&
-      distanceToCentreLineM({ x: e.x / 100, z: e.z / 100 }, line) < r;
-    if (restsOn(req.a, theirs, reach) || restsOn(req.b, theirs, reach)) {
+    const restsOn = (e: CmPoint, line: readonly MPoint[]): boolean => {
+      const em = { x: e.x / 100, z: e.z / 100 };
+      return away([em]).length > 0 && distanceToCentreLineM(em, line) < reach;
+    };
+    if (restsOn(req.a, theirsAway) || restsOn(req.b, theirsAway)) {
       return refuse('Too close to another road');
     }
     for (const theirEnd of [other.a, other.b]) {
-      if (!same(theirEnd, req.a) && !same(theirEnd, req.b) && restsOn(theirEnd, mine, reach)) {
-        return refuse('Too close to another road');
-      }
+      if (restsOn(theirEnd, mineAway)) return refuse('Too close to another road');
     }
   }
 

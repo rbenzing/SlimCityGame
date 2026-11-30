@@ -503,3 +503,72 @@ describe('a road dragged across a street on the grid', () => {
     expect(ack.reason).toMatch(/angle/i);
   });
 });
+
+describe('the angle and the arms a free join allows', () => {
+  const T = (deg: number): { x: number; z: number } => along(MID, deg * DEG, 120);
+
+  it.each([35, 60, 90, 145])('joins a T dragged in at %i degrees', (deg) => {
+    const h = withRoadA();
+    const ack = dragAck(h, 2, ask(T(deg), MID));
+    expect(ack.ok, ack.reason).toBe(true);
+    expect(linked(h, T(deg), A0)).toBe(true);
+    expect(linked(h, T(deg), A1)).toBe(true);
+  });
+
+  it('refuses a T at 25 degrees with the angle sentence, and nothing is laid', () => {
+    const h = withRoadA();
+    const ack = dragAck(h, 2, ask(T(25), MID));
+    expect(ack.ok).toBe(false);
+    expect(ack.reason).toMatch(/angle/i);
+    expect(freeRoadCount(h)).toBe(1);
+  });
+
+  it('crosses at 35 degrees, and refuses a crossing at 25 degrees', () => {
+    const wide = withRoadA();
+    const across = (deg: number): CommandAck =>
+      dragAck(wide, 2, ask(along(MID, (deg + 180) * DEG, 120), along(MID, deg * DEG, 120)));
+    const ok = across(35);
+    expect(ok.ok, ok.reason).toBe(true);
+    const sharp = withRoadA();
+    const ack = dragAck(sharp, 2, ask(along(MID, 205 * DEG, 120), along(MID, 25 * DEG, 120)));
+    expect(ack.ok).toBe(false);
+    expect(ack.reason).toMatch(/angle/i);
+    expect(freeRoadCount(sharp)).toBe(1);
+  });
+
+  it('refuses a join that would make a seventh arm', () => {
+    const h = withRoadA();
+    for (const [i, deg] of [60, 120, 240, 300].entries()) {
+      const ack = dragAck(h, 2 + i, ask(T(deg), MID));
+      expect(ack.ok, `arm at ${deg}: ${ack.reason}`).toBe(true);
+    }
+    const seventh = dragAck(h, 10, ask(T(90), MID));
+    expect(seventh.ok).toBe(false);
+    expect(seventh.reason).toMatch(/At most 6/);
+    expect(freeRoadCount(h)).toBe(6);
+  });
+});
+
+describe('the tool’s verdict is the world’s', () => {
+  /** A drag the tool plans clean is taken by the world; one it refuses lays nothing. */
+  const cases: [string, () => Harness, { x: number; z: number }, { x: number; z: number }][] = [
+    ['a T', withRoadA, along(MID, 70 * DEG, 120), MID],
+    ['a crossing', withRoadA, along(MID, -80 * DEG, 120), along(MID, 100 * DEG, 120)],
+    ['a sharp T', withRoadA, along(MID, 20 * DEG, 120), MID],
+    ['a sharp crossing', withRoadA, along(MID, 200 * DEG, 120), along(MID, 20 * DEG, 120)],
+    ['an end beside the road', withRoadA, along(MID, 90 * DEG, 120), along(MID, 90 * DEG, 14.5)],
+  ];
+  it.each(cases)('%s', (_name, setup, a, b) => {
+    const h = setup();
+    const roads = freeRoadsOf(h);
+    const { plan, commands } = toolPlan(h, ask(a, b));
+    const ack = run(h, 2, commands);
+    if (plan.ok) {
+      expect(ack.ok, ack.reason).toBe(true);
+      expect(ack.cost).toBeGreaterThan(0);
+    } else {
+      expect(freeRoadsOf(h)).toEqual(roads);
+      expect(plan.reason.length).toBeGreaterThan(0);
+    }
+  });
+});
