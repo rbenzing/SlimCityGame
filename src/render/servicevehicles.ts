@@ -29,7 +29,7 @@ import {
   type Incident,
 } from '../shared/types';
 import { tileToWorld } from '../shared/constants';
-import { laneOffset, lerpVehicle, sizeForKind } from './vehicles';
+import { laneOffset, lerpVehicle, publishLivePrefix, sizeForKind } from './vehicles';
 import { ROAD_Y_OFFSET } from './roadsmesh';
 
 const SERVICE_KINDS = [
@@ -530,9 +530,7 @@ export class ServiceVehicleRenderer {
       mesh.castShadow = true; // shadow sweep: service vehicles cast, matching VehicleRenderer
       mesh.frustumCulled = false; // spans the whole road network, moves every frame (matches VehicleRenderer)
       mesh.userData.vehicleKind = kind;
-      for (let i = 0; i < MAX_VEHICLES; i++) mesh.setMatrixAt(i, HIDDEN_MATRIX);
-      mesh.count = MAX_VEHICLES;
-      mesh.instanceMatrix.needsUpdate = true;
+      mesh.count = 0;
       scene.add(mesh);
       meshes[kind] = mesh;
     }
@@ -588,14 +586,14 @@ export class ServiceVehicleRenderer {
     if (!curr) return;
     const prev = this.prevBuffer ?? curr;
 
+    // Live vehicles are packed to the front of their kind's mesh.
+    const live = new Map<ServiceVehicleKind, number>();
+
     for (let slot = 0; slot < MAX_VEHICLES; slot++) {
       const base = slot * VEHICLE_STRIDE;
       const currKind = curr[base + 4] ?? VehicleKind.Car;
 
-      if (!isServiceKind(currKind)) {
-        for (const kind of SERVICE_KINDS) this.meshFor(kind).setMatrixAt(slot, HIDDEN_MATRIX);
-        continue;
-      }
+      if (!isServiceKind(currKind)) continue;
 
       const prevSlot = [
         prev[base] ?? INACTIVE_VEHICLE_X,
@@ -613,10 +611,7 @@ export class ServiceVehicleRenderer {
       ];
       const { x, z, heading } = lerpVehicle(prevSlot, currSlot, alphaToNext);
 
-      if (x === INACTIVE_VEHICLE_X) {
-        for (const kind of SERVICE_KINDS) this.meshFor(kind).setMatrixAt(slot, HIDDEN_MATRIX);
-        continue;
-      }
+      if (x === INACTIVE_VEHICLE_X) continue;
 
       const kind = currKind;
       const [sx, sy, sz] = sizeForKind(kind);
@@ -631,16 +626,12 @@ export class ServiceVehicleRenderer {
       _scale.set(sx, sy, sz);
       _matrix.compose(_position, _quaternion, _scale);
 
-      for (const meshKind of SERVICE_KINDS) {
-        const mesh = this.meshFor(meshKind);
-        if (meshKind === kind) mesh.setMatrixAt(slot, _matrix);
-        else mesh.setMatrixAt(slot, HIDDEN_MATRIX);
-      }
+      const index = live.get(kind) ?? 0;
+      this.meshFor(kind).setMatrixAt(index, _matrix);
+      live.set(kind, index + 1);
     }
 
-    for (const kind of SERVICE_KINDS) {
-      this.meshFor(kind).instanceMatrix.needsUpdate = true;
-    }
+    for (const kind of SERVICE_KINDS) publishLivePrefix(this.meshFor(kind), live.get(kind) ?? 0);
   }
 
   /** Colors an incident marker pin by kind: fire=red, crime=blue, medical=white-pink. */

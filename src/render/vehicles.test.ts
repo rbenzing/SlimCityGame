@@ -220,20 +220,16 @@ function fixedUpperPartZExtent(geo: THREE.BufferGeometry): { minZ: number; maxZ:
 }
 
 describe('VehicleRenderer', () => {
-  it('adds a hidden (zero-scale) InstancedMesh per kind up front and tolerates update() with no buffer yet', () => {
+  it('adds an empty InstancedMesh per kind up front, with room for every slot, and tolerates update() with no buffer yet', () => {
     const scene = new THREE.Scene();
     const renderer = new VehicleRenderer(scene, flatHeightAt);
     expect(() => renderer.update(0.5)).not.toThrow();
 
-    const carMesh = meshForKind(scene, VehicleKind.Car);
-    const truckMesh = meshForKind(scene, VehicleKind.Truck);
-    const busMesh = meshForKind(scene, VehicleKind.Bus);
-    expect(carMesh.count).toBe(MAX_VEHICLES);
-    expect(truckMesh.count).toBe(MAX_VEHICLES);
-    expect(busMesh.count).toBe(MAX_VEHICLES);
-    expect(isHiddenAt(carMesh, 0)).toBe(true);
-    expect(isHiddenAt(truckMesh, 0)).toBe(true);
-    expect(isHiddenAt(busMesh, 0)).toBe(true);
+    for (const kind of [VehicleKind.Car, VehicleKind.Truck, VehicleKind.Bus]) {
+      const mesh = meshForKind(scene, kind);
+      expect(mesh.count).toBe(0);
+      expect(mesh.instanceMatrix.count).toBe(MAX_VEHICLES);
+    }
   });
 
   it('places an active vehicle using its kind size, at heightAt(x,z) + halfHeight, shifted onto the right-hand lane (§6.20 #1)', () => {
@@ -254,7 +250,7 @@ describe('VehicleRenderer', () => {
     expect(scl.z).toBeGreaterThan(0);
   });
 
-  it('hides inactive slots via a zero-scale matrix while other slots stay active', () => {
+  it('draws live vehicles only: inactive slots are not inside count', () => {
     const scene = new THREE.Scene();
     const renderer = new VehicleRenderer(scene, flatHeightAt);
     const buf = makeBuffer({ 0: [32, 48, 0, 5, VehicleKind.Car] });
@@ -262,8 +258,85 @@ describe('VehicleRenderer', () => {
     renderer.update(0);
 
     const mesh = meshForKind(scene, VehicleKind.Car);
-    expect(isHiddenAt(mesh, 1)).toBe(true);
+    expect(mesh.count).toBe(1);
     expect(isHiddenAt(mesh, 0)).toBe(false);
+  });
+
+  it('packs each kind to the front of its mesh: count is the live number, every instance inside it is drawn, and a vehicle going inactive lowers count', () => {
+    const scene = new THREE.Scene();
+    const renderer = new VehicleRenderer(scene, flatHeightAt);
+    const live = {
+      3: [10, 10, 0, 5, VehicleKind.Car],
+      7: [20, 10, 0, 5, VehicleKind.Bus],
+      9: [30, 10, 0, 5, VehicleKind.Car],
+      40: [40, 10, 0, 5, VehicleKind.Truck],
+      41: [50, 10, 0, 5, VehicleKind.Car],
+    } as Record<number, [number, number, number, number, number]>;
+    renderer.setBuffer(makeBuffer(live));
+    renderer.update(0);
+
+    const car = meshForKind(scene, VehicleKind.Car);
+    const truck = meshForKind(scene, VehicleKind.Truck);
+    const bus = meshForKind(scene, VehicleKind.Bus);
+    expect([car.count, truck.count, bus.count]).toEqual([3, 1, 1]);
+    for (const mesh of [car, truck, bus]) {
+      for (let i = 0; i < mesh.count; i++) expect(isHiddenAt(mesh, i)).toBe(false);
+    }
+
+    const { 9: _gone, ...rest } = live;
+    renderer.setBuffer(makeBuffer(rest));
+    renderer.update(0);
+    expect(car.count).toBe(2);
+    for (let i = 0; i < car.count; i++) expect(isHiddenAt(car, i)).toBe(false);
+
+    renderer.setBuffer(makeBuffer({}));
+    renderer.update(0);
+    expect([car.count, truck.count, bus.count]).toEqual([0, 0, 0]);
+  });
+
+  it('ignores service-kind slots that share the buffer', () => {
+    const scene = new THREE.Scene();
+    const renderer = new VehicleRenderer(scene, flatHeightAt);
+    renderer.setBuffer(
+      makeBuffer({
+        0: [10, 10, 0, 5, VehicleKind.Fire],
+        1: [20, 10, 0, 5, VehicleKind.Car],
+      }),
+    );
+    expect(() => renderer.update(0)).not.toThrow();
+    expect(meshForKind(scene, VehicleKind.Car).count).toBe(1);
+  });
+
+  it('uploads only the live range of matrix and tint', () => {
+    const scene = new THREE.Scene();
+    const renderer = new VehicleRenderer(scene, flatHeightAt);
+    renderer.setBuffer(
+      makeBuffer({
+        0: [10, 10, 0, 5, VehicleKind.Car],
+        1: [20, 10, 0, 5, VehicleKind.Car],
+      }),
+    );
+    renderer.update(0);
+
+    const car = meshForKind(scene, VehicleKind.Car);
+    expect(car.instanceMatrix.updateRanges).toEqual([{ start: 0, count: 2 * 16 }]);
+    expect(car.instanceColor!.updateRanges).toEqual([{ start: 0, count: 2 * 3 }]);
+    expect(meshForKind(scene, VehicleKind.Bus).instanceMatrix.updateRanges).toEqual([]);
+  });
+
+  it('tints a packed instance from its sim slot and generation, wherever it lands in the mesh', () => {
+    const scene = new THREE.Scene();
+    const renderer = new VehicleRenderer(scene, flatHeightAt);
+    renderer.setBuffer(makeBuffer({ 5: [10, 10, 0, 5, VehicleKind.Car] }));
+    renderer.update(0);
+
+    const car = meshForKind(scene, VehicleKind.Car);
+    const tint = new THREE.Color();
+    car.getColorAt(0, tint);
+    const [r, g, b] = paletteColorForSlot(5, 1);
+    expect(tint.r).toBeCloseTo(r, 5);
+    expect(tint.g).toBeCloseTo(g, 5);
+    expect(tint.b).toBeCloseTo(b, 5);
   });
 
   it('interpolates position between the previous and current buffer by alpha', () => {
@@ -283,7 +356,7 @@ describe('VehicleRenderer', () => {
     expect(pos.x).toBeCloseTo(6 + offset.dx, 5);
   });
 
-  it('renders each vehicle kind via its own kind-tagged InstancedMesh (§6.8: one InstancedMesh per kind), sized per kind, and hides a slot in every kind-mesh that is not its current kind', () => {
+  it('renders each vehicle kind via its own kind-tagged InstancedMesh, sized per kind, and draws a vehicle in its own kind mesh only', () => {
     const scene = new THREE.Scene();
     const renderer = new VehicleRenderer(scene, flatHeightAt);
     const buf = makeBuffer({
@@ -298,14 +371,12 @@ describe('VehicleRenderer', () => {
     expect(carMesh).not.toBe(busMesh);
 
     const car = decomposeAt(carMesh, 0);
-    const bus = decomposeAt(busMesh, 1);
+    const bus = decomposeAt(busMesh, 0);
     expect(bus.scl.z).toBeGreaterThan(car.scl.z); // a bus is longer than a car
 
-    // Slot 1 is a bus this frame, so it must be hidden in the car mesh (and
-    // vice versa) -- kind-routing must not leak a stale visible instance into
-    // the "wrong" kind's InstancedMesh.
-    expect(isHiddenAt(carMesh, 1)).toBe(true);
-    expect(isHiddenAt(busMesh, 0)).toBe(true);
+    // Each kind draws exactly its own vehicle.
+    expect(carMesh.count).toBe(1);
+    expect(busMesh.count).toBe(1);
   });
 
   it('keeps a slot color stable across frames while the same vehicle stays active, and re-rolls the palette color when a slot goes inactive then active again (reuse)', () => {
