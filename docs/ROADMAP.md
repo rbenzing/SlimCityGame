@@ -65,10 +65,10 @@ again, update the figure here and nowhere else.
   harbours and boats (marinas, docks, shipyards), deferred in
   [DESIGN.md](DESIGN.md).
 - On a laptop's integrated card, the one Chrome picks, a city of 5,000
-  standing buildings draws at 29 to 50 frames a second, against a 60 fps
-  target; the cuts are proposed, not built ([spec](specs/frame-cost.md)).
-  Not known: the cost with the sim running, why the page takes 30 s to
-  settle after a build, the page's own time on that card; and the frame
+  standing buildings draws at 46 to 56 frames a second up close and 24 in
+  the overview, against a 60 fps target; slice 1 of three is built
+  ([spec](specs/frame-cost.md)). Not known: why a frame takes 210 ms when
+  a snapshot lands and the page 30 s to settle after a build; the frame
   probe stands under half the buildings it is asked for. A building's
   material uses all 8 vertex buffers WebGPU allows `[R-render-055]`: one
   more instance attribute and buildings stop drawing.

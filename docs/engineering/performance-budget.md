@@ -153,8 +153,8 @@ The probe reads the WebGL2 fallback unless given `--webgpu`. Its `--buildings`
 is a target, not a count: 13,700 stands 5,023. With `--ablate --census
 --profile` it switches one cost off at a time, counts the triangles submitted
 against those on screen, and reads GPU time from timestamp queries
-`[R-process-012]`. On WebGPU, settled, 5,023 buildings draw at 20 to 35 ms a
-frame on a laptop's integrated card and 12 to 16 ms on its discrete one;
+`[R-process-012]`. On WebGPU, settled, 5,023 buildings draw at 18 to 42 ms a
+frame on a laptop's integrated card and 10 to 18 ms on its discrete one;
 [the frame-cost spec](../specs/frame-cost.md) holds the tables and the cuts.
 `src/render/geometrybudget.test.ts` is the other half: it counts triangles per
 kit and per zoned building, over everything on the lot, and holds each to its
