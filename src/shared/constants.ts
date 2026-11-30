@@ -312,7 +312,7 @@ export const CAMERA_MAX_PITCH = 1.45;
 export const CHUNK_TILES = 16; // terrain chunk edge, in tiles
 export const CHUNKS_PER_SIDE = MAP_SIZE / CHUNK_TILES;
 /** Chunks a side of one cell of the parked-car and tree pools: one InstancedMesh a kind a cell. */
-export const INSTANCE_CELL_CHUNKS = 1;
+export const INSTANCE_CELL_CHUNKS = 2;
 
 // --- night cycle & emissive city --------------------------------------------
 /**

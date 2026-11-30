@@ -67,9 +67,11 @@ describe('CellInstancePool', () => {
     const mesh = pool.meshes()[0]!;
     mesh.computeBoundingSphere();
     const sphere = mesh.boundingSphere!;
-    expect(sphere.center.x - sphere.radius).toBeGreaterThan(cellX0 - 1);
-    expect(sphere.center.z - sphere.radius).toBeGreaterThan(cellX0 - 1);
-    expect(sphere.center.x + sphere.radius).toBeLessThan(cellX0 + CELL_METERS + 1);
+    // The sphere stays inside the sphere that circumscribes the cell, so a slot parked
+    // at the origin (which would stretch it across the map) cannot be in it.
+    const cellCentre = new THREE.Vector3(cellX0 + CELL_METERS / 2, 0, cellX0 + CELL_METERS / 2);
+    const halfDiagonal = (CELL_METERS * Math.SQRT2) / 2;
+    expect(sphere.center.distanceTo(cellCentre) + sphere.radius).toBeLessThan(halfDiagonal + 1);
     expect(mesh.frustumCulled).toBe(true);
   });
 
