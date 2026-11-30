@@ -66,19 +66,19 @@ function treesOnRoad(trees: TreeRenderer, tris: readonly Tri[]): string[] {
   const quat = new THREE.Quaternion();
   const scale = new THREE.Vector3();
   for (const species of SPECIES) {
-    const mesh = trees.meshFor(species);
-    if (!mesh) continue;
-    for (let i = 0; i < mesh.count; i++) {
-      mesh.getMatrixAt(i, m);
-      if (m.elements[0] === 0) continue;
-      m.decompose(pos, quat, scale);
-      const reach = crownReach(species, scale.x);
-      const probes: Array<[number, number]> = [[0, 0]];
-      for (let k = 0; k < 8; k++) {
-        probes.push([Math.cos((k * Math.PI) / 4) * reach, Math.sin((k * Math.PI) / 4) * reach]);
-      }
-      if (probes.some(([dx, dz]) => tris.some((t) => inside(t, pos.x + dx, pos.z + dz)))) {
-        found.push(`${species} at ${pos.x.toFixed(1)},${pos.z.toFixed(1)}`);
+    for (const mesh of trees.meshesFor(species)) {
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, m);
+        if (m.elements[0] === 0) continue;
+        m.decompose(pos, quat, scale);
+        const reach = crownReach(species, scale.x);
+        const probes: Array<[number, number]> = [[0, 0]];
+        for (let k = 0; k < 8; k++) {
+          probes.push([Math.cos((k * Math.PI) / 4) * reach, Math.sin((k * Math.PI) / 4) * reach]);
+        }
+        if (probes.some(([dx, dz]) => tris.some((t) => inside(t, pos.x + dx, pos.z + dz)))) {
+          found.push(`${species} at ${pos.x.toFixed(1)},${pos.z.toFixed(1)}`);
+        }
       }
     }
   }
@@ -139,10 +139,11 @@ describe('wild trees and shrubs stay off a dead end’s rounded cap', () => {
       let n = 0;
       const m = new THREE.Matrix4();
       for (const s of SPECIES) {
-        const mesh = trees.meshFor(s);
-        for (let i = 0; mesh && i < mesh.count; i++) {
-          mesh.getMatrixAt(i, m);
-          if (m.elements[0] !== 0) n++;
+        for (const mesh of trees.meshesFor(s)) {
+          for (let i = 0; i < mesh.count; i++) {
+            mesh.getMatrixAt(i, m);
+            if (m.elements[0] !== 0) n++;
+          }
         }
       }
       return n;

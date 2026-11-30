@@ -44,7 +44,7 @@ import {
   type TreeSpecies,
 } from './trees';
 import { MapData } from '../shared/types';
-import { TILE_METERS } from '../shared/constants';
+import { CHUNK_TILES, INSTANCE_CELL_CHUNKS, TILE_METERS } from '../shared/constants';
 
 const flatHeightAt = (): number => 0;
 const SPECIES_LIST: readonly TreeSpecies[] = ['broadleaf', 'pine', 'poplar', 'shrub'];
@@ -65,6 +65,13 @@ function instancedMeshesOf(scene: THREE.Scene): THREE.InstancedMesh[] {
   return scene.children.filter(
     (c) => (c as THREE.InstancedMesh).isInstancedMesh,
   ) as THREE.InstancedMesh[];
+}
+
+/** A species' one mesh: the maps here sit inside one cell. Null where it has no tree. */
+function onlyMesh(renderer: TreeRenderer, species: TreeSpecies): THREE.InstancedMesh | null {
+  const meshes = renderer.meshesFor(species);
+  expect(meshes.length).toBeLessThanOrEqual(1);
+  return meshes[0] ?? null;
 }
 
 function isZeroScale(m: THREE.Matrix4): boolean {
@@ -606,16 +613,17 @@ describe('seasonalTint', () => {
 // ---------------------------------------------------------------------------
 
 describe('TreeRenderer', () => {
-  it('adds exactly one InstancedMesh per species (4 total), even when some species place nothing', () => {
+  it('adds one InstancedMesh for each species that stands in a cell, and none for a species that places nothing', () => {
     const map = makeMap(2, [200, 0, 0, 0], [0, 0, 0, 0]); // single broadleaf tile
     const scene = new THREE.Scene();
     const renderer = new TreeRenderer(scene, flatHeightAt);
     renderer.build(map, 1);
 
-    expect(instancedMeshesOf(scene).length).toBe(4);
-    for (const species of SPECIES_LIST) {
-      expect(renderer.meshFor(species)).not.toBeNull();
+    expect(renderer.meshesFor('broadleaf')).toHaveLength(1);
+    for (const species of SPECIES_LIST.filter((s) => s !== 'broadleaf')) {
+      expect(renderer.meshesFor(species)).toHaveLength(0);
     }
+    expect(instancedMeshesOf(scene).filter((m) => m.visible)).toHaveLength(1);
   });
 
   it('places cluster-noise-modulated tree counts only on land tiles above the density threshold (base rule: floor(density/96), capped at 2, or 3 at high density)', () => {
@@ -647,10 +655,10 @@ describe('TreeRenderer', () => {
     // summed across every land tile (treeCountForTile's own formula
     // correctness is independently covered above), which also proves the
     // threshold- and water-exclusion still gate correctly through build().
-    expect(renderer.meshFor('broadleaf')?.count).toBe(expectedTotalTreeCount(map, 12345));
-    expect(renderer.meshFor('pine')?.count).toBe(0);
-    expect(renderer.meshFor('poplar')?.count).toBe(0);
-    expect(renderer.meshFor('shrub')?.count).toBe(0);
+    expect(renderer.treeCount('broadleaf')).toBe(expectedTotalTreeCount(map, 12345));
+    expect(renderer.treeCount('pine')).toBe(0);
+    expect(renderer.treeCount('poplar')).toBe(0);
+    expect(renderer.treeCount('shrub')).toBe(0);
   });
 
   it('assigns species per-tile matching speciesFor, on a hand-built multi-band map', () => {
@@ -688,15 +696,15 @@ describe('TreeRenderer', () => {
     // tile's base count here, but that's this seed's draw, not a guarantee; the
     // base rule and the exact modulation formula each have their own dedicated,
     // seed-independent tests above.
-    expect(renderer.meshFor('pine')?.count).toBe(3);
-    expect(renderer.meshFor('poplar')?.count).toBe(1);
-    expect(renderer.meshFor('shrub')?.count).toBe(1);
-    expect(renderer.meshFor('broadleaf')?.count).toBe(1);
+    expect(renderer.treeCount('pine')).toBe(3);
+    expect(renderer.treeCount('poplar')).toBe(1);
+    expect(renderer.treeCount('shrub')).toBe(1);
+    expect(renderer.treeCount('broadleaf')).toBe(1);
 
     // Every species' merged geometry is a real, paintable shape (position +
     // baked vertex color), not a stub.
     for (const species of SPECIES_LIST) {
-      const mesh = renderer.meshFor(species);
+      const mesh = onlyMesh(renderer, species);
       expect(mesh).not.toBeNull();
       const position = mesh?.geometry.getAttribute('position');
       const color = mesh?.geometry.getAttribute('color');
@@ -718,8 +726,8 @@ describe('TreeRenderer', () => {
     const rendererB = new TreeRenderer(sceneB, flatHeightAt);
     rendererB.build(map, 777);
 
-    const meshA = rendererA.meshFor('broadleaf');
-    const meshB = rendererB.meshFor('broadleaf');
+    const meshA = onlyMesh(rendererA, 'broadleaf');
+    const meshB = onlyMesh(rendererB, 'broadleaf');
     expect(meshA).not.toBeNull();
     expect(meshB).not.toBeNull();
     const count = meshA?.count ?? 0;
@@ -762,7 +770,7 @@ describe('TreeRenderer', () => {
     const renderer = new TreeRenderer(scene, flatHeightAt);
     renderer.build(map, 4);
 
-    const mesh = renderer.meshFor('broadleaf')!; // flat, no water, density >= 128 -> broadleaf
+    const mesh = onlyMesh(renderer, 'broadleaf')!; // flat, no water, density >= 128 -> broadleaf
     expect(mesh.count).toBe(4);
 
     const tileCenter = 0.5 * TILE_METERS; // the map's only tile, (0,0)
@@ -805,7 +813,7 @@ describe('TreeRenderer', () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const renderer = new TreeRenderer(new THREE.Scene(), flatHeightAt);
       renderer.build(map, seed);
-      const mesh = renderer.meshFor('shrub');
+      const mesh = onlyMesh(renderer, 'shrub');
       if (!mesh) continue;
       for (let i = 0; i < mesh.count; i++) {
         const { position, scale } = decomposeAt(mesh, i);
@@ -831,7 +839,7 @@ describe('TreeRenderer', () => {
     const renderer = new TreeRenderer(scene, flatHeightAt);
     renderer.build(map, 29);
 
-    const mesh = renderer.meshFor('broadleaf')!;
+    const mesh = onlyMesh(renderer, 'broadleaf')!;
     expect(mesh.count).toBe(3);
 
     const maturity = standMaturity(0, 0, 29);
@@ -861,8 +869,8 @@ describe('TreeRenderer', () => {
     const rendererB = new TreeRenderer(sceneB, flatHeightAt);
     rendererB.build(map, 5);
 
-    const meshA = rendererA.meshFor('broadleaf')!;
-    const meshB = rendererB.meshFor('broadleaf')!;
+    const meshA = onlyMesh(rendererA, 'broadleaf')!;
+    const meshB = onlyMesh(rendererB, 'broadleaf')!;
     const count = meshA.count;
 
     for (let i = 0; i < count; i++) {
@@ -968,7 +976,7 @@ describe('TreeRenderer', () => {
     function standing(renderer: TreeRenderer): Array<{ x: number; z: number; reach: number }> {
       const out: Array<{ x: number; z: number; reach: number }> = [];
       for (const species of SPECIES_LIST) {
-        const mesh = renderer.meshFor(species);
+        const mesh = onlyMesh(renderer, species);
         if (!mesh) continue;
         for (let i = 0; i < mesh.count; i++) {
           const hidden = new THREE.Matrix4();
@@ -1046,8 +1054,8 @@ describe('TreeRenderer', () => {
       // coordinates + seed=42 -- multi-instance-per-tile is exactly the case
       // this test needs, since widened jitter makes multi-tree
       // tiles the interesting case for tile-keyed clearAt bookkeeping.
-      const pineMesh = renderer.meshFor('pine')!;
-      const broadleafMesh = renderer.meshFor('broadleaf')!;
+      const pineMesh = onlyMesh(renderer, 'pine')!;
+      const broadleafMesh = onlyMesh(renderer, 'broadleaf')!;
       expect(pineMesh.count).toBe(3);
       expect(broadleafMesh.count).toBe(1);
 
@@ -1102,8 +1110,8 @@ describe('TreeRenderer', () => {
       const scene = new THREE.Scene();
       const renderer = new TreeRenderer(scene, flatHeightAt);
       renderer.build(buildTwoSpeciesMap(), 42);
-      const pineMesh = renderer.meshFor('pine')!;
-      const broadleafMesh = renderer.meshFor('broadleaf')!;
+      const pineMesh = onlyMesh(renderer, 'pine')!;
+      const broadleafMesh = onlyMesh(renderer, 'broadleaf')!;
       expect(pineMesh.count).toBe(3);
       expect(broadleafMesh.count).toBe(1);
       const broadleafBefore = decomposeAt(broadleafMesh, 0);
@@ -1131,8 +1139,8 @@ describe('TreeRenderer', () => {
       const scene = new THREE.Scene();
       const renderer = new TreeRenderer(scene, () => ground);
       renderer.build(buildTwoSpeciesMap(), 42);
-      const pineMesh = renderer.meshFor('pine')!;
-      const broadleafMesh = renderer.meshFor('broadleaf')!;
+      const pineMesh = onlyMesh(renderer, 'pine')!;
+      const broadleafMesh = onlyMesh(renderer, 'broadleaf')!;
       const broadleafBefore = decomposeAt(broadleafMesh, 0);
       const pineBefore = decomposeAt(pineMesh, 0);
 
@@ -1153,8 +1161,8 @@ describe('TreeRenderer', () => {
       const scene = new THREE.Scene();
       const renderer = new TreeRenderer(scene, flatHeightAt);
       renderer.build(buildTwoSpeciesMap(), 42);
-      const pineMesh = renderer.meshFor('pine')!;
-      const broadleafMesh = renderer.meshFor('broadleaf')!;
+      const pineMesh = onlyMesh(renderer, 'pine')!;
+      const broadleafMesh = onlyMesh(renderer, 'broadleaf')!;
       const before = [
         decomposeAt(pineMesh, 0).position.toArray(),
         decomposeAt(broadleafMesh, 0).position.toArray(),
@@ -1189,13 +1197,93 @@ describe('TreeRenderer', () => {
 
     renderer.build(mapA, 1);
     // Cluster-noise-modulated (treeCountForTile), not a flat count -- see expectedTotalTreeCount.
-    expect(renderer.meshFor('pine')?.count).toBe(expectedTotalTreeCount(mapA, 1));
-    expect(renderer.meshFor('shrub')?.count).toBe(0);
-    expect(instancedMeshesOf(scene).length).toBe(4);
+    expect(renderer.treeCount('pine')).toBe(expectedTotalTreeCount(mapA, 1));
+    expect(renderer.treeCount('shrub')).toBe(0);
+    expect(instancedMeshesOf(scene).length).toBe(1);
 
     renderer.build(mapB, 1);
-    expect(renderer.meshFor('pine')?.count).toBe(0);
-    expect(renderer.meshFor('shrub')?.count).toBe(expectedTotalTreeCount(mapB, 1));
-    expect(instancedMeshesOf(scene).length).toBe(4); // old meshes removed, not accumulated
+    expect(renderer.treeCount('pine')).toBe(0);
+    expect(renderer.treeCount('shrub')).toBe(expectedTotalTreeCount(mapB, 1));
+    expect(instancedMeshesOf(scene).length).toBe(1); // old meshes removed, not accumulated
+  });
+
+  describe('by map cell', () => {
+    const cellTiles = INSTANCE_CELL_CHUNKS * CHUNK_TILES;
+    const size = cellTiles * 3;
+    const forest = (): MapData =>
+      makeMap(size, new Array(size * size).fill(200), new Array(size * size).fill(0));
+
+    const trianglesOf = (mesh: THREE.InstancedMesh): number =>
+      (mesh.count * mesh.geometry.getIndex()!.count) / 3;
+
+    it('draws one mesh a species in each occupied cell, holding the same trees and triangles as one mesh would', () => {
+      const map = forest();
+      const renderer = new TreeRenderer(new THREE.Scene(), flatHeightAt);
+      renderer.build(map, 31);
+
+      const meshes = renderer.meshesFor('broadleaf');
+      expect(meshes).toHaveLength(9);
+      expect(meshes.reduce((n, m) => n + m.count, 0)).toBe(expectedTotalTreeCount(map, 31));
+      const perTree = meshes[0]!.geometry.getIndex()!.count / 3;
+      expect(meshes.reduce((n, m) => n + trianglesOf(m), 0)).toBe(
+        expectedTotalTreeCount(map, 31) * perTree,
+      );
+      // A mesh spans its own cell, give or take the tile a tree's offset can cross into.
+      const cellMeters = cellTiles * TILE_METERS;
+      for (const mesh of meshes) {
+        mesh.computeBoundingSphere();
+        expect(mesh.boundingSphere!.radius).toBeLessThan(cellMeters);
+      }
+    });
+
+    it('clearAt removes a tree from the cell it stands in and leaves the other cells alone', () => {
+      const map = forest();
+      const renderer = new TreeRenderer(new THREE.Scene(), flatHeightAt);
+      renderer.build(map, 31);
+      const total = renderer.treeCount('broadleaf');
+      const meshes = renderer.meshesFor('broadleaf');
+      const standing = (mesh: THREE.InstancedMesh): number => {
+        let n = 0;
+        const m = new THREE.Matrix4();
+        for (let i = 0; i < mesh.count; i++) {
+          mesh.getMatrixAt(i, m);
+          if (!isZeroScale(m)) n++;
+        }
+        return n;
+      };
+      const before = meshes.map(standing);
+      const farTile = { x: size - 2, z: size - 2 };
+      const onTile = treeCountForTile(
+        map.trees[farTile.z * size + farTile.x]!,
+        farTile.x,
+        farTile.z,
+        31,
+      );
+      expect(onTile).toBeGreaterThan(0);
+
+      renderer.clearAt([farTile]);
+
+      const after = renderer.meshesFor('broadleaf').map(standing);
+      const changed = after.map((n, i) => before[i]! - n);
+      expect(changed.filter((d) => d !== 0)).toEqual([onTile]);
+      const hit = meshes[changed.findIndex((d) => d !== 0)]!;
+      hit.computeBoundingSphere();
+      expect(hit.boundingSphere!.center.x).toBeGreaterThan(2 * cellTiles * TILE_METERS);
+      expect(renderer.treeCount('broadleaf')).toBe(total - onTile);
+    });
+
+    it('stops drawing a cell once every tree in it is cleared', () => {
+      const map = makeMap(size, new Array(size * size).fill(0), new Array(size * size).fill(0));
+      map.trees[(size - 2) * size + (size - 2)] = 200;
+      const scene = new THREE.Scene();
+      const renderer = new TreeRenderer(scene, flatHeightAt);
+      renderer.build(map, 31);
+      expect(renderer.meshesFor('broadleaf')).toHaveLength(1);
+
+      renderer.clearAt([{ x: size - 2, z: size - 2 }]);
+
+      expect(renderer.meshesFor('broadleaf')).toHaveLength(0);
+      expect(instancedMeshesOf(scene).filter((m) => m.visible)).toHaveLength(0);
+    });
   });
 });
