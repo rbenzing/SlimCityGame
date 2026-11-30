@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CHUNK_TILES, INSTANCE_CELL_CHUNKS, TILE_METERS } from '../shared/constants';
-import { CellInstancePool } from './cellpool';
-import { MIN_INSTANCE_CAPACITY } from './groundquad';
+import { CELL_MESH_FLOOR, CellInstancePool } from './cellpool';
 
 const CELL_TILES = INSTANCE_CELL_CHUNKS * CHUNK_TILES;
 const CELL_METERS = CELL_TILES * TILE_METERS;
@@ -22,13 +21,24 @@ function makePool(scene = new THREE.Scene()): CellInstancePool {
 const at = (x: number, z: number): THREE.Matrix4 => new THREE.Matrix4().makeTranslation(x, 0, z);
 
 describe('CellInstancePool', () => {
+  it('sizes a cell mesh to the smallest capacity that is read as an attribute, then doubles', () => {
+    // 64 KB of uniform block holds 1,024 matrices; one more reads them as an attribute.
+    expect(CELL_MESH_FLOOR).toBe(1025);
+    const pool = makePool();
+    pool.setMatrix(pool.take(3, 4), at(1, 1));
+    pool.finalize();
+    expect(pool.meshes()[0]!.instanceMatrix.count).toBe(CELL_MESH_FLOOR);
+    for (let i = 0; i < CELL_MESH_FLOOR; i++) pool.take(3, 4);
+    expect(pool.meshes()[0]!.instanceMatrix.count).toBe(CELL_MESH_FLOOR * 2);
+  });
+
   it('keeps a handle valid when its cell grows past the capacity floor', () => {
     const pool = makePool();
     const first = pool.take(3, 4);
     pool.setMatrix(first, at(70, 90));
     pool.setColor(first, new THREE.Color(0.25, 0.5, 0.75));
     const before = pool.meshes();
-    for (let i = 0; i < MIN_INSTANCE_CAPACITY + 1; i++) pool.setMatrix(pool.take(3, 4), at(1, 1));
+    for (let i = 0; i < CELL_MESH_FLOOR + 1; i++) pool.setMatrix(pool.take(3, 4), at(1, 1));
     pool.finalize();
 
     expect(pool.meshes()).toHaveLength(1);
@@ -39,7 +49,7 @@ describe('CellInstancePool', () => {
     const c = new THREE.Color();
     pool.getColor(first, c);
     expect(c.b).toBeCloseTo(0.75, 5);
-    expect(pool.liveCount()).toBe(MIN_INSTANCE_CAPACITY + 2);
+    expect(pool.liveCount()).toBe(CELL_MESH_FLOOR + 2);
   });
 
   it('keeps a cell’s bounds inside the cell after a slot is freed (nothing is parked at the origin)', () => {
@@ -57,9 +67,11 @@ describe('CellInstancePool', () => {
     const mesh = pool.meshes()[0]!;
     mesh.computeBoundingSphere();
     const sphere = mesh.boundingSphere!;
-    expect(sphere.center.x - sphere.radius).toBeGreaterThan(cellX0 - 1);
-    expect(sphere.center.z - sphere.radius).toBeGreaterThan(cellX0 - 1);
-    expect(sphere.center.x + sphere.radius).toBeLessThan(cellX0 + CELL_METERS + 1);
+    // The sphere stays inside the sphere that circumscribes the cell, so a slot parked
+    // at the origin (which would stretch it across the map) cannot be in it.
+    const cellCentre = new THREE.Vector3(cellX0 + CELL_METERS / 2, 0, cellX0 + CELL_METERS / 2);
+    const halfDiagonal = (CELL_METERS * Math.SQRT2) / 2;
+    expect(sphere.center.distanceTo(cellCentre) + sphere.radius).toBeLessThan(halfDiagonal + 1);
     expect(mesh.frustumCulled).toBe(true);
   });
 
