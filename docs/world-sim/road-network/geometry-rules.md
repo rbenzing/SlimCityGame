@@ -31,7 +31,12 @@
 - **Narrowest angle.** Two roads meeting at a node are at least 30° apart,
   measured between their centre lines where they leave the node. A sharper
   angle is refused: the kerb between the two roads would have nowhere to go.
-  A ramp joining or leaving a motorway is the exception, below.
+  A ramp joining or leaving a motorway is the exception, below. The 30° is
+  the game's own figure, kept by choice for the freedom it gives: a diagonal
+  at 45° joins a grid street directly. Real design is stricter. The
+  [Iowa DOT Design Manual, 6A-8](https://iowadot.gov/design-manual/chapter-6-geometric-design/6a-8-intersection-alignment-and-realignment),
+  quoting the AASHTO Green Book, accepts 60° to 120°, prefers 75° to 90°, and
+  realigns a sharper approach on a curve.
 - **At most six roads** meet at one node.
 - **No overlap at one level.** Two segments that do not share a node may not
   overlap, kerb to kerb, at the same level; near a node they share, their
