@@ -37,7 +37,10 @@
  *                  5 s, power and water by command, a `--hold-seconds` (120) check at speed 4 that
  *                  the city stays, then `--sim-speeds` (0,1,2,4) `--sim-runs` (3) times
  *                  `--sim-seconds` (60) each, and a traced window at speed 1;
- *   --sim-profile  also a traced window paused and a 30 s CPU profile paused and running. */
+ *   --sim-profile  also a traced window paused and a 30 s CPU profile paused and running.
+ *   --place        after the build, paused: a house, a shop, a five-tile street and a bulldozed
+ *                  house by command, `--place-reps` (3) times each, 5 s of frames after each; the
+ *                  report lists every frame over 33 ms with its stretches (`<tag>.json`). */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { hooksReady, tileCamera } from '../shots/lib/camera.mjs';
 import { launchBrowser } from '../shots/lib/session.mjs';
@@ -46,11 +49,21 @@ import {
   gpuHooks,
   record,
   runSuite,
+  slowFrames,
   speedTable,
   summariseProfile,
   waitSettled,
 } from './lib/simcost.mjs';
-import { giveUtilities, placeChecked, sitesBesideStreets, standingNow } from './lib/simcity.mjs';
+import {
+  buildingStands,
+  freeRuns,
+  giveUtilities,
+  placeChecked,
+  sendCommand,
+  sitesBesideStreets,
+  standingNow,
+  streetStands,
+} from './lib/simcity.mjs';
 
 // --- the mix ----------------------------------------------------------------
 
@@ -144,6 +157,7 @@ const flagValues = new Set([
   '--sim-speeds',
   '--sim-runs',
   '--hold-seconds',
+  '--place-reps',
 ]);
 const base =
   args.find((a, i) => !a.startsWith('--') && !flagValues.has(args[i - 1] ?? '')) ??
@@ -164,6 +178,10 @@ const TRAFFIC = Number(flag('traffic', 0));
 const CELL = flag('cell', undefined);
 const SIM = args.includes('--sim');
 const SIM_PROFILE = args.includes('--sim-profile');
+const PLACE = args.includes('--place');
+const PLACE_REPS = Number(flag('place-reps', 3));
+/** A paused frame under this is calm for the settle wait; a 5,023 city sits near 25 ms. */
+const SETTLE_LIMIT_MS = 33;
 const SIM_SECONDS = Number(flag('sim-seconds', 60));
 const SIM_SPEEDS = flag('sim-speeds', '0,1,2,4').split(',').map(Number);
 const SIM_RUNS = Number(flag('sim-runs', 3));
@@ -570,7 +588,7 @@ function siteFor(occ, water, N, w, d, shore, zFrom) {
 
 const browser = await launchBrowser(WEBGPU, [
   // The sim mode measures the frame a player gets, so it keeps the browser's own frame pacing.
-  ...(SIM ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit']),
+  ...(SIM || PLACE ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit']),
   // Timestamp queries are an unsafe-API feature in Chromium; the cost mode reads GPU time from them.
   ...(ABLATE || CENSUS || PROFILE
     ? ['--enable-webgpu-developer-features', '--enable-dawn-features=allow_unsafe_apis']
@@ -597,7 +615,7 @@ if (ABLATE || CENSUS || PROFILE)
       return result;
     };
   });
-if (SIM) await page.addInitScript(gpuHooks);
+if (SIM || PLACE) await page.addInitScript(gpuHooks);
 await page.addInitScript(
   ([session]) => {
     try {
@@ -965,6 +983,104 @@ try {
   const standing = await page.evaluate(() => window.__slimcity.readBuildings());
   if (args.includes('--build-only')) {
     console.log('standing', standing.length, 'of target', TARGET);
+    await browser.close();
+    process.exit(0);
+  }
+  if (PLACE) {
+    // Place mode: one action by command in the settled, paused city, then 5 s of frames, `--place-reps`
+    // times for each of a house, a shop, a five-tile street and a bulldozed house.
+    const place = {
+      tag: TAG,
+      target: TARGET,
+      planned: all.length,
+      standing: standing.length,
+      actions: [],
+    };
+    const v = VIEWS[1];
+    await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
+    place.settleSeconds = await waitSettled(page, { maxMs: 120000, limitMs: SETTLE_LIMIT_MS });
+    console.log('settled after build', place.settleSeconds, 'standing', standing.length);
+    const sites = await sitesBesideStreets(page, tier, 1, 2, { stride: 11, limit: 80 });
+    const runs = await freeRuns(page, 5, { stride: 5, limit: 30 });
+    place.sites = { buildings: sites.length, streets: runs.length };
+    let nextSite = 0;
+    let nextRun = 0;
+    const standingHouses = [];
+    // One window: the action runs at its start; `ok` reads the page after the window.
+    const window5 = async (name, act, ok) => {
+      const settled = await waitSettled(page, { maxMs: 60000, limitMs: SETTLE_LIMIT_MS });
+      const rec = await record(page, { speed: 0, seconds: 5, warmMs: 0, during: act });
+      const stands = await ok();
+      const row = {
+        action: name,
+        applied: stands,
+        settledBefore: settled !== null,
+        frames: analyse(rec).frame,
+        over33: slowFrames(rec),
+        // The snapshots that arrived in the window, on its clock, with their three largest stretches.
+        snapshots: rec.cost.spans
+          .filter((s) => s.kind === 'snapshot' && s.t0 >= rec.sync)
+          .map((s) => ({
+            at: Math.round(s.t0 - rec.sync),
+            ms: Math.round(s.ms),
+            laps: Object.entries(s.laps)
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 3)
+              .map(([k, v]) => [k, Math.round(v * 10) / 10]),
+          })),
+        gap: rec.worker.snaps,
+      };
+      place.actions.push(row);
+      console.log(
+        name,
+        stands ? 'ok' : 'REFUSED',
+        JSON.stringify({ n: row.frames.frames, max: row.frames.max, over33: row.frames.over33 }),
+        JSON.stringify(row.over33.map((f) => f.dt)),
+      );
+      return stands;
+    };
+    const placeOne = async (name, catalogId) => {
+      for (let tries = 0; tries < 8 && nextSite < sites.length; tries++) {
+        const site = sites[nextSite++];
+        const cmd = { kind: 'placeBuilding', catalogId, x: site.x, z: site.z, rotation: 0 };
+        const stands = await window5(
+          name,
+          () => sendCommand(page, 'Place', cmd),
+          () => buildingStands(page, catalogId, site),
+        );
+        if (stands) return site;
+        place.actions.pop();
+      }
+      return null;
+    };
+    for (let rep = 0; rep < PLACE_REPS; rep++) {
+      const house = await placeOne('house', 'res-normal-1');
+      if (house) standingHouses.push(house);
+      await placeOne('shop', 'com-shop-2');
+      const run = runs[nextRun++];
+      if (run) {
+        await window5(
+          'street',
+          () => sendCommand(page, 'Street', { kind: 'buildRoad', tier, tiles: run }),
+          () => streetStands(page, run),
+        );
+      }
+      const down = standingHouses.shift();
+      if (down) {
+        await window5(
+          'bulldoze',
+          () =>
+            sendCommand(page, 'Bulldoze', {
+              kind: 'bulldoze',
+              tiles: [down, { x: down.x, z: down.z + 1 }],
+            }),
+          async () => !(await buildingStands(page, 'res-normal-1', down)),
+        );
+      }
+    }
+    place.errors = errors.slice(0, 5);
+    writeFileSync(`${out}/${TAG}.json`, `${JSON.stringify(place, null, 2)}\n`);
+    console.log('page errors', errors.length ? errors.slice(0, 5) : 'none');
     await browser.close();
     process.exit(0);
   }

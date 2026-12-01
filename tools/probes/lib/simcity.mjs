@@ -82,6 +82,66 @@ export async function placeChecked(page, catalogId, site, rotation = 0) {
   return false;
 }
 
+/**
+ * Runs of `length` free, dry, level tiles in a row (west to east) with no street on or beside them,
+ * spread over the map (every `stride`th found, starting `length` apart so runs do not overlap).
+ */
+export async function freeRuns(page, length, { stride = 1, limit = 20 } = {}) {
+  const grid = await readTiles(page);
+  const N = grid.size;
+  const runs = [];
+  let seen = 0;
+  const free = (x, z) => {
+    if (x < 2 || z < 2 || x >= N - 2 || z >= N - 2) return false;
+    for (const [dx, dz] of [
+      [0, 0],
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const i = (z + dz) * N + (x + dx);
+      if (grid.roadTier[i] > 0 || grid.buildingId[i] > 0 || grid.water[i] > 0) return false;
+    }
+    return true;
+  };
+  for (let z = 2; z < N - 2 && runs.length < limit; z++) {
+    for (let x = 2; x + length < N - 2 && runs.length < limit; x++) {
+      let ok = true;
+      for (let k = 0; k < length && ok; k++) {
+        ok = free(x + k, z) && Math.abs(grid.height[z * N + x + k] - grid.height[z * N + x]) <= 1;
+      }
+      if (!ok) continue;
+      if (seen++ % stride === 0) {
+        runs.push(Array.from({ length }, (_, k) => ({ x: x + k, z })));
+      }
+      x += length;
+    }
+  }
+  return runs;
+}
+
+/** Sends one command and returns at once: the page reads nothing, so a timed window stays clean. */
+export const sendCommand = (page, label, command) =>
+  page.evaluate(([l, c]) => window.__slimcity.cmd(l, [c]), [label, command]);
+
+/** Whether a building of this kind stands at the site now. */
+export const buildingStands = (page, catalogId, site) =>
+  page.evaluate(
+    ([id, s]) =>
+      window.__slimcity
+        .readBuildings()
+        .some((b) => b.catalogId === id && b.x === s.x && b.z === s.z),
+    [catalogId, site],
+  );
+
+/** Whether every tile of the run is a street now. */
+export const streetStands = (page, tiles) =>
+  page.evaluate((list) => {
+    const g = window.__slimcity.readGrid();
+    return list.every((t) => g.roadTier[t.z * g.size + t.x] > 0);
+  }, tiles);
+
 /** Forces a snapshot (a no-op command) and reads the city's stats from it. */
 export async function freshStats(page) {
   const before = await page.evaluate(() => window.__slimcity.snapshotCounts().snapshots);
