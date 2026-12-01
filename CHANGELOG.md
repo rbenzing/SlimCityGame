@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.107.1](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.107.0...slimcity-v1.107.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **render:** a running town's frame falls from 128 ms to 11 (meshes kept between snapshots) ([1cf891a](https://github.com/rbenzing/SlimCityGame/commit/1cf891a12156aea3dce12b29d250e2edf0bf3add))
+* **render:** bus stop meshes are laid again when the ground under them moves ([46e9a0b](https://github.com/rbenzing/SlimCityGame/commit/46e9a0b091a38ddc743d766587f879340ac1e678))
+* **render:** stop laying transit, landfill and bus stop meshes again every snapshot ([a2935da](https://github.com/rbenzing/SlimCityGame/commit/a2935da4df1c8db065eb56c07eea3317b1a8d42c))
+
 ## [1.107.0](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.106.0...slimcity-v1.107.0) (2026-11-30)
 
 
