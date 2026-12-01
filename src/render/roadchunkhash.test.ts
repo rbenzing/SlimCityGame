@@ -70,7 +70,11 @@ function deltas(layout: Layout): RoadTileDelta[] {
 const hillAt = (x: number, z: number): number => 2 + Math.sin(x / 90) * 3 + Math.cos(z / 70) * 2;
 
 function renderer(scene: THREE.Scene, height = hillAt): RoadMeshRenderer {
-  return new RoadMeshRenderer(scene, height, (id) => PROFILES.get(id) ?? presetProfileForTier(id));
+  return new RoadMeshRenderer(
+    scene,
+    height,
+    (id) => PROFILES.get(id) ?? presetProfileForTier(id as RoadTier),
+  );
 }
 
 function hashOf(object: THREE.Mesh): string {
