@@ -69,4 +69,4 @@ Back to [the index](../GROUND-TRUTHS.md).
   people, buses and a landfill, and reports the render pipelines made a
   second, which stay at zero once the town is warm. A paused city has no
   snapshots: it read 11 ms where the running one took 128.
-  — [frame-cost.md](../specs/frame-cost.md); `tools/probes/sim-cost.mjs`
+  — [change-cost.md](../specs/change-cost.md); `tools/probes/sim-cost.mjs`
