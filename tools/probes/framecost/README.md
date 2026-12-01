@@ -567,6 +567,25 @@ The paused frame mean at 5,023 fell from 26 to 35 ms (the later reps of the base
 
 **Looked at.** WebGPU, the 1,396 city (`--place-shots`, one rep): a close oblique frame after each action on this branch and on the base commit's `src` (`1cf891a1`), compared pixel by pixel in a browser canvas: house, shop, street, bulldoze and the zone grid with `zone.resLow` in hand after all four, **0 pixels differ** in each (after the patch cut above was taken out; with it, house and bulldoze differed by 170 pixels round one tree). The house stands with its path and the lot's ground, a tree beside it and none on its footprint; the shop with its drive, car park, lamp and a tree beside the drive kept clear; the street with a rounded end and a lamp at each end, the manhole and the trees off it; after the bulldoze the lot is bare ground again and nothing beside it moved. The six frames named for looking, in `.scratch/frames/`: `shots-branch-0-house.png` (and `shots-main-0-house.png`, the same), `shots-branch-0-shop.png`, `shots-branch-0-street.png`, `shots-branch-0-bulldoze.png`, `shots-branch-zonegrid.png`, `shots-main-zonegrid.png`.
 
+**After the chunk and drive cuts** (`place2-13700-*` and `place2-3000-*`: `--buildings 13700` stands 5,023 and `--buildings 3000` stands 1,396; `-main` is `origin/main`, `-branch` the merged `change-cost-2`; integrated card, WebGPU, three reps each; worst frame in ms, frames over 33 ms):
+
+| size | action | main worst | main > 33 | branch worst | branch > 33 |
+| --- | --- | --- | --- | --- | --- |
+| 5,023 | house | 133, 175, 167 | 3, 8, 7 | 92, 100, 125 | 4, 3, 2 |
+| 5,023 | shop | 217, 125, 133 | 9, 8, 7 | 125, 108, 100 | 2, 2, 2 |
+| 5,023 | street | 508, 500, 458 | 2, 5, 3 | 375, 242, 258 | 2, 2, 2 |
+| 5,023 | bulldoze | 400, 400, 384 | 1, 7, 6 | 150, 150, 158 | 1, 2, 2 |
+| 1,396 | house | 75, 100, 125 | 1, 4, 5 | 83, 67, 83 | 9, 2, 2 |
+| 1,396 | shop | 125, 100, 108 | 4, 6, 5 | 83, 67, 50 | 2, 2, 2 |
+| 1,396 | street | 308, 375, 492 | 2, 3, 2 | 167, 183, 217 | 2, 3, 2 |
+| 1,396 | bulldoze | 175, 192, 275 | 1, 4, 4 | 108, 75, 92 | 1, 2, 2 |
+
+Stretches at 5,023, largest of the three reps, main -> branch (ms): `bld.driveways` bulldoze 353 -> 126 (house and shop 4 -> 4); `heightPatches` house 87 -> 70, shop 105 -> 63, street 100 -> 63; `roads.mesh` street 158 -> 98; `roads.lamps` street 90 -> 77; `defer.roadDrain` house 45 -> 0, shop 56 -> 0, bulldoze 51 -> 0; `defer.lamps` house, shop, bulldoze 87 to 100 -> 80 to 86; `defer.trees` 10 to 15 -> 11 to 14. At 1,396: `bld.driveways` bulldoze 199 -> 81, `roads.mesh` street 157 -> 38, `defer.roadDrain` 40 -> 0.
+
+The five largest stretches left in the worst frame of the branch at 5,023 (ms): house, 125 ms: `heightPatches` 70, render 39, `defer.controlsCuts` 6, `yards` 2, `bld.driveways` 2 (a 100 ms frame of another rep is `defer.lamps` 80 with `heightPatches` 41, `defer.trees` 11). Shop, 125: `heightPatches` 63, render 34, `defer.controlsCuts` 5, `bld.driveways` 4; `defer.lamps` 80 to 86 in the other two reps. Street, 375: `roads.mesh` 98, `roads.lamps` 77, `heightPatches` 63, render 54 (the 242 and 258 ms reps: `roads.lamps` 74, `heightPatches` 44 to 54, render 42 to 43). Bulldoze, 158: `bld.driveways` 120, render 32, `defer.controlsCuts` 5, `yards` 2, `flushPoles` 1. The next cuts by size: `bld.driveways` after a street (116 to 126 ms, still the whole frame of a bulldoze that follows a street), `heightPatches` (40 to 70 in house, shop and street), `defer.lamps` (80 to 86), `roads.lamps` (74 to 77), `roads.mesh` (23 to 98).
+
+Looked at, WebGPU (Intel Xe-LPG), the 1,396 city, one rep: the house, shop, street, bulldoze and zone-grid frames of the branch and of main are byte-identical PNGs (0 pixels differ); the `lots` series ran 40 frames, 0 failed, and its sheets show homes with drives and walks, the cul-de-sac, curved streets and shops with car parks.
+
 **Pipelines.** `sim-cost.mjs --churn`, the grown town: 0 a second paused and at speeds 1 and 4, 0.15 at speed 2 (the numbers in the section above; nothing returned).
 
 ## One road chunk
