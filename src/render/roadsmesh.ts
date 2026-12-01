@@ -8177,6 +8177,12 @@ export const KERB_FACE_COLOR: readonly [number, number, number] = [
   SIDEWALK_COLOR[2] * 0.8,
 ];
 
+/** Keeps a corner's millimetre coordinates positive, and the span one axis of them is packed into. */
+const CORNER_KEY_OFFSET = 1 << 20;
+const CORNER_KEY_SPAN = 1 << 24;
+/** One corner number's span in an edge's key: far beyond the corners one tile has. */
+const EDGE_KEY_SPAN = 1 << 26;
+
 /**
  * Closes the step from the carriageway up to the footway: a vertical face
  * under every free edge of a footway triangle, from the footway's height down
@@ -8192,7 +8198,20 @@ function addKerbFaces(
   tileZ: number,
   hAt: (x: number, z: number) => number,
 ): void {
-  const key = (x: number, z: number): string => `${Math.round(x * 1000)},${Math.round(z * 1000)}`;
+  // A corner is known by its position to the millimetre, as one number; an
+  // edge by the numbers its two corners were given in order of first sight.
+  const cornerIds = new Map<number, number>();
+  const cornerId = (x: number, z: number): number => {
+    const at = (Math.round(x * 1000) + CORNER_KEY_OFFSET) * CORNER_KEY_SPAN;
+    const key = at + Math.round(z * 1000) + CORNER_KEY_OFFSET;
+    let id = cornerIds.get(key);
+    if (id === undefined) {
+      id = cornerIds.size;
+      cornerIds.set(key, id);
+    }
+    return id;
+  };
+  const edgeKey = (from: number, to: number): number => from * EDGE_KEY_SPAN + to;
   const isFootway = (i: number): boolean => {
     for (let k = 0; k < 3; k++) {
       const v = (i + k) * 3;
@@ -8208,7 +8227,7 @@ function addKerbFaces(
     return true;
   };
   const tris: number[] = [];
-  const edges = new Set<string>();
+  const edges = new Set<number>();
   for (let i = 0; i + 2 < positions.length / 3; i += 3) {
     if (!isFootway(i)) continue;
     tris.push(i);
@@ -8216,7 +8235,10 @@ function addKerbFaces(
       const a = (i + k) * 3;
       const b = (i + ((k + 1) % 3)) * 3;
       edges.add(
-        `${key(positions[a]!, positions[a + 2]!)}>${key(positions[b]!, positions[b + 2]!)}`,
+        edgeKey(
+          cornerId(positions[a]!, positions[a + 2]!),
+          cornerId(positions[b]!, positions[b + 2]!),
+        ),
       );
     }
   }
@@ -8231,7 +8253,8 @@ function addKerbFaces(
       const b = (i + ((k + 1) % 3)) * 3;
       const c = (i + ((k + 2) % 3)) * 3;
       const [ax, az, bx, bz] = [positions[a]!, positions[a + 2]!, positions[b]!, positions[b + 2]!];
-      if (edges.has(`${key(bx, bz)}>${key(ax, az)}`) || onBoundary(ax, az, bx, bz)) continue;
+      if (edges.has(edgeKey(cornerId(bx, bz), cornerId(ax, az))) || onBoundary(ax, az, bx, bz))
+        continue;
       const length = Math.hypot(bx - ax, bz - az);
       if (length < 1e-6) continue;
       // Outward is the edge's normal away from the triangle's third corner.
