@@ -218,6 +218,7 @@ import {
   ownSection,
   paintedSectionAt,
   parkingSetbacksAt,
+  parkingStyleAt,
   roadAlong,
   roadSurroundings,
   stallsOnTile,
@@ -8177,6 +8178,29 @@ export const KERB_FACE_COLOR: readonly [number, number, number] = [
   SIDEWALK_COLOR[2] * 0.8,
 ];
 
+/** One chunk lay as the dev probe reads it: which chunk, whether its buffers came out as they were, and who asked. */
+interface LayEntry {
+  chunk: number;
+  ms: number;
+  unchanged: boolean;
+  by: string;
+}
+
+/** The probe's list of chunk lays, where a page has set one; dev builds only. */
+function layLog(): LayEntry[] | undefined {
+  return (globalThis as { __roadLays?: LayEntry[] }).__roadLays;
+}
+
+/** Whether two chunk geometries hold the same positions and colours. */
+function sameBuffers(a?: THREE.BufferGeometry, b?: THREE.BufferGeometry): boolean {
+  if (!a || !b) return !a && !b;
+  return ['position', 'color'].every((name) => {
+    const x = a.getAttribute(name).array;
+    const y = b.getAttribute(name).array;
+    return x.length === y.length && x.every((v, i) => v === y[i]);
+  });
+}
+
 /** Keeps a corner's millimetre coordinates positive, and the span one axis of them is packed into. */
 const CORNER_KEY_OFFSET = 1 << 20;
 const CORNER_KEY_SPAN = 1 << 24;
@@ -9157,8 +9181,15 @@ export class RoadMeshRenderer {
    * and no road, so the runs across it are untouched.
    */
   private dirtyDriveFace(x: number, z: number, dirty: Set<number>): void {
+    // A cut moves only the stalls of a parking lane, so a tile that paints
+    // none on either side draws the same with it and is not laid again.
     const forget = (tx: number, tz: number): void => {
-      dirty.add(chunkKeyOf(tx, tz));
+      if (
+        parkingStyleAt(tx, tz, 'low', this.surroundings) ||
+        parkingStyleAt(tx, tz, 'high', this.surroundings)
+      ) {
+        dirty.add(chunkKeyOf(tx, tz));
+      }
       this.kerbFaces.delete(tileIndex(tx, tz) * 2);
       this.kerbFaces.delete(tileIndex(tx, tz) * 2 + 1);
     };
@@ -9811,11 +9842,22 @@ export class RoadMeshRenderer {
   }
 
   private rebuildChunk(key: number): void {
+    const log = import.meta.env.DEV ? layLog() : undefined;
+    const before = log ? this.chunks.get(key)?.mesh?.geometry : undefined;
+    const started = log ? performance.now() : 0;
     this.lay = { profile: new Map(), drawn: new Map() };
     try {
       this.layChunk(key);
     } finally {
       this.lay = null;
+    }
+    if (log) {
+      log.push({
+        chunk: key,
+        ms: performance.now() - started,
+        unchanged: sameBuffers(before, this.chunks.get(key)?.mesh?.geometry),
+        by: new Error().stack?.split('\n')[2]?.trim().split(' ')[1] ?? '',
+      });
     }
   }
 
