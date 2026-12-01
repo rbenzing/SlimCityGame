@@ -73,6 +73,8 @@ export interface Spot {
 
 const CELL_M = 5;
 const CELL_BIAS = 4096;
+/** The side of the cells the held-clear discs are indexed in: one tile. */
+const DISC_CELL_M = TILE_METERS;
 
 const cellKey = (cx: number, cz: number): number => (cx + CELL_BIAS) * 8192 + (cz + CELL_BIAS);
 
@@ -208,6 +210,30 @@ export function keepClearOf(
     }
     return false;
   };
+  // The discs by every cell their square reaches, so a point tests only the discs near it.
+  const discCells = new Map<number, KeepClearDisc[]>();
+  for (const d of discs) {
+    for (
+      let cz = Math.floor((d.z - d.r) / DISC_CELL_M);
+      cz <= Math.floor((d.z + d.r) / DISC_CELL_M);
+      cz++
+    ) {
+      for (
+        let cx = Math.floor((d.x - d.r) / DISC_CELL_M);
+        cx <= Math.floor((d.x + d.r) / DISC_CELL_M);
+        cx++
+      ) {
+        const key = cellKey(cx, cz);
+        const here = discCells.get(key);
+        if (here) here.push(d);
+        else discCells.set(key, [d]);
+      }
+    }
+  }
+  const onDisc = (x: number, z: number): boolean =>
+    discCells
+      .get(cellKey(Math.floor(x / DISC_CELL_M), Math.floor(z / DISC_CELL_M)))
+      ?.some((d) => Math.hypot(d.x - x, d.z - z) <= d.r) ?? false;
   const sides = new Map<number, Set<-1 | 1>>();
   for (const stop of stops) {
     const key = tileKeyOf(stop.x, stop.z);
@@ -218,7 +244,7 @@ export function keepClearOf(
   return {
     onRamp,
     blocks(x, z, margin = 0) {
-      if (discs.some((d) => Math.hypot(d.x - x, d.z - z) <= d.r)) return true;
+      if (onDisc(x, z)) return true;
       const tx = worldToTile(x);
       const tz = worldToTile(z);
       const key = tileKeyOf(tx, tz);
