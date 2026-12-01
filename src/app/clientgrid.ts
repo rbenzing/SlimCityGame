@@ -145,6 +145,8 @@ export class ClientGridMirror {
    * volumes the render thread never sees — and this is where the answer lands.
    */
   private junctionControls = new Map<number, JunctionSnapshot>();
+  /** The junction tiles the last `applyJunctions` changed the control or turns of. */
+  movedJunctions: readonly TilePoint[] = [];
   /** Tile index -> the compact roundabout it is a corner of, as the world last said. */
   private roundabouts = new Map<number, TilePoint>();
   /** Tile index -> the centred roundabout it is a tile of, by its north-west tile. */
@@ -333,7 +335,8 @@ export class ClientGridMirror {
     const moved: number[] = [];
     for (const [i, j] of next) if (!sameJunction(this.junctionControls.get(i), j)) moved.push(i);
     for (const i of this.junctionControls.keys()) if (!next.has(i)) moved.push(i);
-    this.dropDrawnAround(moved.map((i) => ({ x: i % this.size, z: Math.floor(i / this.size) })));
+    this.movedJunctions = moved.map((i) => ({ x: i % this.size, z: Math.floor(i / this.size) }));
+    this.dropDrawnAround(this.movedJunctions);
     this.junctionControls = next;
     return moved.length > 0;
   }
