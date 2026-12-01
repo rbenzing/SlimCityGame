@@ -8227,19 +8227,19 @@ function addKerbFaces(
     return true;
   };
   const tris: number[] = [];
+  // The corner number of each footway triangle's three vertices, in order.
+  const triCorners: number[] = [];
   const edges = new Set<number>();
   for (let i = 0; i + 2 < positions.length / 3; i += 3) {
     if (!isFootway(i)) continue;
     tris.push(i);
+    const first = triCorners.length;
     for (let k = 0; k < 3; k++) {
       const a = (i + k) * 3;
-      const b = (i + ((k + 1) % 3)) * 3;
-      edges.add(
-        edgeKey(
-          cornerId(positions[a]!, positions[a + 2]!),
-          cornerId(positions[b]!, positions[b + 2]!),
-        ),
-      );
+      triCorners.push(cornerId(positions[a]!, positions[a + 2]!));
+    }
+    for (let k = 0; k < 3; k++) {
+      edges.add(edgeKey(triCorners[first + k]!, triCorners[first + ((k + 1) % 3)]!));
     }
   }
   const x0 = tileX * TILE_METERS;
@@ -8247,14 +8247,16 @@ function addKerbFaces(
   const onBoundary = (ax: number, az: number, bx: number, bz: number): boolean =>
     [x0, x0 + TILE_METERS].some((e) => Math.abs(ax - e) < 1e-6 && Math.abs(bx - e) < 1e-6) ||
     [z0, z0 + TILE_METERS].some((e) => Math.abs(az - e) < 1e-6 && Math.abs(bz - e) < 1e-6);
-  for (const i of tris) {
+  for (let t = 0; t < tris.length; t++) {
+    const i = tris[t]!;
     for (let k = 0; k < 3; k++) {
       const a = (i + k) * 3;
       const b = (i + ((k + 1) % 3)) * 3;
       const c = (i + ((k + 2) % 3)) * 3;
+      const reverse = edgeKey(triCorners[t * 3 + ((k + 1) % 3)]!, triCorners[t * 3 + k]!);
+      if (edges.has(reverse)) continue;
       const [ax, az, bx, bz] = [positions[a]!, positions[a + 2]!, positions[b]!, positions[b + 2]!];
-      if (edges.has(edgeKey(cornerId(bx, bz), cornerId(ax, az))) || onBoundary(ax, az, bx, bz))
-        continue;
+      if (onBoundary(ax, az, bx, bz)) continue;
       const length = Math.hypot(bx - ax, bz - az);
       if (length < 1e-6) continue;
       // Outward is the edge's normal away from the triangle's third corner.
