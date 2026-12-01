@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.107.3](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.107.2...slimcity-v1.107.3) (2026-12-01)
+
+
+### Performance Improvements
+
+* **render:** a changed tile lays only chunks with road in its reach ([37a5aac](https://github.com/rbenzing/SlimCityGame/commit/37a5aac7d5be79abfa1b48f2f7821ba730832935))
+* **render:** a drive cut lays no chunk whose street paints no parking ([a1f7145](https://github.com/rbenzing/SlimCityGame/commit/a1f7145ed94484183dd489e6a69ff6f57b39a644))
+* **render:** a road change lays again only the drives it reaches ([eb3c81f](https://github.com/rbenzing/SlimCityGame/commit/eb3c81fb5ff7301f512b2eae5df79f1e916d3aae))
+* **render:** answer a tile's cross-section once a chunk rebuild ([66a08f4](https://github.com/rbenzing/SlimCityGame/commit/66a08f49f72e2fc94f8935fe8706d1022a0c6d80))
+* **render:** extending a street lays no far chunk that draws no stalls ([28f28bd](https://github.com/rbenzing/SlimCityGame/commit/28f28bdb1f8ced9282dac32e0f51ada8ea3a3a01))
+* **render:** fewer road chunks laid, and driveways re-laid by reach ([22d6e0c](https://github.com/rbenzing/SlimCityGame/commit/22d6e0c0a02aec95d0b0b77b5a7f5512ffb1132d))
+* **render:** key the kerb-face edges by number, not by string ([3f64f86](https://github.com/rbenzing/SlimCityGame/commit/3f64f86ff7d252e27e328e48885da03544e4a509))
+* **render:** number each footway corner once in the kerb-face pass ([14d92dd](https://github.com/rbenzing/SlimCityGame/commit/14d92ddeafc1a37799a4012a009c809ef43fe3f6))
+* **render:** pass over triangles clear of a kerb ramp unread ([9b00ee9](https://github.com/rbenzing/SlimCityGame/commit/9b00ee9b65117fca1d6785ebd7e9e080d9acb8d6))
+
 ## [1.107.2](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.107.1...slimcity-v1.107.2) (2026-12-01)
 
 
