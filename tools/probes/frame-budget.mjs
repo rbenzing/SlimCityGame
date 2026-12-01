@@ -40,7 +40,11 @@
  *   --sim-profile  also a traced window paused and a 30 s CPU profile paused and running.
  *   --place        after the build, paused: a house, a shop, a five-tile street and a bulldozed
  *                  house by command, `--place-reps` (3) times each, 5 s of frames after each; the
- *                  report lists every frame over 33 ms with its stretches (`<tag>.json`). */
+ *                  report lists every frame over 33 ms with its stretches (`<tag>.json`);
+ *                  with `--place-profile` each window also carries its CPU profile's functions;
+ *                  with `--place-shots dir` a close frame of each placed thing is saved there.
+ *   --after-load   after the build: power and water by command, a save, the page loading that save,
+ *                  then `--load-seconds` (120) at speed 1; every frame over 100 ms is listed. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { hooksReady, tileCamera } from '../shots/lib/camera.mjs';
 import { launchBrowser } from '../shots/lib/session.mjs';
@@ -49,6 +53,8 @@ import {
   gpuHooks,
   record,
   runSuite,
+  profileTotals,
+  profileTree,
   slowFrames,
   speedTable,
   summariseProfile,
@@ -158,6 +164,8 @@ const flagValues = new Set([
   '--sim-runs',
   '--hold-seconds',
   '--place-reps',
+  '--load-seconds',
+  '--place-shots',
 ]);
 const base =
   args.find((a, i) => !a.startsWith('--') && !flagValues.has(args[i - 1] ?? '')) ??
@@ -179,7 +187,13 @@ const CELL = flag('cell', undefined);
 const SIM = args.includes('--sim');
 const SIM_PROFILE = args.includes('--sim-profile');
 const PLACE = args.includes('--place');
+const AFTER_LOAD = args.includes('--after-load');
+const LOAD_SECONDS = Number(flag('load-seconds', 120));
 const PLACE_REPS = Number(flag('place-reps', 3));
+/** Under a CPU profile each window carries its functions by total and self time (the frames run slower). */
+const PLACE_PROFILE = args.includes('--place-profile');
+/** A folder for a close frame of each placed thing (the frames are for looking, not timing). */
+const PLACE_SHOTS = flag('place-shots', undefined);
 /** A paused frame under this is calm for the settle wait; a 5,023 city sits near 25 ms. */
 const SETTLE_LIMIT_MS = 33;
 const SIM_SECONDS = Number(flag('sim-seconds', 60));
@@ -588,7 +602,7 @@ function siteFor(occ, water, N, w, d, shore, zFrom) {
 
 const browser = await launchBrowser(WEBGPU, [
   // The sim mode measures the frame a player gets, so it keeps the browser's own frame pacing.
-  ...(SIM || PLACE ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit']),
+  ...(SIM || PLACE || AFTER_LOAD ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit']),
   // Timestamp queries are an unsafe-API feature in Chromium; the cost mode reads GPU time from them.
   ...(ABLATE || CENSUS || PROFILE
     ? ['--enable-webgpu-developer-features', '--enable-dawn-features=allow_unsafe_apis']
@@ -615,7 +629,7 @@ if (ABLATE || CENSUS || PROFILE)
       return result;
     };
   });
-if (SIM || PLACE) await page.addInitScript(gpuHooks);
+if (SIM || PLACE || AFTER_LOAD) await page.addInitScript(gpuHooks);
 await page.addInitScript(
   ([session]) => {
     try {
@@ -986,6 +1000,64 @@ try {
     await browser.close();
     process.exit(0);
   }
+  if (AFTER_LOAD) {
+    // After-load mode: the held city is saved, the page loads that save, and the sim then runs at
+    // speed 1 for `--load-seconds`; every frame over 100 ms is listed with its stretches.
+    const run = { tag: TAG, target: TARGET, standing: standing.length };
+    await camera(VIEWS[1].tx, VIEWS[1].tz, VIEWS[1].distance, VIEWS[1].yaw, VIEWS[1].pitch);
+    run.settleSeconds = await waitSettled(page, { maxMs: 120000, limitMs: SETTLE_LIMIT_MS });
+    run.utilities = await giveUtilities(page, byId, tier);
+    run.settleSeconds2 = await waitSettled(page, { maxMs: 120000, limitMs: SETTLE_LIMIT_MS });
+    await page.keyboard.press('Control+s');
+    await page.waitForTimeout(8000);
+    const saveId = await page.evaluate(async () => {
+      const saves = await (await import('/src/app/persist.ts')).listSaves();
+      return saves[0]?.id ?? null;
+    });
+    if (saveId === null) throw new Error('the page stored no save');
+    await page.addInitScript(
+      ([record]) => {
+        try {
+          sessionStorage.setItem('slimcity.session', JSON.stringify(record));
+        } catch (e) {
+          void e;
+        }
+      },
+      [{ screen: 'playing', seed: 0, mode: 'load', saveId }],
+    );
+    await page.goto(base, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#viewport canvas', { timeout: 60000 });
+    await hooksReady(page);
+    await page.evaluate(() => window.__slimcity.setSpeed(0));
+    await page.waitForFunction(() => window.__slimcity.readBuildings().length > 0, null, {
+      timeout: 60000,
+    });
+    const centre = await page.evaluate(() => {
+      const b = window.__slimcity.readBuildings();
+      return {
+        n: b.length,
+        x: b.reduce((a, q) => a + q.x, 0) / Math.max(1, b.length),
+        z: b.reduce((a, q) => a + q.z, 0) / Math.max(1, b.length),
+      };
+    });
+    run.loaded = centre;
+    await camera(Math.round(centre.x), Math.round(centre.z), 380, 0, 0.7);
+    run.settleAfterLoad = await waitSettled(page, { maxMs: 120000, limitMs: SETTLE_LIMIT_MS });
+    console.log('loaded', JSON.stringify(centre), 'settled in', run.settleAfterLoad);
+    const rec = await record(page, { speed: 1, seconds: LOAD_SECONDS, warmMs: 0 });
+    const a = analyse(rec);
+    run.frame = a.frame;
+    run.split = a.split;
+    run.buildings = a.buildings;
+    run.over100 = slowFrames(rec, 100);
+    run.over33 = slowFrames(rec, 33).length;
+    run.pipelines = a.gpu.perSecond;
+    console.log('after load', JSON.stringify(run.frame), 'over 100 ms:', run.over100.length);
+    writeFileSync(`${out}/${TAG}.json`, `${JSON.stringify(run, null, 2)}\n`);
+    console.log('page errors', errors.length ? errors.slice(0, 5) : 'none');
+    await browser.close();
+    process.exit(0);
+  }
   if (PLACE) {
     // Place mode: one action by command in the settled, paused city, then 5 s of frames, `--place-reps`
     // times for each of a house, a shop, a five-tile street and a bulldozed house.
@@ -1007,10 +1079,28 @@ try {
     let nextRun = 0;
     const standingHouses = [];
     // One window: the action runs at its start; `ok` reads the page after the window.
-    const window5 = async (name, act, ok) => {
+    let rep = 0;
+    // With `--place-shots dir`, a close oblique frame of the spot, once the 5 s window has run.
+    const shoot = async (name, focus) => {
+      if (!PLACE_SHOTS) return;
+      mkdirSync(PLACE_SHOTS, { recursive: true });
+      // The build's refused placements leave toasts over the scene.
+      await page.addStyleTag({ content: '[role=status]{display:none !important}' });
+      await camera(focus.x, focus.z, 70, 0.5, 0.85);
+      await page.waitForTimeout(2500);
+      await page.screenshot({ path: `${PLACE_SHOTS}/${TAG}-${rep}-${name}.png` });
+    };
+    const window5 = async (name, act, ok, focus) => {
       const settled = await waitSettled(page, { maxMs: 60000, limitMs: SETTLE_LIMIT_MS });
-      const rec = await record(page, { speed: 0, seconds: 5, warmMs: 0, during: act });
+      const rec = await record(page, {
+        speed: 0,
+        seconds: 5,
+        warmMs: 0,
+        during: act,
+        profile: PLACE_PROFILE,
+      });
       const stands = await ok();
+      if (stands) await shoot(name, focus);
       const row = {
         action: name,
         applied: stands,
@@ -1022,6 +1112,9 @@ try {
           .filter((s) => s.kind === 'snapshot' && s.t0 >= rec.sync)
           .map((s) => ({
             at: Math.round(s.t0 - rec.sync),
+            added: s.info?.added,
+            updated: s.info?.updated,
+            removed: s.info?.removed,
             ms: Math.round(s.ms),
             laps: Object.entries(s.laps)
               .sort((a, b) => b[1] - a[1])
@@ -1029,6 +1122,27 @@ try {
               .map(([k, v]) => [k, Math.round(v * 10) / 10]),
           })),
         gap: rec.worker.snaps,
+        // The browser's own long-animation-frame entries: what ran, by script, when a frame took over 50 ms.
+        loaf: rec.cost.entries
+          .filter((e) => e.type === 'long-animation-frame' && e.t0 >= rec.sync)
+          .map((e) => ({
+            at: Math.round(e.t0 - rec.sync),
+            ms: Math.round(e.ms),
+            renderStart: Math.round((e.detail?.renderStart ?? 0) - rec.sync),
+            blocking: Math.round(e.detail?.blockingDuration ?? 0),
+            scripts: (e.detail?.scripts ?? [])
+              .filter((s) => s.ms >= 5)
+              .map((s) => `${s.invoker}|${s.fn}|${s.url}:${Math.round(s.ms)}`),
+          })),
+        ...(PLACE_PROFILE
+          ? {
+              profile: profileTotals(rec.cpuProfile, 120),
+              tree: [
+                ...profileTree(rec.cpuProfile, 'onSnapshot'),
+                ...profileTree(rec.cpuProfile, 'flushDeferred'),
+              ],
+            }
+          : {}),
       };
       place.actions.push(row);
       console.log(
@@ -1047,13 +1161,14 @@ try {
           name,
           () => sendCommand(page, 'Place', cmd),
           () => buildingStands(page, catalogId, site),
+          { x: site.x + 0.5, z: site.z + 1 },
         );
         if (stands) return site;
         place.actions.pop();
       }
       return null;
     };
-    for (let rep = 0; rep < PLACE_REPS; rep++) {
+    for (rep = 0; rep < PLACE_REPS; rep++) {
       const house = await placeOne('house', 'res-normal-1');
       if (house) standingHouses.push(house);
       await placeOne('shop', 'com-shop-2');
@@ -1063,6 +1178,7 @@ try {
           'street',
           () => sendCommand(page, 'Street', { kind: 'buildRoad', tier, tiles: run }),
           () => streetStands(page, run),
+          { x: run[2].x + 0.5, z: run[2].z + 0.5 },
         );
       }
       const down = standingHouses.shift();
@@ -1075,8 +1191,17 @@ try {
               tiles: [down, { x: down.x, z: down.z + 1 }],
             }),
           async () => !(await buildingStands(page, 'res-normal-1', down)),
+          { x: down.x + 0.5, z: down.z + 1 },
         );
       }
+    }
+    if (PLACE_SHOTS) {
+      // The zonable grid shows only with a zone tool in hand: it must carry the streets and
+      // buildings placed while it was hidden.
+      await page.evaluate(() => window.__slimcity.setTool('zone.resLow'));
+      await camera(VIEWS[1].tx, VIEWS[1].tz, 140, 0.4, 0.9);
+      await page.waitForTimeout(2500);
+      await page.screenshot({ path: `${PLACE_SHOTS}/${TAG}-zonegrid.png` });
     }
     place.errors = errors.slice(0, 5);
     writeFileSync(`${out}/${TAG}.json`, `${JSON.stringify(place, null, 2)}\n`);

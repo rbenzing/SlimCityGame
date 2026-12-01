@@ -356,6 +356,41 @@ export function profileTotals(profile, top = 25) {
 }
 
 /**
+ * The call tree under every call of `rootName` in a CPU profile, merged by function: each node is
+ * `[function, ms, children]`, children with at least `minMs` kept, to `depth` levels. Shows which
+ * caller a hot function's time belongs to, which the flat totals of `profileTotals` cannot.
+ */
+export function profileTree(profile, rootName = 'onSnapshot', depth = 6, minMs = 15) {
+  const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+  const own = new Map();
+  profile.samples.forEach((id, i) =>
+    own.set(id, (own.get(id) ?? 0) + (profile.timeDeltas[i] ?? 0)),
+  );
+  const total = (id) =>
+    (own.get(id) ?? 0) + (byId.get(id).children ?? []).reduce((a, c) => a + total(c), 0);
+  const fold = (ids, level) => {
+    const by = new Map();
+    for (const id of ids) {
+      const key = keyOf(byId.get(id));
+      const entry = by.get(key) ?? { us: 0, kids: [] };
+      entry.us += total(id);
+      entry.kids.push(...(byId.get(id).children ?? []));
+      by.set(key, entry);
+    }
+    return [...by.entries()]
+      .filter(([, e]) => e.us / 1000 >= minMs)
+      .sort((a, b) => b[1].us - a[1].us)
+      .map(([key, e]) => [
+        key,
+        Math.round(e.us / 100) / 10,
+        level < depth ? fold(e.kids, level + 1) : [],
+      ]);
+  };
+  const roots = profile.nodes.filter((n) => n.callFrame.functionName === rootName).map((n) => n.id);
+  return fold(roots, 1);
+}
+
+/**
  * Counts what the page asks the GPU for: render pipelines made (with the material label three.js
  * gives each, and a signature of the descriptor), shader modules made, and buffer writes. Runs in
  * the page before the game loads (`page.addInitScript`); read and reset with `takeGpuLog`.

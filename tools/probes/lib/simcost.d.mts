@@ -148,6 +148,48 @@ export function summariseProfile(
   topTotalUnderSnapshot: [string, number][];
 };
 
+export interface CpuProfile {
+  nodes: {
+    id: number;
+    callFrame: { functionName: string; url: string; lineNumber: number };
+    children?: number[];
+  }[];
+  samples: number[];
+  timeDeltas: number[];
+}
+
+export function profileTotals(
+  profile: CpuProfile,
+  top?: number,
+): { total: [string, number][]; self: [string, number][] };
+
+export type ProfileNode = [string, number, ProfileNode[]];
+export function profileTree(
+  profile: CpuProfile,
+  rootName?: string,
+  depth?: number,
+  minMs?: number,
+): ProfileNode[];
+
+export interface SlowFrameRow {
+  dt: number;
+  at: number;
+  snapshots: number;
+  restMs: number;
+  pipelines: number;
+  pipelineLabels: string[];
+  laps: [string, number][];
+}
+export function slowFrames(
+  rec: {
+    cost: { spans: CostSpan[] };
+    gpu: { pipelines: { at: number; label: string }[] };
+    sync: number;
+  },
+  limit?: number,
+  minMs?: number,
+): SlowFrameRow[];
+
 export function gpuSummary(
   log: {
     pipelines: { at: number; kind: string; label: string; buffers: number; signature: string }[];

@@ -5,6 +5,9 @@ import {
   gcFromTrace,
   lapGroup,
   longFrames,
+  profileTotals,
+  profileTree,
+  slowFrames,
   spread,
   summariseProfile,
   workerSummary,
@@ -163,6 +166,95 @@ describe('longFrames', () => {
     ];
     const found = longFrames(spans, [], [], 100, [{ at: 5 }, { at: 6 }, { at: 7 }]);
     expect(found.rows[0]!.dominant).toBe('snapshot: lots');
+  });
+});
+
+describe('slowFrames', () => {
+  const rec = (spans: Span[], pipelines: { at: number; label: string }[] = []) => ({
+    cost: { spans },
+    gpu: { pipelines },
+    sync: 0,
+  });
+
+  it('lists every frame over the limit with the stretches that ran in its interval, largest first', () => {
+    const spans = [
+      frame(0, 17, { render: 2 }),
+      // A snapshot runs after the first frame began; the next frame's interval is stamped from vsync, so it reaches back over it.
+      snapshot(30, { heightPatches: 70, yards: 40, small: 1 }),
+      frame(200, 190, { render: 5, 'defer.trees': 3 }),
+      frame(217, 17, {}),
+    ];
+    const rows = slowFrames(rec(spans));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.dt).toBe(190);
+    expect(rows[0]!.snapshots).toBe(1);
+    expect(rows[0]!.laps.map(([name]) => name)).toEqual([
+      'snap:heightPatches',
+      'snap:yards',
+      'frame:render',
+    ]);
+  });
+
+  it('counts the frames over a given limit only, and drops stretches under the minimum', () => {
+    const spans = [
+      frame(0, 17, { render: 1 }),
+      frame(100, 100, { render: 1 }),
+      frame(200, 101, {}),
+    ];
+    expect(slowFrames(rec(spans), 100).map((r) => r.dt)).toEqual([101]);
+    expect(slowFrames(rec(spans), 33)[0]!.laps).toEqual([]);
+  });
+
+  it('names the pipelines made while the frame was held up', () => {
+    const spans = [frame(0, 17, {}), frame(260, 260, { render: 4 })];
+    const rows = slowFrames(
+      rec(spans, [
+        { at: 10, label: 'renderPipeline_RoadMaterial_12' },
+        { at: 11, label: 'renderPipeline_RoadMaterial_13' },
+        { at: -500, label: 'renderPipeline_Old_1' },
+      ]),
+    );
+    expect(rows[0]!.pipelines).toBe(2);
+    expect(rows[0]!.pipelineLabels).toEqual(['RoadMaterial']);
+  });
+});
+
+describe('profileTotals', () => {
+  // main -> a -> b, main -> a -> c; b holds 30 ms, c 10 ms, a 5 ms of its own, main 5 ms, idle 20 ms.
+  const profile = {
+    nodes: [
+      { id: 1, callFrame: { functionName: '(root)', url: '', lineNumber: 0 }, children: [2, 6] },
+      {
+        id: 2,
+        callFrame: { functionName: 'main', url: 'x/main.ts', lineNumber: 3 },
+        children: [3],
+      },
+      { id: 3, callFrame: { functionName: 'a', url: 'x/a.ts', lineNumber: 7 }, children: [4, 5] },
+      { id: 4, callFrame: { functionName: 'b', url: 'x/b.ts', lineNumber: 1 } },
+      { id: 5, callFrame: { functionName: 'c', url: 'x/c.ts', lineNumber: 2 } },
+      { id: 6, callFrame: { functionName: '(idle)', url: '', lineNumber: 0 } },
+    ],
+    samples: [2, 3, 4, 5, 6],
+    timeDeltas: [5000, 5000, 30000, 10000, 20000],
+  };
+
+  it('ranks functions by total and self time, idle excluded, a function once per stack', () => {
+    const { total, self } = profileTotals(profile);
+    expect(total.filter(([k]) => !k.startsWith('(root)'))).toEqual([
+      ['main x/main.ts:3', 50],
+      ['a x/a.ts:7', 45],
+      ['b x/b.ts:1', 30],
+      ['c x/c.ts:2', 10],
+    ]);
+    expect(self[0]).toEqual(['b x/b.ts:1', 30]);
+    expect(total.some(([k]) => k.startsWith('(idle)'))).toBe(false);
+  });
+
+  it('keeps each function under its caller in the call tree and drops the small ones', () => {
+    const tree = profileTree(profile, 'main', 6, 15);
+    expect(tree).toEqual([
+      ['main x/main.ts:3', 50, [['a x/a.ts:7', 45, [['b x/b.ts:1', 30, []]]]]],
+    ]);
   });
 });
 
