@@ -297,8 +297,15 @@ export class BusStopRenderer {
     return this.drawn.map((d) => ({ x: d.placement.pad.x, z: d.placement.pad.z }));
   }
 
-  /** Draws exactly these stops, each on the road `roadAt` reads for its tile; a stop whose road is gone is skipped. */
-  apply(stops: readonly BusStop[], roadAt: (x: number, z: number) => StopRoad | null): void {
+  /**
+   * Draws exactly these stops, each on the road `roadAt` reads for its tile; a stop whose road is gone is skipped.
+   * `groundStamp` moves when the ground or roads under the stops change, so the meshes are laid at the new height.
+   */
+  apply(
+    stops: readonly BusStop[],
+    roadAt: (x: number, z: number) => StopRoad | null,
+    groundStamp = 0,
+  ): void {
     const drawn: DrawnStop[] = [];
     for (const stop of stops) {
       const road = roadAt(stop.x, stop.z);
@@ -311,7 +318,7 @@ export class BusStopRenderer {
     this.drawn = drawn;
     // A stop's riders change every snapshot; where it stands and what stands there rarely does.
     // The meshes are taken down and made again (new render objects, new pipelines) only then.
-    const key = JSON.stringify(drawn.map((d) => [d.stop.x, d.stop.z, d.placement]));
+    const key = JSON.stringify([groundStamp, drawn.map((d) => [d.stop.x, d.stop.z, d.placement])]);
     if (key === this.meshesOf) return;
     this.clearMeshes();
     this.meshesOf = key;

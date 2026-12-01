@@ -1550,7 +1550,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
   };
   /** Draws the stops on the roads as they stand now. */
   const redrawStops = (): void => {
-    busStops.apply(latestStops, (x, z) => stopRoadAt(latestRoadTileSet, x, z));
+    busStops.apply(latestStops, (x, z) => stopRoadAt(latestRoadTileSet, x, z), groundStamp);
     keepTreesOffRoadside();
   };
   /** The lines as the transit renderer draws them: no shelter at a bus stop or under a raised station. */

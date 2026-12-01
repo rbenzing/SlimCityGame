@@ -7,7 +7,7 @@ import {
   kerbWidthOf,
   presetProfileForTier,
 } from '../shared/roadprofile';
-import { RoadFlow, RoadTier, type BusStop } from '../shared/types';
+import { RoadFlow, RoadTier, type BusStop, type BusStopState } from '../shared/types';
 import { BUS_SHELTER } from './busshelter';
 import {
   BUS_STOP_PAD,
@@ -309,6 +309,67 @@ describe('BusStopRenderer', () => {
     expect(renderer.instanceCount('pad')).toBe(1);
     expect(renderer.instanceCount('shelter')).toBe(0);
     expect(scene.children.length).toBeLessThan(before);
+  });
+
+  describe('keeping meshes between snapshots', () => {
+    const meshesOf = (scene: THREE.Scene): THREE.Object3D[] => [...scene.children];
+    const stops = (): BusStopState[] => [
+      { x: 1, z: 1, side: 0, kind: 'shelter', boardingsPerDay: 10, warranted: false },
+      { x: 5, z: 1, side: 1, kind: 'sign', boardingsPerDay: 3, warranted: false },
+    ];
+
+    it('keeps the same meshes when the same stops are applied again', () => {
+      const scene = new THREE.Scene();
+      const renderer = new BusStopRenderer(scene, flat);
+      renderer.apply(stops(), () => road, 4);
+      const first = meshesOf(scene);
+      expect(first.length).toBeGreaterThan(0);
+      renderer.apply(stops(), () => road, 4);
+      expect(meshesOf(scene)).toEqual(first);
+    });
+
+    it('keeps them when only a stop rider count changes', () => {
+      const scene = new THREE.Scene();
+      const renderer = new BusStopRenderer(scene, flat);
+      renderer.apply(stops(), () => road);
+      const first = meshesOf(scene);
+      renderer.apply(
+        stops().map((s) => ({ ...s, boardingsPerDay: s.boardingsPerDay + 50 })),
+        () => road,
+      );
+      expect(meshesOf(scene)).toEqual(first);
+    });
+
+    it('lays them again when the ground stamp moves', () => {
+      const scene = new THREE.Scene();
+      let height = 0;
+      const renderer = new BusStopRenderer(scene, () => height);
+      renderer.apply(stops(), () => road, 1);
+      const first = meshesOf(scene);
+      height = 3;
+      renderer.apply(stops(), () => road, 2);
+      const second = meshesOf(scene);
+      expect(second).toHaveLength(first.length);
+      for (const mesh of first) expect(second).not.toContain(mesh);
+      const m = new THREE.Matrix4();
+      renderer.getMatrix('pad', 0, m);
+      expect(new THREE.Vector3().setFromMatrixPosition(m).y).toBeGreaterThan(3);
+    });
+
+    it('lays them again when a stop moves or is added', () => {
+      const scene = new THREE.Scene();
+      const renderer = new BusStopRenderer(scene, flat);
+      renderer.apply(stops(), () => road);
+      const first = meshesOf(scene);
+      const moved = stops();
+      moved[0] = { ...moved[0]!, x: 2 };
+      renderer.apply(moved, () => road);
+      const second = meshesOf(scene);
+      for (const mesh of first) expect(second).not.toContain(mesh);
+      renderer.apply([...moved, { ...stops()[0]!, x: 9 }], () => road);
+      expect(renderer.instanceCount('pad')).toBe(3);
+      for (const mesh of second) expect(meshesOf(scene)).not.toContain(mesh);
+    });
   });
 
   it('skips a stop whose road is gone', () => {
