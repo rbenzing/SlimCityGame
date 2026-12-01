@@ -2512,7 +2512,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     deferred.trees = false;
     trees.clearAt(clientGrid.occupiedTiles());
     trees.clearBeside(clientGrid.roadTilePoints());
-    trees.clearEndCaps(endCapsOf(clientGrid.roadTiles()));
+    trees.clearEndCaps(endCapsOf(latestRoadTiles));
     trees.clearAt(landfillRenderer.memberTilePoints());
   };
 
