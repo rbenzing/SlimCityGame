@@ -27,6 +27,7 @@ import {
   auxiliaryLaneAt,
   drawnCrossSection,
   narrowingAhead,
+  SECTION_REACH_TILES,
   sharedTurnLaneAt,
 } from '../shared/approachzone';
 import type { ApproachAhead, ApproachSurroundings } from '../shared/approachzone';
@@ -70,6 +71,9 @@ import type {
 
 /** One junction as the sim reports it: who gives way, and whose choice that is. */
 type JunctionSnapshot = NonNullable<SimSnapshot['junctions']>[number];
+
+/** More changed tiles than this drop every kept section at once, as a loaded save's roads do. */
+const DRAWN_DROP_TILES_MAX = 64;
 
 function sameLaneTurns(
   a: readonly number[] | undefined,
@@ -313,27 +317,24 @@ export class ClientGridMirror {
    * changing.
    */
   applyJunctions(junctions: readonly JunctionSnapshot[]): boolean {
-    this.drawn.clear();
     const next = new Map<number, JunctionSnapshot>();
     for (const j of junctions) {
       if (this.inBounds(j.x, j.z)) next.set(this.idx(j.x, j.z), j);
     }
-    const same =
-      next.size === this.junctionControls.size &&
-      [...next].every(([i, j]) => {
-        const was = this.junctionControls.get(i);
-        // The turns count as much as the control: banning a movement can take
-        // an approach's turn pocket away, and the kerb props stand at its edge.
-        // So do the lanes' own turns: the approach reads them to mark each lane.
-        return (
-          was?.control === j.control &&
-          was.auto === j.auto &&
-          was.turns === j.turns &&
-          sameLaneTurns(was.laneTurns, j.laneTurns)
-        );
-      });
+    // The turns count as much as the control: banning a movement can take
+    // an approach's turn pocket away, and the kerb props stand at its edge.
+    // So do the lanes' own turns: the approach reads them to mark each lane.
+    const sameJunction = (was: JunctionSnapshot | undefined, j: JunctionSnapshot | undefined) =>
+      was?.control === j?.control &&
+      was?.auto === j?.auto &&
+      was?.turns === j?.turns &&
+      sameLaneTurns(was?.laneTurns, j?.laneTurns);
+    const moved: number[] = [];
+    for (const [i, j] of next) if (!sameJunction(this.junctionControls.get(i), j)) moved.push(i);
+    for (const i of this.junctionControls.keys()) if (!next.has(i)) moved.push(i);
+    this.dropDrawnAround(moved.map((i) => ({ x: i % this.size, z: Math.floor(i / this.size) })));
     this.junctionControls = next;
-    return !same;
+    return moved.length > 0;
   }
 
   /** Replaces the mirror's compact roundabouts with the worker's full list, each by its north-west tile. */
@@ -502,6 +503,27 @@ export class ClientGridMirror {
     return walls;
   }
 
+  /**
+   * Forgets the kept sections a change at these tiles can reach. A tile's
+   * section is decided out to SECTION_REACH_TILES along its run and a tile
+   * beside it, so every tile that far round a changed one is asked again; a
+   * change too wide to be worth walking tile by tile drops them all.
+   */
+  private dropDrawnAround(changed: readonly TilePoint[]): void {
+    if (changed.length > DRAWN_DROP_TILES_MAX) {
+      this.drawn.clear();
+      return;
+    }
+    const reach = SECTION_REACH_TILES + 1;
+    for (const { x, z } of changed) {
+      for (let tz = Math.max(0, z - reach); tz <= Math.min(this.size - 1, z + reach); tz++) {
+        for (let tx = Math.max(0, x - reach); tx <= Math.min(this.size - 1, x + reach); tx++) {
+          this.drawn.delete(this.idx(tx, tz));
+        }
+      }
+    }
+  }
+
   drawnProfileAt(x: number, z: number): RoadProfile | null {
     if (!this.inBounds(x, z)) return null;
     const i = this.idx(x, z);
@@ -627,7 +649,7 @@ export class ClientGridMirror {
    * not absorbed yet.
    */
   applyRoadDeltas(deltas: RoadTileDelta[]): TilePoint[] {
-    this.drawn.clear();
+    this.dropDrawnAround(deltas);
     const raised: TilePoint[] = [];
     for (const d of deltas) {
       if (!this.inBounds(d.x, d.z)) continue;
