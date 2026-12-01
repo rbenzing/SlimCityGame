@@ -774,6 +774,45 @@ describe('ClientGridMirror — junction control', () => {
     expect(mirror.approachAt(4, 10)).toBeUndefined();
   });
 
+  it('draws every tile as a mirror built fresh would, after each road, junction or profile change', () => {
+    // A street along z = 10 with a stem ending against it, read once so the answers are kept.
+    const street = Array.from({ length: 9 }, (_, i) => road(1 + i, 10));
+    const stem = [road(5, 7), road(5, 8), road(5, 9)];
+    const junction = [
+      {
+        x: 5,
+        z: 10,
+        control: 'allWayStop' as const,
+        warranted: 'allWayStop' as const,
+        auto: true,
+        turns: 0,
+      },
+    ];
+    const drawnAll = (m: ClientGridMirror) =>
+      Array.from({ length: SIZE * SIZE }, (_, i) =>
+        m.drawnProfileAt(i % SIZE, Math.floor(i / SIZE)),
+      );
+    mirror.applyRoadDeltas(street);
+    expect(drawnAll(mirror)).toEqual(drawnAll(freshWith(street)));
+    // The stem makes the street a junction: tiles beside it gain a turn pocket.
+    mirror.applyRoadDeltas(stem);
+    expect(drawnAll(mirror)).toEqual(drawnAll(freshWith([...street, ...stem])));
+    mirror.applyJunctions(junction);
+    const again = freshWith([...street, ...stem]);
+    again.applyJunctions(junction);
+    expect(drawnAll(mirror)).toEqual(drawnAll(again));
+    // Taking the stem away again puts the street back as it was.
+    mirror.applyRoadDeltas(stem.map((t) => ({ ...t, tier: RoadTier.None, profile: 0 })));
+    mirror.applyJunctions([]);
+    expect(drawnAll(mirror)).toEqual(drawnAll(freshWith(street)));
+  });
+
+  const freshWith = (deltas: ReturnType<typeof road>[]): ClientGridMirror => {
+    const fresh = new ClientGridMirror(makeMap());
+    fresh.applyRoadDeltas(deltas);
+    return fresh;
+  };
+
   it('hands the control to the road tile that carries it, and to no other', () => {
     mirror.applyRoadDeltas([road(4, 4), road(4, 5)]);
     mirror.applyJunctions([

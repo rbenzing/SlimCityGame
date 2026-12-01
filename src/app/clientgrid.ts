@@ -150,6 +150,12 @@ export class ClientGridMirror {
   readonly junctionControl: Uint8Array;
   /** Tile index -> the cul-de-sac it is a corner of, as the world last said. */
   private culDeSacs = new Map<number, CulDeSacMark>();
+  /**
+   * The cross-section each tile is drawn with, by tile index: a walk of the road
+   * round it, asked of the same tiles by many renderers. Cleared whenever a road,
+   * a profile, a junction control, a roundabout or a cul-de-sac moves.
+   */
+  private readonly drawn = new Map<number, RoadProfile | null>();
 
   constructor(map: MapData, seed = 0) {
     this.size = map.size;
@@ -182,6 +188,7 @@ export class ClientGridMirror {
    * from it.
    */
   applyRoadNetwork(bytes: Uint8Array): void {
+    this.drawn.clear();
     this.roads = decodeRoadNetwork(bytes);
     deriveRoadFootprint(this, this.roads, (id) => this.profileById(id));
   }
@@ -294,6 +301,7 @@ export class ClientGridMirror {
 
   /** Replaces the mirror's custom-profile table with the worker's full table. */
   applyRoadProfiles(table: readonly { id: number; profile: RoadProfile }[]): void {
+    this.drawn.clear();
     this.customProfiles.clear();
     for (const entry of table) this.customProfiles.set(entry.id, entry.profile);
   }
@@ -305,6 +313,7 @@ export class ClientGridMirror {
    * changing.
    */
   applyJunctions(junctions: readonly JunctionSnapshot[]): boolean {
+    this.drawn.clear();
     const next = new Map<number, JunctionSnapshot>();
     for (const j of junctions) {
       if (this.inBounds(j.x, j.z)) next.set(this.idx(j.x, j.z), j);
@@ -329,6 +338,7 @@ export class ClientGridMirror {
 
   /** Replaces the mirror's compact roundabouts with the worker's full list, each by its north-west tile. */
   applyRoundabouts(blocks: readonly RoundaboutMark[]): void {
+    this.drawn.clear();
     const next = new Map<number, TilePoint>();
     const centred = new Map<number, TilePoint>();
     for (const t of this.centredRoundaboutTiles) this.junctionControl[t] = 0;
@@ -364,6 +374,7 @@ export class ClientGridMirror {
 
   /** Replaces the mirror's cul-de-sacs with the worker's full list, each by its north-west tile. */
   applyCulDeSacs(blocks: readonly CulDeSacMark[]): void {
+    this.drawn.clear();
     const next = new Map<number, CulDeSacMark>();
     for (const b of blocks) {
       const block = culDeSacMarkOf(b);
@@ -492,16 +503,23 @@ export class ClientGridMirror {
   }
 
   drawnProfileAt(x: number, z: number): RoadProfile | null {
+    if (!this.inBounds(x, z)) return null;
+    const i = this.idx(x, z);
+    const kept = this.drawn.get(i);
+    if (kept !== undefined) return kept;
     const own = this.ownProfileAt(x, z);
-    if (!own) return null;
-    return drawnCrossSection(
-      own,
-      this.approachAt(x, z),
-      this.narrowingAt(x, z),
-      flowDirection(this.roadFlow[this.idx(x, z)] ?? RoadFlow.None),
-      this.auxiliaryAt(x, z),
-      this.sharedTurnAt(x, z),
-    );
+    const drawn = own
+      ? drawnCrossSection(
+          own,
+          this.approachAt(x, z),
+          this.narrowingAt(x, z),
+          flowDirection(this.roadFlow[i] ?? RoadFlow.None),
+          this.auxiliaryAt(x, z),
+          this.sharedTurnAt(x, z),
+        )
+      : null;
+    this.drawn.set(i, drawn);
+    return drawn;
   }
 
   /**
@@ -609,6 +627,7 @@ export class ClientGridMirror {
    * not absorbed yet.
    */
   applyRoadDeltas(deltas: RoadTileDelta[]): TilePoint[] {
+    this.drawn.clear();
     const raised: TilePoint[] = [];
     for (const d of deltas) {
       if (!this.inBounds(d.x, d.z)) continue;
