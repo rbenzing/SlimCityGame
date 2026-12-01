@@ -9070,22 +9070,52 @@ export class RoadMeshRenderer {
   private driveCuts: ReadonlyMap<number, readonly DriveCut[]> = new Map();
 
   /** The road network as the approach-zone walk and the kerb stall layout ask about it. */
-  private readonly surroundings: KerbSurroundings = roadSurroundings(
-    {
-      roadAt: (x, z) => this.groundAt(x, z),
-      profileById: (id) => this.profileFor(id),
-    },
-    {
-      controlAt: (x, z) => this.junctionControls.get(tileIndex(x, z)),
-      turnsAt: (x, z) => this.junctionTurns.get(tileIndex(x, z)) ?? 0,
-      laneTurnsAt: (x, z, arm) => {
-        const slot = armSlot(arm);
-        if (slot === null) return 0;
-        return this.junctionLaneTurns.get(tileIndex(x, z))?.[slot] ?? 0;
+  private readonly surroundings: KerbSurroundings = this.withLayMemo(
+    roadSurroundings(
+      {
+        roadAt: (x, z) => this.groundAt(x, z),
+        profileById: (id) => this.profileFor(id),
       },
-    },
-    (x, z) => this.driveCuts.get(tileIndex(x, z)) ?? [],
+      {
+        controlAt: (x, z) => this.junctionControls.get(tileIndex(x, z)),
+        turnsAt: (x, z) => this.junctionTurns.get(tileIndex(x, z)) ?? 0,
+        laneTurnsAt: (x, z, arm) => {
+          const slot = armSlot(arm);
+          if (slot === null) return 0;
+          return this.junctionLaneTurns.get(tileIndex(x, z))?.[slot] ?? 0;
+        },
+      },
+      (x, z) => this.driveCuts.get(tileIndex(x, z)) ?? [],
+    ),
   );
+
+  /**
+   * What a chunk's rebuild has already worked out, by tile index, while it runs;
+   * null otherwise. Nothing changes under a rebuild, so a tile's section is the
+   * same however many times the neighbours ask for it.
+   */
+  private lay: {
+    profile: Map<number, RoadProfile | null>;
+    drawn: Map<number, RoadProfile | null>;
+  } | null = null;
+
+  /** The surroundings with the tile cross-section answered once a rebuild. */
+  private withLayMemo(base: KerbSurroundings): KerbSurroundings {
+    return {
+      ...base,
+      profileAt: (x, z) => {
+        const lay = this.lay;
+        if (!lay || !inBounds(x, z)) return base.profileAt(x, z);
+        const at = tileIndex(x, z);
+        let found = lay.profile.get(at);
+        if (found === undefined) {
+          found = base.profileAt(x, z);
+          lay.profile.set(at, found);
+        }
+        return found;
+      },
+    };
+  }
 
   /**
    * Takes every driveway's cut on the kerbs and rebuilds the chunks whose
@@ -9411,7 +9441,15 @@ export class RoadMeshRenderer {
 
   /** The cross-section the tile at (x, z) lays its pavement to, or null off-road. */
   private drawnSectionAt(x: number, z: number): RoadProfile | null {
-    return drawnSectionAt(x, z, this.surroundings);
+    const lay = this.lay;
+    if (!lay || !inBounds(x, z)) return drawnSectionAt(x, z, this.surroundings);
+    const at = tileIndex(x, z);
+    let found = lay.drawn.get(at);
+    if (found === undefined) {
+      found = drawnSectionAt(x, z, this.surroundings);
+      lay.drawn.set(at, found);
+    }
+    return found;
   }
 
   /** The roads as this mesh reads them, for the shared stall layout: a car park's kerb credit is counted from it. */
@@ -9771,6 +9809,15 @@ export class RoadMeshRenderer {
   }
 
   private rebuildChunk(key: number): void {
+    this.lay = { profile: new Map(), drawn: new Map() };
+    try {
+      this.layChunk(key);
+    } finally {
+      this.lay = null;
+    }
+  }
+
+  private layChunk(key: number): void {
     this.queued.delete(key);
     const chunk = this.chunks.get(key);
     if (!chunk) return;
