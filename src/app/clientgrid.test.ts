@@ -498,31 +498,6 @@ describe('ClientGridMirror', () => {
     expect(mirror.height[0]).toBe(3);
   });
 
-  it('hands back only the tiles a height patch moved, and nothing for ground it restates', () => {
-    // The map is level at 3 m: a 4x3 patch that restates it moves nothing.
-    const level = new Float32Array(12).fill(3);
-    expect(mirror.applyHeightPatches([{ x: 10, z: 10, w: 4, h: 3, heights: level }])).toEqual([]);
-    // Raise two tiles in the middle of a 4x3 patch: the result is their box, with their heights.
-    const raised = new Float32Array(12).fill(3);
-    raised[1 * 4 + 1] = 6;
-    raised[1 * 4 + 2] = 7;
-    const moved = mirror.applyHeightPatches([{ x: 10, z: 10, w: 4, h: 3, heights: raised }]);
-    expect(moved).toEqual([{ x: 11, z: 11, w: 2, h: 1, heights: new Float32Array([6, 7]) }]);
-    expect(mirror.height[11 * SIZE + 11]).toBe(6);
-    expect(mirror.height[11 * SIZE + 12]).toBe(7);
-    // The same patch again changes nothing.
-    expect(mirror.applyHeightPatches([{ x: 10, z: 10, w: 4, h: 3, heights: raised }])).toEqual([]);
-  });
-
-  it('counts a tile whose water flag changes as moved though its height did not', () => {
-    // (5, 5) is a water tile on a 3 m map; a patch holding its height at 3 m dries it.
-    const moved = mirror.applyHeightPatches([
-      { x: 5, z: 5, w: 1, h: 1, heights: new Float32Array([3]) },
-    ]);
-    expect(moved).toHaveLength(1);
-    expect(mirror.water[5 * SIZE + 5]).toBe(0);
-  });
-
   it('floods, drains and regrades the soil a height patch reshapes, as the worker does', () => {
     const seeded = new ClientGridMirror(makeMap(), 1234);
     expect(Array.from(seeded.soil)).toEqual(Array.from(soilGrades(makeMap(), 1234)));

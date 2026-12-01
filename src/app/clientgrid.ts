@@ -867,20 +867,11 @@ export class ClientGridMirror {
    * terraform's HeightPatch and SimSnapshot.heightPatches; cells outside the
    * grid are skipped rather than throwing. Water and soil follow the new
    * heights exactly as the worker's do.
-   *
-   * Returns each patch cut down to the tiles that moved: where a flatten only
-   * restates the ground a footprint already stands on, the patch is dropped
-   * and what reads the ground has nothing to redo.
    */
   applyHeightPatches(
     patches: readonly { x: number; z: number; w: number; h: number; heights: Float32Array }[],
-  ): { x: number; z: number; w: number; h: number; heights: Float32Array }[] {
-    const moved: { x: number; z: number; w: number; h: number; heights: Float32Array }[] = [];
+  ): void {
     for (const patch of patches) {
-      let x0 = Infinity;
-      let z0 = Infinity;
-      let x1 = -1;
-      let z1 = -1;
       for (let row = 0; row < patch.h; row++) {
         const z = patch.z + row;
         if (z < 0 || z >= this.size) continue;
@@ -890,32 +881,12 @@ export class ClientGridMirror {
           if (x < 0 || x >= this.size) continue;
           const v = patch.heights[rowBase + col];
           if (v === undefined) continue;
-          const i = this.idx(x, z);
-          const wet = v < SEA_LEVEL ? 1 : 0;
-          if (this.height[i] !== v || this.water[i] !== wet) {
-            x0 = Math.min(x0, x);
-            z0 = Math.min(z0, z);
-            x1 = Math.max(x1, x);
-            z1 = Math.max(z1, z);
-          }
-          this.height[i] = v;
-          this.water[i] = wet;
+          this.height[this.idx(x, z)] = v;
+          this.water[this.idx(x, z)] = v < SEA_LEVEL ? 1 : 0;
         }
       }
-      if (x1 < 0) continue;
       regradeSoil(this, this.seed, patch.x, patch.z, patch.w, patch.h);
-      const w = x1 - x0 + 1;
-      const h = z1 - z0 + 1;
-      const heights = new Float32Array(w * h);
-      for (let row = 0; row < h; row++) {
-        for (let col = 0; col < w; col++) {
-          heights[row * w + col] =
-            patch.heights[(z0 - patch.z + row) * patch.w + (x0 - patch.x + col)]!;
-        }
-      }
-      moved.push({ x: x0, z: z0, w, h, heights });
     }
-    return moved;
   }
 
   applyZonePatches(patches: ZonePatch[]): void {

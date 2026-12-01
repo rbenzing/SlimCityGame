@@ -2840,25 +2840,23 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     // clientGrid.height) conforms to the freshly flattened terrain. Rebuild
     // the zone grid here too, since a flatten can arrive in a snapshot with no
     // road/zone delta (e.g. a building footprint flatten).
-    // Growth flattens a footprint under every new building, so patches ride most
-    // snapshots, and on ground already level they restate what is there: only the
-    // tiles that moved are worked on.
-    const groundMoved = snap.heightPatches ? clientGrid.applyHeightPatches(snap.heightPatches) : [];
-    if (groundMoved.length > 0) {
-      // Only a kit that turns to the water beside it reads the ground
+    if (snap.heightPatches && snap.heightPatches.length > 0) {
+      // Growth flattens a footprint under every new building, so this rides most
+      // snapshots. Only a kit that turns to the water beside it reads the ground
       // for its drive; a walker's path reads the roads alone.
       drivewayCache.invalidateWhere((b) => {
         const entry = catalogById.get(b.catalogId);
         return entry !== undefined && civicAccessFor(entry)?.turn === 'water';
       });
       pedestrianRenderer.redraw();
-      terrain.applyHeightPatches(groundMoved);
+      terrain.applyHeightPatches(snap.heightPatches);
+      clientGrid.applyHeightPatches(snap.heightPatches);
       // The water mask just changed in place: the surface re-derives its depth and kinds.
-      water.markTerrainChanged(groundMoved);
+      water.markTerrainChanged(snap.heightPatches);
       // The trees were scattered on the seed map: a riverbed sunk since loses
       // them, and raised ground carries them up with it.
       trees.applyHeightPatches(
-        groundMoved,
+        snap.heightPatches,
         (x, z) => clientGrid.water[z * clientGrid.size + x] === 1,
       );
       rebuildZoneGrid();
@@ -2868,7 +2866,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       // beside an existing road (terraform, building auto-flatten, a neighbor
       // run's grading) must rebuild the affected road chunks, or their
       // geometry keeps stale heights (buried edges / floating caps).
-      roadsMesh.invalidateHeights(groundMoved);
+      roadsMesh.invalidateHeights(snap.heightPatches);
       freeRoads.rebuild(clientGrid.roads);
       if (import.meta.env.DEV) costLap('heightPatches');
     }
