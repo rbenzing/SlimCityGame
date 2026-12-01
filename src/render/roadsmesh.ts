@@ -218,6 +218,7 @@ import {
   ownSection,
   paintedSectionAt,
   parkingSetbacksAt,
+  parkingStyleAt,
   roadAlong,
   roadSurroundings,
   stallsOnTile,
@@ -8177,6 +8178,35 @@ export const KERB_FACE_COLOR: readonly [number, number, number] = [
   SIDEWALK_COLOR[2] * 0.8,
 ];
 
+/** One chunk lay as the dev probe reads it: which chunk, whether its buffers came out as they were, and who asked. */
+interface LayEntry {
+  chunk: number;
+  ms: number;
+  unchanged: boolean;
+  by: string;
+}
+
+/** The probe's list of chunk lays, where a page has set one; dev builds only. */
+function layLog(): LayEntry[] | undefined {
+  return (globalThis as { __roadLays?: LayEntry[] }).__roadLays;
+}
+
+/** Whether two chunk geometries hold the same positions and colours. */
+function sameBuffers(a?: THREE.BufferGeometry, b?: THREE.BufferGeometry): boolean {
+  if (!a || !b) return !a && !b;
+  return ['position', 'color'].every((name) => {
+    const x = a.getAttribute(name).array;
+    const y = b.getAttribute(name).array;
+    return x.length === y.length && x.every((v, i) => v === y[i]);
+  });
+}
+
+/** Keeps a corner's millimetre coordinates positive, and the span one axis of them is packed into. */
+const CORNER_KEY_OFFSET = 1 << 20;
+const CORNER_KEY_SPAN = 1 << 24;
+/** One corner number's span in an edge's key: far beyond the corners one tile has. */
+const EDGE_KEY_SPAN = 1 << 26;
+
 /**
  * Closes the step from the carriageway up to the footway: a vertical face
  * under every free edge of a footway triangle, from the footway's height down
@@ -8192,7 +8222,20 @@ function addKerbFaces(
   tileZ: number,
   hAt: (x: number, z: number) => number,
 ): void {
-  const key = (x: number, z: number): string => `${Math.round(x * 1000)},${Math.round(z * 1000)}`;
+  // A corner is known by its position to the millimetre, as one number; an
+  // edge by the numbers its two corners were given in order of first sight.
+  const cornerIds = new Map<number, number>();
+  const cornerId = (x: number, z: number): number => {
+    const at = (Math.round(x * 1000) + CORNER_KEY_OFFSET) * CORNER_KEY_SPAN;
+    const key = at + Math.round(z * 1000) + CORNER_KEY_OFFSET;
+    let id = cornerIds.get(key);
+    if (id === undefined) {
+      id = cornerIds.size;
+      cornerIds.set(key, id);
+    }
+    return id;
+  };
+  const edgeKey = (from: number, to: number): number => from * EDGE_KEY_SPAN + to;
   const isFootway = (i: number): boolean => {
     for (let k = 0; k < 3; k++) {
       const v = (i + k) * 3;
@@ -8208,16 +8251,19 @@ function addKerbFaces(
     return true;
   };
   const tris: number[] = [];
-  const edges = new Set<string>();
+  // The corner number of each footway triangle's three vertices, in order.
+  const triCorners: number[] = [];
+  const edges = new Set<number>();
   for (let i = 0; i + 2 < positions.length / 3; i += 3) {
     if (!isFootway(i)) continue;
     tris.push(i);
+    const first = triCorners.length;
     for (let k = 0; k < 3; k++) {
       const a = (i + k) * 3;
-      const b = (i + ((k + 1) % 3)) * 3;
-      edges.add(
-        `${key(positions[a]!, positions[a + 2]!)}>${key(positions[b]!, positions[b + 2]!)}`,
-      );
+      triCorners.push(cornerId(positions[a]!, positions[a + 2]!));
+    }
+    for (let k = 0; k < 3; k++) {
+      edges.add(edgeKey(triCorners[first + k]!, triCorners[first + ((k + 1) % 3)]!));
     }
   }
   const x0 = tileX * TILE_METERS;
@@ -8225,13 +8271,16 @@ function addKerbFaces(
   const onBoundary = (ax: number, az: number, bx: number, bz: number): boolean =>
     [x0, x0 + TILE_METERS].some((e) => Math.abs(ax - e) < 1e-6 && Math.abs(bx - e) < 1e-6) ||
     [z0, z0 + TILE_METERS].some((e) => Math.abs(az - e) < 1e-6 && Math.abs(bz - e) < 1e-6);
-  for (const i of tris) {
+  for (let t = 0; t < tris.length; t++) {
+    const i = tris[t]!;
     for (let k = 0; k < 3; k++) {
       const a = (i + k) * 3;
       const b = (i + ((k + 1) % 3)) * 3;
       const c = (i + ((k + 2) % 3)) * 3;
+      const reverse = edgeKey(triCorners[t * 3 + ((k + 1) % 3)]!, triCorners[t * 3 + k]!);
+      if (edges.has(reverse)) continue;
       const [ax, az, bx, bz] = [positions[a]!, positions[a + 2]!, positions[b]!, positions[b + 2]!];
-      if (edges.has(`${key(bx, bz)}>${key(ax, az)}`) || onBoundary(ax, az, bx, bz)) continue;
+      if (onBoundary(ax, az, bx, bz)) continue;
       const length = Math.hypot(bx - ax, bz - az);
       if (length < 1e-6) continue;
       // Outward is the edge's normal away from the triangle's third corner.
@@ -8436,6 +8485,8 @@ interface ChunkEntry {
   mesh: THREE.Mesh | null;
   /** The kerb ramps at the ends of the crossings the chunk's junctions paint. */
   ramps: KerbRamp[];
+  /** Whether the chunk's last lay drew the stalls of a parking lane. */
+  stalls: boolean;
 }
 
 function chunkKeyOf(x: number, z: number): number {
@@ -8450,10 +8501,29 @@ function chunkKeyOf(x: number, z: number): number {
  * out to `SECTION_REACH_TILES`, and the tile beside it bends its kerb and paint
  * to meet it, which is one tile further; a junction's legs, which decide the
  * bays its approaches earn, stand one tile off that run. So: that far along
- * both axes, and a tile either side of each.
+ * both axes, and a tile either side of each. Given `hasRoad`, only the chunks
+ * holding a road tile in that reach: a chunk that merely overlaps it reads
+ * nothing of tile (x, z).
  */
-export function chunksReading(x: number, z: number): Set<number> {
+export function chunksReading(
+  x: number,
+  z: number,
+  hasRoad?: (tx: number, tz: number) => boolean,
+): Set<number> {
   const reach = SECTION_REACH_TILES + 1;
+  if (hasRoad) {
+    const keys = new Set<number>();
+    const visit = (tx: number, tz: number): void => {
+      if (inBounds(tx, tz) && hasRoad(tx, tz)) keys.add(chunkKeyOf(tx, tz));
+    };
+    for (let along = -reach; along <= reach; along++) {
+      for (let across = -1; across <= 1; across++) {
+        visit(x + along, z + across);
+        if (Math.abs(along) > 1) visit(x + across, z + along);
+      }
+    }
+    return keys;
+  }
   const keys = chunksOver(x - reach, z - 1, x + reach, z + 1);
   for (const key of chunksOver(x - 1, z - reach, x + 1, z + reach)) keys.add(key);
   return keys;
@@ -8622,8 +8692,8 @@ export class RoadMeshRenderer {
 
   /** Adds to `dirty` every chunk with road in it that tile (x, z) can change the drawing of. */
   private dirtyReaders(x: number, z: number, dirty: Set<number>): void {
-    for (const key of chunksReading(x, z)) {
-      if (this.chunks.get(key)?.tiles.size) dirty.add(key);
+    for (const key of chunksReading(x, z, (tx, tz) => this.groundAt(tx, tz) !== undefined)) {
+      dirty.add(key);
     }
   }
 
@@ -8633,14 +8703,31 @@ export class RoadMeshRenderer {
    * block face's stalls are laid along its whole run, and which end its
    * accessible stalls stand at is decided by the junctions at both. With
    * `turn` off the runs stop at that far junction: it is not itself changed.
+   * With `stallsOnly` a chunk along the run is added only if it drew stalls
+   * when last laid or its tile paints a parking lane now: nothing else along
+   * the run changes with the junctions at its ends.
    */
-  private dirtyRuns(x: number, z: number, dirty: Set<number>, turn = true): void {
+  private dirtyRuns(
+    x: number,
+    z: number,
+    dirty: Set<number>,
+    turn = true,
+    stallsOnly = false,
+  ): void {
     const walk = (sx: number, sz: number, dx: number, dz: number, turn: boolean): void => {
       for (let tx = sx + dx, tz = sz + dz; ; tx += dx, tz += dz) {
         if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) return;
         const tile = this.groundAt(tx, tz);
         if (!tile) return;
-        dirty.add(chunkKeyOf(tx, tz));
+        const chunkKey = chunkKeyOf(tx, tz);
+        if (
+          !stallsOnly ||
+          this.chunks.get(chunkKey)?.stalls ||
+          parkingStyleAt(tx, tz, 'low', this.surroundings) ||
+          parkingStyleAt(tx, tz, 'high', this.surroundings)
+        ) {
+          dirty.add(chunkKey);
+        }
         const onAxis = (tile.mask & (dx !== 0 ? EAST | WEST : NORTH | SOUTH)) !== 0;
         if (!isStraightRunMask(tile.mask) || !onAxis) {
           if (turn) {
@@ -8669,7 +8756,7 @@ export class RoadMeshRenderer {
       const key = chunkKeyOf(delta.x, delta.z);
       let chunk = this.chunks.get(key);
       if (!chunk) {
-        chunk = { tiles: new Map(), mesh: null, ramps: [] };
+        chunk = { tiles: new Map(), mesh: null, ramps: [], stalls: false };
         this.chunks.set(key, chunk);
       }
       const tileKey = localTileKeyOf(delta.x, delta.z);
@@ -8687,7 +8774,7 @@ export class RoadMeshRenderer {
     // Once every tile is in, so a run is walked as it now stands.
     for (const delta of deltas) {
       if (dirty.size >= this.chunks.size) break;
-      this.dirtyRuns(delta.x, delta.z, dirty);
+      this.dirtyRuns(delta.x, delta.z, dirty, true, true);
     }
 
     for (const key of dirty) this.rebuildChunk(key);
@@ -9047,22 +9134,52 @@ export class RoadMeshRenderer {
   private driveCuts: ReadonlyMap<number, readonly DriveCut[]> = new Map();
 
   /** The road network as the approach-zone walk and the kerb stall layout ask about it. */
-  private readonly surroundings: KerbSurroundings = roadSurroundings(
-    {
-      roadAt: (x, z) => this.groundAt(x, z),
-      profileById: (id) => this.profileFor(id),
-    },
-    {
-      controlAt: (x, z) => this.junctionControls.get(tileIndex(x, z)),
-      turnsAt: (x, z) => this.junctionTurns.get(tileIndex(x, z)) ?? 0,
-      laneTurnsAt: (x, z, arm) => {
-        const slot = armSlot(arm);
-        if (slot === null) return 0;
-        return this.junctionLaneTurns.get(tileIndex(x, z))?.[slot] ?? 0;
+  private readonly surroundings: KerbSurroundings = this.withLayMemo(
+    roadSurroundings(
+      {
+        roadAt: (x, z) => this.groundAt(x, z),
+        profileById: (id) => this.profileFor(id),
       },
-    },
-    (x, z) => this.driveCuts.get(tileIndex(x, z)) ?? [],
+      {
+        controlAt: (x, z) => this.junctionControls.get(tileIndex(x, z)),
+        turnsAt: (x, z) => this.junctionTurns.get(tileIndex(x, z)) ?? 0,
+        laneTurnsAt: (x, z, arm) => {
+          const slot = armSlot(arm);
+          if (slot === null) return 0;
+          return this.junctionLaneTurns.get(tileIndex(x, z))?.[slot] ?? 0;
+        },
+      },
+      (x, z) => this.driveCuts.get(tileIndex(x, z)) ?? [],
+    ),
   );
+
+  /**
+   * What a chunk's rebuild has already worked out, by tile index, while it runs;
+   * null otherwise. Nothing changes under a rebuild, so a tile's section is the
+   * same however many times the neighbours ask for it.
+   */
+  private lay: {
+    profile: Map<number, RoadProfile | null>;
+    drawn: Map<number, RoadProfile | null>;
+  } | null = null;
+
+  /** The surroundings with the tile cross-section answered once a rebuild. */
+  private withLayMemo(base: KerbSurroundings): KerbSurroundings {
+    return {
+      ...base,
+      profileAt: (x, z) => {
+        const lay = this.lay;
+        if (!lay || !inBounds(x, z)) return base.profileAt(x, z);
+        const at = tileIndex(x, z);
+        let found = lay.profile.get(at);
+        if (found === undefined) {
+          found = base.profileAt(x, z);
+          lay.profile.set(at, found);
+        }
+        return found;
+      },
+    };
+  }
 
   /**
    * Takes every driveway's cut on the kerbs and rebuilds the chunks whose
@@ -9102,8 +9219,15 @@ export class RoadMeshRenderer {
    * and no road, so the runs across it are untouched.
    */
   private dirtyDriveFace(x: number, z: number, dirty: Set<number>): void {
+    // A cut moves only the stalls of a parking lane, so a tile that paints
+    // none on either side draws the same with it and is not laid again.
     const forget = (tx: number, tz: number): void => {
-      dirty.add(chunkKeyOf(tx, tz));
+      if (
+        parkingStyleAt(tx, tz, 'low', this.surroundings) ||
+        parkingStyleAt(tx, tz, 'high', this.surroundings)
+      ) {
+        dirty.add(chunkKeyOf(tx, tz));
+      }
       this.kerbFaces.delete(tileIndex(tx, tz) * 2);
       this.kerbFaces.delete(tileIndex(tx, tz) * 2 + 1);
     };
@@ -9388,7 +9512,15 @@ export class RoadMeshRenderer {
 
   /** The cross-section the tile at (x, z) lays its pavement to, or null off-road. */
   private drawnSectionAt(x: number, z: number): RoadProfile | null {
-    return drawnSectionAt(x, z, this.surroundings);
+    const lay = this.lay;
+    if (!lay || !inBounds(x, z)) return drawnSectionAt(x, z, this.surroundings);
+    const at = tileIndex(x, z);
+    let found = lay.drawn.get(at);
+    if (found === undefined) {
+      found = drawnSectionAt(x, z, this.surroundings);
+      lay.drawn.set(at, found);
+    }
+    return found;
   }
 
   /** The roads as this mesh reads them, for the shared stall layout: a car park's kerb credit is counted from it. */
@@ -9748,6 +9880,26 @@ export class RoadMeshRenderer {
   }
 
   private rebuildChunk(key: number): void {
+    const log = import.meta.env.DEV ? layLog() : undefined;
+    const before = log ? this.chunks.get(key)?.mesh?.geometry : undefined;
+    const started = log ? performance.now() : 0;
+    this.lay = { profile: new Map(), drawn: new Map() };
+    try {
+      this.layChunk(key);
+    } finally {
+      this.lay = null;
+    }
+    if (log) {
+      log.push({
+        chunk: key,
+        ms: performance.now() - started,
+        unchanged: sameBuffers(before, this.chunks.get(key)?.mesh?.geometry),
+        by: new Error().stack?.split('\n')[2]?.trim().split(' ')[1] ?? '',
+      });
+    }
+  }
+
+  private layChunk(key: number): void {
     this.queued.delete(key);
     const chunk = this.chunks.get(key);
     if (!chunk) return;
@@ -9758,6 +9910,7 @@ export class RoadMeshRenderer {
       chunk.mesh = null;
     }
     chunk.ramps = [];
+    chunk.stalls = false;
     if (chunk.tiles.size === 0) return;
 
     const positions: number[] = [];
@@ -9956,6 +10109,8 @@ export class RoadMeshRenderer {
               s: ends.hi?.laneReach ?? noLane,
             }
         : undefined;
+      const kerbFaces = this.kerbFacesFor(tile.x, tile.z);
+      if (kerbFaces?.low || kerbFaces?.high) chunk.stalls = true;
       const vertices = roadTileVertices(
         tile.x,
         tile.z,
@@ -10038,7 +10193,7 @@ export class RoadMeshRenderer {
         this.auxiliaryAt(tile.x, tile.z),
         this.sharedTurnAt(tile.x, tile.z),
         rampMouthAt(tile.x, tile.z, this.surroundings),
-        this.kerbFacesFor(tile.x, tile.z),
+        kerbFaces,
       );
       for (const n of vertices.positions) positions.push(n);
       for (const n of vertices.colors) colors.push(n);
