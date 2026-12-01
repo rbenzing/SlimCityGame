@@ -8501,10 +8501,29 @@ function chunkKeyOf(x: number, z: number): number {
  * out to `SECTION_REACH_TILES`, and the tile beside it bends its kerb and paint
  * to meet it, which is one tile further; a junction's legs, which decide the
  * bays its approaches earn, stand one tile off that run. So: that far along
- * both axes, and a tile either side of each.
+ * both axes, and a tile either side of each. Given `hasRoad`, only the chunks
+ * holding a road tile in that reach: a chunk that merely overlaps it reads
+ * nothing of tile (x, z).
  */
-export function chunksReading(x: number, z: number): Set<number> {
+export function chunksReading(
+  x: number,
+  z: number,
+  hasRoad?: (tx: number, tz: number) => boolean,
+): Set<number> {
   const reach = SECTION_REACH_TILES + 1;
+  if (hasRoad) {
+    const keys = new Set<number>();
+    const visit = (tx: number, tz: number): void => {
+      if (inBounds(tx, tz) && hasRoad(tx, tz)) keys.add(chunkKeyOf(tx, tz));
+    };
+    for (let along = -reach; along <= reach; along++) {
+      for (let across = -1; across <= 1; across++) {
+        visit(x + along, z + across);
+        if (Math.abs(along) > 1) visit(x + across, z + along);
+      }
+    }
+    return keys;
+  }
   const keys = chunksOver(x - reach, z - 1, x + reach, z + 1);
   for (const key of chunksOver(x - 1, z - reach, x + 1, z + reach)) keys.add(key);
   return keys;
@@ -8673,8 +8692,8 @@ export class RoadMeshRenderer {
 
   /** Adds to `dirty` every chunk with road in it that tile (x, z) can change the drawing of. */
   private dirtyReaders(x: number, z: number, dirty: Set<number>): void {
-    for (const key of chunksReading(x, z)) {
-      if (this.chunks.get(key)?.tiles.size) dirty.add(key);
+    for (const key of chunksReading(x, z, (tx, tz) => this.groundAt(tx, tz) !== undefined)) {
+      dirty.add(key);
     }
   }
 

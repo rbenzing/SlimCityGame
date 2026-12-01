@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { RoadMeshRenderer } from './roadsmesh';
-import { RoadFlow, RoadTier } from '../shared/types';
+import { RoadFlow, RoadTier, type RoadTileDelta } from '../shared/types';
 import type { RoadProfile } from '../shared/types';
 import type { TileDriveCut } from '../shared/kerblayout';
 import { composeProfile, NO_EDITS, presetProfileForTier } from '../shared/roadprofile';
@@ -111,5 +111,37 @@ describe('RoadMeshRenderer — extending a street lays only the chunks it can ch
     const live = street(PARKED_ID, 40);
     street(PARKED_ID, 41, live);
     expect(drawn(live.scene)).toEqual(drawn(street(PARKED_ID, 41).scene));
+  });
+});
+
+describe('RoadMeshRenderer — a changed tile lays the chunks that read it', () => {
+  const tile = (x: number, z: number, mask: number): RoadTileDelta => ({
+    x,
+    z,
+    tier: RoadTier.TwoLane,
+    mask,
+    elevation: 0,
+    profile: RoadTier.TwoLane,
+    flow: RoadFlow.None,
+  });
+
+  it('skips a neighbouring chunk whose roads lie outside the tile’s reach', () => {
+    const renderer = new RoadMeshRenderer(new THREE.Scene(), () => 0);
+    // One street ends at the chunk edge; another runs in the next chunk, 8 tiles away across.
+    renderer.apply([
+      tile(13, 2, E),
+      tile(14, 2, E | W),
+      tile(15, 2, W),
+      tile(20, 10, E),
+      tile(21, 10, E | W),
+      tile(22, 10, W),
+    ]);
+    expect([...renderer.apply([tile(15, 2, W)])]).toEqual([0]);
+  });
+
+  it('lays a neighbouring chunk whose road lies within the tile’s reach', () => {
+    const renderer = new RoadMeshRenderer(new THREE.Scene(), () => 0);
+    renderer.apply([tile(14, 2, E), tile(15, 2, E | W), tile(17, 2, E), tile(18, 2, W)]);
+    expect(renderer.apply([tile(15, 2, E | W)]).has(1)).toBe(true);
   });
 });
