@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.107.0](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.106.0...slimcity-v1.107.0) (2026-11-30)
+
+
+### Features
+
+* **dev:** fillTraffic hook and --traffic for the frame-budget probe ([65b5f08](https://github.com/rbenzing/SlimCityGame/commit/65b5f0855283bfd693253427cdeed01a1b142acf))
+* **roads:** a free drag across a grid street meets it at a tile centre ([e4fbf88](https://github.com/rbenzing/SlimCityGame/commit/e4fbf88398106ff4d80afb56e42f6e3dc061a654))
+* **roads:** a free drag is split at every free road it crosses ([72248f7](https://github.com/rbenzing/SlimCityGame/commit/72248f7b1d235797bf1598728c5690330f71bfd2))
+* **roads:** a grid drag that reaches a road off the grid crosses it on a straight piece ([69100c4](https://github.com/rbenzing/SlimCityGame/commit/69100c4561e010e8573f21cf55998593cb9ded02))
+* **roads:** a grid drag that starts on a road off the grid joins it ([599e92f](https://github.com/rbenzing/SlimCityGame/commit/599e92f3d08a02894806a44160d0ab9e730ab6ca))
+
+
+### Bug Fixes
+
+* **roads:** a road dragged to or across an angled road joins it ([2d44542](https://github.com/rbenzing/SlimCityGame/commit/2d44542131b9c02e1493036861d0484169409fb1))
+* **roads:** an end resting against a road is joined to it or refused ([60a3264](https://github.com/rbenzing/SlimCityGame/commit/60a32647e0a7c25317f37734d9dfd2529cbef3e3))
+* **tools:** frame-budget re-stands the traffic after a phase change ([936e0f1](https://github.com/rbenzing/SlimCityGame/commit/936e0f1bfa2a0b48ec9d42d6b85bb8a52749a22a))
+
+
+### Performance Improvements
+
+* **render:** cell meshes start at the smallest attribute-path capacity ([dd3095b](https://github.com/rbenzing/SlimCityGame/commit/dd3095b3827dcd96a0bd82f9750b5f53561be01a))
+* **render:** cells are two chunks a side ([0337fd9](https://github.com/rbenzing/SlimCityGame/commit/0337fd964f799f17b8527addd7964fadc634d9a7))
+* **render:** draw only what can be seen (frame-cost slice 1) ([50445ea](https://github.com/rbenzing/SlimCityGame/commit/50445eaf4598cb3428d41b935658cbdd73d08887))
+* **render:** moving-vehicle pools draw live vehicles only ([638de88](https://github.com/rbenzing/SlimCityGame/commit/638de887b821d8b4d08d4e3957edbbd1e5ff4396))
+* **render:** parked cars drawn one mesh a map cell ([5866385](https://github.com/rbenzing/SlimCityGame/commit/5866385560bbe3efbdb3a41206f60ed56a73bb0c))
+* **render:** trees drawn one mesh a species a map cell ([9d1894c](https://github.com/rbenzing/SlimCityGame/commit/9d1894caf0ae87665d66bf543b4136495e6ca919))
+
 ## [1.106.0](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.105.0...slimcity-v1.106.0) (2026-11-26)
 
 
