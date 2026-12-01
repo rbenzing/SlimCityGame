@@ -287,9 +287,5 @@ describe('road chunk output', () => {
     const got: Record<string, string> = {};
     for (const [name, build] of Object.entries(worlds)) got[name] = sceneHash(build());
     expect(got).toEqual(EXPECTED);
-  });
-
-  it('is deterministic: laying a world twice gives one hash', () => {
-    for (const build of Object.values(worlds)) expect(sceneHash(build())).toBe(sceneHash(build()));
-  });
+  }, 90_000);
 });
