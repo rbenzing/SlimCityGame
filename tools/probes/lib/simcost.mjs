@@ -696,14 +696,14 @@ const pm = (s) => `${f1(s.mean)} ± ${f1(s.sd)} (${f1(s.min)}-${f1(s.max)})`;
 export function speedTable(results) {
   const speeds = [...new Set(results.map((r) => r.speed))];
   const lines = [
-    '| speed | runs | frame mean ms | p95 ms | max ms | frames > 33 ms | frames > 100 ms | snapshots/s | buildings start -> end |',
-    '| ----- | ---- | ------------- | ------ | ------ | -------------- | --------------- | ----------- | ---------------------- |',
+    '| speed | runs | frame mean ms | p95 ms | max ms | frames > 33 ms | frames > 100 ms | snapshots/s | pipelines made/s | buildings start -> end |',
+    '| ----- | ---- | ------------- | ------ | ------ | -------------- | --------------- | ----------- | ---------------- | ---------------------- |',
   ];
   for (const speed of speeds) {
     const rs = results.filter((r) => r.speed === speed);
     const col = (pick) => pm(spread(rs.map(pick)));
     lines.push(
-      `| ${speed} | ${rs.length} | ${col((r) => r.frame.mean)} | ${col((r) => r.frame.p95)} | ${col((r) => r.frame.max)} | ${col((r) => r.frame.over33)} | ${col((r) => r.frame.over100)} | ${col((r) => r.worker.snapshotsPerSecond)} | ${rs.map((r) => r.buildings.join('->')).join(', ')} |`,
+      `| ${speed} | ${rs.length} | ${col((r) => r.frame.mean)} | ${col((r) => r.frame.p95)} | ${col((r) => r.frame.max)} | ${col((r) => r.frame.over33)} | ${col((r) => r.frame.over100)} | ${col((r) => r.worker.snapshotsPerSecond)} | ${col((r) => r.gpu.perSecond)} | ${rs.map((r) => r.buildings.join('->')).join(', ')} |`,
     );
   }
   return lines.join('\n');

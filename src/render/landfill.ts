@@ -421,13 +421,15 @@ export class LandfillRenderer {
    * A snapshot with NO landfill patches (the periodic trash/fill-only update)
    * keeps the cached membership and fill; only `undefined` clears to empty.
    */
-  apply(garbage: NonNullable<SimSnapshot['garbage']> | undefined): void {
+  apply(garbage: NonNullable<SimSnapshot['garbage']> | undefined, stamp = 0): void {
     if (!garbage) {
       this.cache.fill(0);
       this.fill = 0;
+      this.drawnAt = stamp;
       this.rebuild();
       return;
     }
+    const fillBefore = this.fill;
 
     for (const patch of garbage.landfill ?? []) {
       for (let dz = 0; dz < patch.h; dz++) {
@@ -441,8 +443,19 @@ export class LandfillRenderer {
     }
 
     if (garbage.landfillFill !== undefined) this.fill = clamp01(garbage.landfillFill);
+    // The trash and fill-only update comes round often; the meshes are laid again (new render
+    // objects, new pipelines) only when membership, the fill, or the ground they lie on moved.
+    const moved =
+      (garbage.landfill?.length ?? 0) > 0 || this.fill !== fillBefore || stamp !== this.drawnAt;
+    if (!moved && this.drawn) return;
+    this.drawnAt = stamp;
+    this.drawn = true;
     this.rebuild();
   }
+
+  /** The ground stamp the meshes were last laid at, and whether they have been laid at all. */
+  private drawnAt = 0;
+  private drawn = false;
 
   /** Number of landfill (membership) tiles currently painted. */
   tileCount(): number {

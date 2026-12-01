@@ -9,6 +9,9 @@
  *        [--speeds 0,1,2,4] [--profile-speed 1 --profile-seconds 30] [--trace-speeds 1,4]
  *        [--settle]   (also records the 30 s after the town loads, paused, with the same split)
  *        [--only-trace]   (only the traced windows: skips the speed table, profile and Dawn runs)
+ *        [--churn]        (the speed table and the churn check alone; the churn check, render
+ *                         pipelines made a second after 20 s at speeds 1, 2 and 4, runs in every
+ *                         mode but --only-trace and should read near zero)
  * A dev server must be running; set SHOTS_DISCRETE_GPU=1 for the discrete card. WebGPU only.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -54,6 +57,8 @@ const PROFILE_SECONDS = Number(flag('profile-seconds', 30));
 const TRACE_SPEEDS = flag('trace-speeds', '1,4').split(',').filter(Boolean).map(Number);
 const SETTLE = args.includes('--settle');
 const ONLY_TRACE = args.includes('--only-trace');
+/** The speed table and the churn check alone: no profile, trace, Dawn or count runs. */
+const CHURN = args.includes('--churn');
 mkdirSync(OUT, { recursive: true });
 
 const session = await openSession(base, { bloom: true });
@@ -117,7 +122,21 @@ try {
       ),
   });
 
-  if (!ONLY_TRACE) {
+  // The churn check: render pipelines made a second once the page has run 20 s at the speed. A
+  // quiet page makes next to none; a mesh laid again every snapshot makes dozens.
+  result.churn = [];
+  for (const speed of ONLY_TRACE ? [] : [1, 2, 4]) {
+    await reload();
+    const c = analyse(await record(page, { speed, seconds: 20, warmMs: 20000 }));
+    result.churn.push({
+      speed,
+      pipelinesPerSecond: c.gpu.perSecond,
+      topMaterials: c.gpu.topMaterials,
+    });
+    console.log('churn', speed, c.gpu.perSecond.toFixed(2), 'pipelines/s');
+  }
+
+  if (!ONLY_TRACE && !CHURN) {
     await reload();
     const rec = await record(page, {
       speed: Number(PROFILE_SPEED),
@@ -133,7 +152,7 @@ try {
   }
 
   result.traced = [];
-  for (const speed of TRACE_SPEEDS) {
+  for (const speed of CHURN ? [] : TRACE_SPEEDS) {
     await reload();
     const traced = await record(page, {
       speed,
@@ -148,7 +167,7 @@ try {
   // The GPU process under a Dawn trace, paused and running, and the frame-by-frame link between a
   // mesh's instance count moving and a render pipeline being made.
   result.dawn = [];
-  for (const speed of ONLY_TRACE ? [] : [0, 1]) {
+  for (const speed of ONLY_TRACE || CHURN ? [] : [0, 1]) {
     await reload();
     const traced = await record(page, {
       speed,
@@ -158,7 +177,7 @@ try {
     result.dawn.push({ speed, threads: traced.threads, gpu: analyse(traced).gpu });
     console.log('dawn', speed, JSON.stringify(traced.threads.dawn.slice(0, 3)));
   }
-  if (!ONLY_TRACE) {
+  if (!ONLY_TRACE && !CHURN) {
     await reload();
     await page.evaluate(() => window.__slimcity.setSpeed(1));
     await page.waitForTimeout(4000);

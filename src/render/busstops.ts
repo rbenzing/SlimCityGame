@@ -299,16 +299,22 @@ export class BusStopRenderer {
 
   /** Draws exactly these stops, each on the road `roadAt` reads for its tile; a stop whose road is gone is skipped. */
   apply(stops: readonly BusStop[], roadAt: (x: number, z: number) => StopRoad | null): void {
-    this.clearMeshes();
-    this.drawn = [];
+    const drawn: DrawnStop[] = [];
     for (const stop of stops) {
       const road = roadAt(stop.x, stop.z);
       if (!road) continue;
-      this.drawn.push({
+      drawn.push({
         stop,
         placement: busStopPlacement(stop, road.tier, road.profile, road.flow, road.lateral),
       });
     }
+    this.drawn = drawn;
+    // A stop's riders change every snapshot; where it stands and what stands there rarely does.
+    // The meshes are taken down and made again (new render objects, new pipelines) only then.
+    const key = JSON.stringify(drawn.map((d) => [d.stop.x, d.stop.z, d.placement]));
+    if (key === this.meshesOf) return;
+    this.clearMeshes();
+    this.meshesOf = key;
     const shelters = this.drawn.filter((d) => d.placement.shelter);
     this.build('pad', this.drawn.length, (i) => ({
       spot: this.drawn[i]!.placement.pad,
@@ -452,7 +458,11 @@ export class BusStopRenderer {
     this.scene.add(mesh);
   }
 
+  /** What the meshes standing were built from (see `apply`); null when none stand. */
+  private meshesOf: string | null = null;
+
   private clearMeshes(): void {
+    this.meshesOf = null;
     for (const mesh of Object.values(this.meshes)) {
       this.scene.remove(mesh);
       mesh.dispose();

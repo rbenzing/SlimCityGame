@@ -1560,8 +1560,11 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       transit,
       (x, z) => stopTiles.has(x * 100_000 + z),
       tramStations.isStation,
+      groundStamp,
     );
   };
+  /** Moves whenever the ground or roads that meshes drawn from a snapshot stand on change, so they are laid again. */
+  let groundStamp = 0;
   /**
    * The street's own power line, kept by terrain chunk. A change re-lays only
    * the chunks its poles and spans reach — a tile whose supply moved, a road
@@ -2686,6 +2689,17 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
 
   const onSnapshot = (incoming: SimSnapshot): void => {
     snapshotsTaken += 1;
+    if (
+      (incoming.heightPatches && incoming.heightPatches.length > 0) ||
+      incoming.roads ||
+      incoming.roadNet ||
+      incoming.roadProfiles ||
+      incoming.junctions ||
+      incoming.roundabouts ||
+      incoming.culDeSacs
+    ) {
+      groundStamp += 1;
+    }
     // A building whose only change is how far it has got redraws its site and
     // nothing else; the rest of the snapshot never hears of it.
     const { snapshot: snap, progressOnly } = withoutProgressOnly(incoming, knownBuildings);
@@ -3221,7 +3235,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     if (import.meta.env.DEV) costLap('incidentsDistricts');
     // Garbage: landfill-area tint + trash piles, and feed the 'trash' coverage lens.
     if (snap.garbage) {
-      landfillRenderer.apply(snap.garbage);
+      landfillRenderer.apply(snap.garbage, groundStamp);
       if (snap.garbage.landfill?.length) keepTreesOffOccupied();
       if (snap.garbage.trash) overlays.setCoverage('trash', snap.garbage.trash);
     }
@@ -3677,6 +3691,8 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     hook.setGroupHidden = setGroupHidden;
     hook.showAllGroups = showAllGroups;
     hook.meshCensus = (): ReturnType<typeof meshCensus> => meshCensus(world.scene, camera);
+    // The scene itself, for a probe that changes one thing on a mesh and reads what it costs.
+    hook.sceneForProbe = (): THREE.Scene => world.scene;
     // The sun's shadow: off skips the shadow pass; a size re-allocates the map.
     hook.setShadows = (on: boolean, mapSize?: number): void => {
       const sun = world.scene.children.find(

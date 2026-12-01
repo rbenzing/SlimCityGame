@@ -138,6 +138,78 @@ describe('the vehicles a line draws', () => {
   });
 });
 
+describe('a snapshot that restates the same lines', () => {
+  const route = [
+    { x: 0, z: 0 },
+    { x: 40, z: 0 },
+  ];
+  const meshesIn = (scene: THREE.Scene): THREE.Object3D[] => [...scene.children];
+
+  it('keeps the meshes it drew, so no new render object or pipeline is made for them', () => {
+    const scene = new THREE.Scene();
+    const renderer = new TransitRenderer(scene, flatHeightAt);
+    const snapshot = { lines: [line(1, route, 1)], ridership: [5], served: [2] };
+    renderer.apply(snapshot);
+    const before = meshesIn(scene);
+    expect(before.length).toBeGreaterThan(0);
+    // Ridership moves every snapshot; the picture does not.
+    renderer.apply({ ...snapshot, ridership: [900] });
+    expect(meshesIn(scene)).toEqual(before);
+  });
+
+  it('lets the buses run on, not back to their starts', () => {
+    const scene = new THREE.Scene();
+    const renderer = new TransitRenderer(scene, flatHeightAt);
+    const snapshot = { lines: [line(1, route, 1)], ridership: [0], served: [1] };
+    renderer.apply(snapshot);
+    renderer.setDayHour(12);
+    renderer.update(1);
+    const mesh = scene.children.find(
+      (c): c is THREE.InstancedMesh => c instanceof THREE.InstancedMesh && c.count === 1,
+    )!;
+    const at = (): number => new THREE.Vector3().setFromMatrixPosition(readMatrix(mesh)).x;
+    const moved = at();
+    renderer.apply(snapshot);
+    expect(at()).toBe(moved);
+  });
+
+  it('draws again when the lines, the vehicles run, a stop building or the ground change', () => {
+    const scene = new THREE.Scene();
+    const renderer = new TransitRenderer(scene, flatHeightAt);
+    const base = { lines: [line(1, route, 1)], ridership: [0], served: [2] };
+    renderer.apply(base);
+    let last = meshesIn(scene);
+    const changed = (): boolean => {
+      const now = meshesIn(scene);
+      const differs = now.length !== last.length || now.some((m, i) => m !== last[i]);
+      last = now;
+      return differs;
+    };
+    renderer.apply({ ...base, served: [3] });
+    expect(changed()).toBe(true);
+    renderer.apply({ ...base, served: [3], lines: [line(1, route.slice().reverse(), 1)] });
+    expect(changed()).toBe(true);
+    renderer.apply(
+      { ...base, served: [3], lines: [line(1, route.slice().reverse(), 1)] },
+      () => true,
+    );
+    expect(changed()).toBe(true);
+    renderer.apply(
+      { ...base, served: [3], lines: [line(1, route.slice().reverse(), 1)] },
+      () => true,
+      () => false,
+      1,
+    );
+    expect(changed()).toBe(true);
+  });
+});
+
+const readMatrix = (mesh: THREE.InstancedMesh): THREE.Matrix4 => {
+  const m = new THREE.Matrix4();
+  mesh.getMatrixAt(0, m);
+  return m;
+};
+
 describe('a line laid along its route', () => {
   // Two stops on two streets joined by a corner: the chord cuts across the block.
   const stops = [
@@ -711,7 +783,7 @@ describe('TransitRenderer.apply', () => {
         ),
       ],
       ridership: [40],
-      served: [1],
+      served: [2],
     });
     for (const child of firstChildren) expect(scene.children).not.toContain(child);
   });
