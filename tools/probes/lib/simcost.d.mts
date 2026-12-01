@@ -73,12 +73,14 @@ export interface LongFrameRow {
   flags: string[];
   dominant: string;
   dominantMs: number;
+  pipelines: number;
 }
 export function longFrames(
   spans: CostSpan[],
   entries: BrowserEntry[],
   gc: GcEvent[],
   limit?: number,
+  pipelines?: { at: number }[],
 ): {
   count: number;
   rows: LongFrameRow[];

@@ -130,6 +130,40 @@ describe('longFrames', () => {
   it('does not count a frame at the limit', () => {
     expect(longFrames([quiet(0), frame(100, 100)], [], []).count).toBe(0);
   });
+
+  it('counts the work React did, and not the time it spent blocked or the components inside it', () => {
+    const spans = [quiet(0), frame(300, 300)];
+    const measure = (name: string) => ({ type: 'measure', name, t0: 50, ms: 80 });
+    const blocked = longFrames(spans, [measure('Update Blocked'), measure('​MainDock')], []);
+    expect(blocked.rows[0]!.flags).not.toContain('a React commit');
+    const worked = longFrames(spans, [measure('Update')], []);
+    expect(worked.rows[0]!.flags).toContain('a React commit');
+  });
+
+  it('names render pipelines made in the window, or one frame time before it, as the cause', () => {
+    // The window runs 0 to 260; a frame time (260) before it opens at -260.
+    const spans = [quiet(0), frame(260, 260, { render: 4 })];
+    const made = (at: number[]) => at.map((t) => ({ at: t }));
+    const inWindow = longFrames(spans, [], [], 100, made([10, 11, 12]));
+    expect(inWindow.rows[0]!.flags).toContain('render pipelines being made');
+    expect(inWindow.rows[0]!.dominant).toBe('render pipelines being made');
+    const before = longFrames(spans, [], [], 100, made([-200, -199, -198]));
+    expect(before.rows[0]!.flags).toContain('render pipelines being made');
+    const tooEarly = longFrames(spans, [], [], 100, made([-300, -299, -298]));
+    expect(tooEarly.rows[0]!.flags).toEqual([]);
+    const few = longFrames(spans, [], [], 100, made([10, 11]));
+    expect(few.rows[0]!.flags).not.toContain('render pipelines being made');
+  });
+
+  it('keeps a bigger cause in front of the pipelines when one fills the frame', () => {
+    const spans = [
+      quiet(0),
+      snapshot(20, { 'bld.lots': 150 }, { added: 1 }),
+      frame(260, 260, { render: 4 }),
+    ];
+    const found = longFrames(spans, [], [], 100, [{ at: 5 }, { at: 6 }, { at: 7 }]);
+    expect(found.rows[0]!.dominant).toBe('snapshot: lots');
+  });
 });
 
 describe('workerSummary', () => {

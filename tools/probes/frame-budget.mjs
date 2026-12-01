@@ -29,11 +29,27 @@
  *                  instances are in view;
  *   --profile      a CPU profile of the main thread over the baseline oblique and street views;
  *   --tag name     names the files written to the out directory (ablate-name.json / .md);
- *   --traffic N    once the city has settled, stand N vehicles on its roads (dev hook fillTraffic). */
+ *   --traffic N    once the city has settled, stand N vehicles on its roads (dev hook fillTraffic).
+ *
+ * Sim mode (the frame while the sim runs; the browser keeps its own frame pacing; writes `<tag>.json`
+ * and `<tag>.md` to the out directory):
+ *   --sim          after the build: the 30 s paused settle, one house placed by command and its
+ *                  5 s, power and water by command, a `--hold-seconds` (120) check at speed 4 that
+ *                  the city stays, then `--sim-speeds` (0,1,2,4) `--sim-runs` (3) times
+ *                  `--sim-seconds` (60) each, and a traced window at speed 1;
+ *   --sim-profile  also a traced window paused and a 30 s CPU profile paused and running. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { hooksReady, tileCamera } from '../shots/lib/camera.mjs';
 import { launchBrowser } from '../shots/lib/session.mjs';
-import { analyse, gpuHooks, record, runSuite, speedTable, waitSettled } from './lib/simcost.mjs';
+import {
+  analyse,
+  gpuHooks,
+  record,
+  runSuite,
+  speedTable,
+  summariseProfile,
+  waitSettled,
+} from './lib/simcost.mjs';
 import { giveUtilities, placeChecked, sitesBesideStreets, standingNow } from './lib/simcity.mjs';
 
 // --- the mix ----------------------------------------------------------------
@@ -147,6 +163,7 @@ const TAG = flag('tag', 'run');
 const TRAFFIC = Number(flag('traffic', 0));
 const CELL = flag('cell', undefined);
 const SIM = args.includes('--sim');
+const SIM_PROFILE = args.includes('--sim-profile');
 const SIM_SECONDS = Number(flag('sim-seconds', 60));
 const SIM_SPEEDS = flag('sim-speeds', '0,1,2,4').split(',').map(Number);
 const SIM_RUNS = Number(flag('sim-runs', 3));
@@ -996,7 +1013,7 @@ try {
     sim.settleSeconds2 = await waitSettled(page, { maxMs: 120000 });
 
     // 3. Power and water by command, then the city held at speed 4 for HOLD_SECONDS of wall time.
-    sim.utilities = await giveUtilities(page, tier);
+    sim.utilities = await giveUtilities(page, byId, tier);
     console.log('utilities', JSON.stringify(sim.utilities));
     sim.settleSeconds3 = await waitSettled(page, { maxMs: 120000 });
     sim.hold = { seconds: HOLD_SECONDS, speed: 4, samples: [await standingNow(page)] };
@@ -1040,6 +1057,17 @@ try {
     });
     sim.traced = analyse(traced);
     sim.afterTrace = await standingNow(page);
+    if (SIM_PROFILE) {
+      // The same city paused and running, traced and under a CPU profile: what the page does anyway.
+      sim.tracedPaused = analyse(
+        await record(page, { speed: 0, seconds: SIM_SECONDS, trace: { browser } }),
+      );
+      sim.profiles = {};
+      for (const speed of [0, 1]) {
+        const p = await record(page, { speed, seconds: 30, profile: true });
+        sim.profiles[speed] = summariseProfile(p.cpuProfile);
+      }
+    }
     writeFileSync(`${out}/${TAG}.md`, `# ${TAG}\n\n${speedTable(sim.windows)}\n`);
     save();
     console.log(speedTable(sim.windows));

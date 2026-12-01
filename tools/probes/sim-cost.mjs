@@ -8,6 +8,7 @@
  * Usage: node tools/probes/sim-cost.mjs [baseUrl] --tag name [--out dir] [--runs 3] [--seconds 60]
  *        [--speeds 0,1,2,4] [--profile-speed 1 --profile-seconds 30] [--trace-speeds 1,4]
  *        [--settle]   (also records the 30 s after the town loads, paused, with the same split)
+ *        [--only-trace]   (only the traced windows: skips the speed table, profile and Dawn runs)
  * A dev server must be running; set SHOTS_DISCRETE_GPU=1 for the discrete card. WebGPU only.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -52,6 +53,7 @@ const PROFILE_SPEED = flag('profile-speed', '1');
 const PROFILE_SECONDS = Number(flag('profile-seconds', 30));
 const TRACE_SPEEDS = flag('trace-speeds', '1,4').split(',').filter(Boolean).map(Number);
 const SETTLE = args.includes('--settle');
+const ONLY_TRACE = args.includes('--only-trace');
 mkdirSync(OUT, { recursive: true });
 
 const session = await openSession(base, { bloom: true });
@@ -102,7 +104,7 @@ try {
   console.log('town', JSON.stringify(first));
 
   result.windows = await runSuite(page, {
-    speeds: SPEEDS,
+    speeds: ONLY_TRACE ? [] : SPEEDS,
     runs: RUNS,
     seconds: SECONDS,
     reload,
@@ -115,18 +117,20 @@ try {
       ),
   });
 
-  await reload();
-  const rec = await record(page, {
-    speed: Number(PROFILE_SPEED),
-    seconds: PROFILE_SECONDS,
-    profile: true,
-  });
-  result.profile = {
-    speed: Number(PROFILE_SPEED),
-    seconds: PROFILE_SECONDS,
-    ...summariseProfile(rec.cpuProfile),
-  };
-  console.log('profile', JSON.stringify(result.profile.topSelf.slice(0, 5)));
+  if (!ONLY_TRACE) {
+    await reload();
+    const rec = await record(page, {
+      speed: Number(PROFILE_SPEED),
+      seconds: PROFILE_SECONDS,
+      profile: true,
+    });
+    result.profile = {
+      speed: Number(PROFILE_SPEED),
+      seconds: PROFILE_SECONDS,
+      ...summariseProfile(rec.cpuProfile),
+    };
+    console.log('profile', JSON.stringify(result.profile.topSelf.slice(0, 5)));
+  }
 
   result.traced = [];
   for (const speed of TRACE_SPEEDS) {
@@ -144,7 +148,7 @@ try {
   // The GPU process under a Dawn trace, paused and running, and the frame-by-frame link between a
   // mesh's instance count moving and a render pipeline being made.
   result.dawn = [];
-  for (const speed of [0, 1]) {
+  for (const speed of ONLY_TRACE ? [] : [0, 1]) {
     await reload();
     const traced = await record(page, {
       speed,
@@ -154,11 +158,13 @@ try {
     result.dawn.push({ speed, threads: traced.threads, gpu: analyse(traced).gpu });
     console.log('dawn', speed, JSON.stringify(traced.threads.dawn.slice(0, 3)));
   }
-  await reload();
-  await page.evaluate(() => window.__slimcity.setSpeed(1));
-  await page.waitForTimeout(4000);
-  result.countsVersusPipelines = await countsVersusPipelines(page, 60);
-  console.log('counts', JSON.stringify(result.countsVersusPipelines));
+  if (!ONLY_TRACE) {
+    await reload();
+    await page.evaluate(() => window.__slimcity.setSpeed(1));
+    await page.waitForTimeout(4000);
+    result.countsVersusPipelines = await countsVersusPipelines(page, 60);
+    console.log('counts', JSON.stringify(result.countsVersusPipelines));
+  }
 
   writeFileSync(`${OUT}/${TAG}.json`, `${JSON.stringify(result, null, 2)}\n`);
   writeFileSync(

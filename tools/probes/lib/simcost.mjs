@@ -9,8 +9,15 @@
 /** A frame over these is "slow" and "stalled" in the tables. */
 export const SLOW_MS = 33;
 export const STALL_MS = 100;
+/**
+ * The user-timing measures React's dev build emits for work it does. Its "Blocked" bars are time
+ * spent waiting, and the zero-width-space names are components inside a render, so neither counts.
+ */
+export const REACT_WORK = /^(Update|Render|Commit|Remaining Effects|Cascading Update|Action)$/;
 /** A stretch under this does not count as a cause of a long frame. */
 export const CAUSE_MIN_MS = 5;
+/** Render pipelines made in a long frame's window from which they count as its cause. */
+export const PIPELINES_MIN = 3;
 
 export const mean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
 
@@ -110,11 +117,14 @@ const overlap = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, 
  * What each frame over `limit` ms coincided with. A frame's window runs from the start of the
  * previous frame callback to the start of its own (the page's clock). Causes found in the window:
  * a snapshot arriving, a building added or changed in it, lot work, road chunk work, a garbage
- * collection, a React commit, a long render call. `gc` is `{ t0, ms, major }` on the same clock;
- * `entries` are the browser's long-animation-frame and measure entries.
+ * collection, a React commit, a long render call, render pipelines being made (`pipelines` is the
+ * page's log of them, `{ at }` on the same clock; the GPU process compiles each, and the frames
+ * after wait on it, so those made in the window or one frame time before it count). `gc` is `{ t0, ms, major }` on the same clock; `entries` are the browser's
+ * long-animation-frame and measure entries. A frame whose longest part is the render call, or
+ * none, and in which `PIPELINES_MIN` or more pipelines were made, has them as its dominant cause.
  * Returns one row per long frame and the counts by cause, and by the cause with the most time.
  */
-export function longFrames(spans, entries, gc, limit = STALL_MS) {
+export function longFrames(spans, entries, gc, limit = STALL_MS, pipelines = []) {
   const frames = spans.filter((s) => s.kind === 'frame').sort((a, b) => a.t0 - b.t0);
   const snaps = spans.filter((s) => s.kind === 'snapshot');
   const rows = [];
@@ -142,7 +152,7 @@ export function longFrames(spans, entries, gc, limit = STALL_MS) {
     const gcMs = gc.reduce((a, g) => a + overlap(w0, w1, g.t0, g.t0 + g.ms), 0);
     const majorMs = gc.reduce((a, g) => a + (g.major ? overlap(w0, w1, g.t0, g.t0 + g.ms) : 0), 0);
     const reactMs = entries
-      .filter((e) => e.type === 'measure' && e.ms > 0)
+      .filter((e) => e.type === 'measure' && e.ms > 0 && REACT_WORK.test(e.name))
       .reduce((a, e) => a + overlap(w0, w1, e.t0, e.t0 + e.ms), 0);
     const added = here.reduce((a, s) => a + (s.info?.added ?? 0), 0);
     const updated = here.reduce((a, s) => a + (s.info?.updated ?? 0), 0);
@@ -170,7 +180,14 @@ export function longFrames(spans, entries, gc, limit = STALL_MS) {
       flags.push(majorMs >= CAUSE_MIN_MS ? 'a major collection' : 'a collection');
     if (reactMs >= CAUSE_MIN_MS) flags.push('a React commit');
     if (parts['render call'] >= CAUSE_MIN_MS * 2) flags.push('a long render call');
+    // The GPU process compiles a pipeline after the page asks for it, and the next frames wait on
+    // that, so the ones that hold this frame up were made in the window or in one frame time before it.
+    const made = pipelines.filter((p) => p.at >= w0 - dt && p.at < w1).length;
+    if (made >= PIPELINES_MIN) flags.push('render pipelines being made');
     const [top, topMs] = Object.entries(parts).sort((a, b) => b[1] - a[1])[0];
+    let dominant = topMs >= CAUSE_MIN_MS ? top : 'none found';
+    if (made >= PIPELINES_MIN && (dominant === 'render call' || dominant === 'none found'))
+      dominant = 'render pipelines being made';
     rows.push({
       at: w1,
       dt,
@@ -178,9 +195,10 @@ export function longFrames(spans, entries, gc, limit = STALL_MS) {
       snapshotMs,
       added,
       updated,
+      pipelines: made,
       parts,
       flags,
-      dominant: topMs >= CAUSE_MIN_MS ? top : 'none found',
+      dominant,
       dominantMs: topMs,
     });
   }
@@ -651,7 +669,11 @@ export function analyse(rec) {
       },
       rec.wall,
     ),
-    long: longFrames(spans, rec.cost.entries, rec.gc),
+    long: longFrames(spans, rec.cost.entries, rec.gc, STALL_MS, rec.gpu.pipelines),
+    reactMsPerSecond:
+      rec.cost.entries
+        .filter((e) => e.type === 'measure' && e.t0 >= rec.sync && REACT_WORK.test(e.name))
+        .reduce((a, e) => a + e.ms, 0) / rec.wall,
     gpu: gpuSummary(rec.gpu, rec.wall, spans),
     threads: rec.threads,
     measures: measureNames(rec.cost.entries.filter((e) => e.t0 >= rec.sync)),
