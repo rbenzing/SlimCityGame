@@ -508,8 +508,72 @@ The pipelines column of the "after" rows comes from the speed windows (4 s warm-
 
 **Looked at.** WebGPU, speed 1, a minute into the run: six frames a second apart over the highway (`.scratch/frames/after-0.png` to `after-5.png`: cars move, parked cars stand at the depot, trees all there) and two close frames at the west bus stop (`afterBus-1.png`, `afterBus-4.png`) against the pre-slice 1 build (`beforeBus-1.png`): a bus, a truck and cars run, the picture matches, nothing flickers, console and page errors none.
 
+## One placement
+
+**What it measures.** `frame-budget.mjs --place` (3 reps, `--place-reps`): in the settled, paused synthetic city, one house (`res-normal-1`), one shop (`com-shop-2`), a five-tile street and the bulldozing of the house placed in that rep, each by command, then 5 s of frames; every frame over 33 ms is listed with the stretches that ran in its interval (the snapshot handler's and the previous frame callback's) and the pipelines made. The report carries "frames over 33 ms after one placement" per action at the city size it ran (`frames.over33` and `over33[]`). `--place-profile` adds a CPU profile per window (`profile`, and `tree`, the call tree under `onSnapshot` and `flushDeferred`); `--place-shots dir` saves a close frame of each placed thing and of the zone grid. Integrated card, WebGPU, 1280 by 800, the oblique view, the sim paused.
+
+**Method notes.** A frame's interval is stamped from vsync, so it can begin before the previous callback did: a snapshot is attributed to the frame whose interval covers it, not only to the window between callbacks. The frames over 33 ms that read 33.3 to 33.5 are the 30 Hz frame of a city this size (paused mean 23 to 26 ms at 5,023, 17 to 19 at 1,396), not stalls. The synthetic city has no zones painted, so the yard walk (`refreshYards`) reads no yard rows here; a painted city does more work there than this probe shows. The probe's own build raises two `road network (command): 2 tile(s) derived differently` dev checks (tiles (30, 78) and (54, 198)); they come from the build, before any placement.
+
+**Split before the fixes** (5,023 standing, three reps; ms; `file:line` are the dev timers' stretches in `src/main.ts`):
+
+| Action | Stretch | Size | Sized by |
+| --- | --- | --- | --- |
+| house, shop | snapshot `yards` (`refreshYards`) | 174 to 200 | the city: `homeLotOf` for every house, each walking the road round its frontage |
+| house, shop | snapshot `heightPatches` | 118 to 159 | the change (a flatten) plus the whole map: `zoneGrid.rebuild` 64, `roadsMesh.invalidateHeights` one chunk 31 |
+| all four | frame `defer.trees` (`keepTreesOffOccupied`) | 300 to 334 | the city: it rebuilt every road tile with its drawn section for the dead ends |
+| shop, bulldoze | frame `defer.lamps` (`rebuildLamps`) | 635 to 874 | the city: `keepClearOf.blocks` scanned every drive disc for every place a lamp, sign or pole tried (531 of 594) |
+| street | snapshot `roads.lamps` | 750 to 960 | the same sweep |
+| street | snapshot `roads.tilesStops` | 280 to 344 | the city: `clientGrid.roadTiles()` worked out every road tile's drawn section again |
+| bulldoze (next building snapshot after a street) | snapshot `bld.driveways` | 1,030 to 1,116 | the city: the road change marked every building's drive stale; each is laid again, three times over (`clearDiscs`, `curbCutsFor`, `curbCutTileFor` each ask `lotPlanFor`/`drivePlanFor`) |
+| street | snapshot `roads.mesh`, `relayBeside` | 120 to 190 | the change: the chunks the street touches and the buildings beside them |
+| shop, house | frame `defer.roadDrain` | 35 to 45 a frame, 2 to 4 frames | the change: one road chunk rebuild is 35 to 45 ms, and a drive cut re-lays every chunk along its block |
+
+**Fixes**, one commit each, with the worst frame of the three reps before and after (ms; spread across reps is large, see the tables below):
+
+| Commit | Stretch | 5,023 before -> after | 1,396 before -> after |
+| --- | --- | --- | --- |
+| tree sweep reads the kept road tiles | `defer.trees` | 300 to 334 -> 10 to 15 | 85 to 128 -> 6 to 9 |
+| kept drawn sections (`ClientGrid.drawnProfileAt`) | `yards` | 174 to 200 -> 2 to 4 | 40 -> 1 to 2 |
+| the same | `bld.driveways` (the stale re-lay) | 1,030 to 1,116 -> 290 to 370 | 320 -> 150 to 205 |
+| sections dropped within reach of a change, not all; and not by the roads off the grid | `roads.tilesStops` (`roadTiles`) | 280 to 344 -> under 89 (no longer one of the street snapshot's three largest); `roadTiles` 296 -> under 20 in the profile | 85 to 107 -> under 53; `roadTiles` 111 -> under 20 |
+| held-clear discs indexed by tile | `defer.lamps`, `roads.lamps` | 635 to 874 -> 75 to 97 (street `roads.lamps` 750 to 960 -> 89 to 93) | 105 to 183 -> 38 to 45 |
+| zonable grid laid again only while it shows | `heightPatches` (`zoneGrid.rebuild`, 64) | 118 to 159 -> 55 to 121 | 70 to 100 -> 35 to 90 |
+
+The kept sections are dropped by `ClientGrid.dropDrawnAround` over `SECTION_REACH_TILES + 1` tiles round a changed tile or junction (the reach `src/shared/approachzone.ts` documents as the farthest a tile's section is read from); a change of more than 64 tiles, the profile table, a roundabout or a cul-de-sac drops them all. Tests: `src/app/clientgrid.test.ts` (a mirror that kept its answers draws every tile as a fresh one does after each kind of change, and a wide-map case where a second crossroads re-draws the tiles between two, which fails if the reach is cut to 2), `src/render/roadside.test.ts` (the indexed discs answer as a scan of every disc does, tile edges included), `tests/tools/simcost.test.ts` (the probe's `slowFrames`, `profileTotals`, `profileTree`).
+
+**Tried and taken out.** Cutting a height patch to the tiles that moved: the trees beside a changed tile stayed at their old height (a tree in the house and bulldoze frames differed from main's by 170 pixels), and the stretch did not measure shorter, since a flatten under a building nearly always moves ground. The patches go whole again.
+
+**Worst frame of each rep, frames over 33 ms and over 100 ms** (before = `place-*-base.json`, after = `place-*-after.json`; reps 1 to 3):
+
+| size | action | max before (ms) | max after | > 33 ms before | after | > 100 ms before | after |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 5,023 | house | 359, 1,250, 1,133 | 133, 183, 225 | 3, 7, 12 | 4, 7, 8 | 2, 2, 2 | 1, 2, 2 |
+| 5,023 | shop | 1,025, 1,250, 1,184 | 217, 175, 167 | 6, 9, 14 | 7, 9, 7 | 2, 3, 2 | 2, 2, 2 |
+| 5,023 | street | 2,617, 2,442, 2,109 | 575, 534, 517 | 16, 7, 2 | 3, 15, 9 | 2, 1, 1 | 1, 1, 1 |
+| 5,023 | bulldoze | 1,692, 2,558, 2,400 | 425, 459, 484 | 2, 6, 6 | 2, 6, 16 | 1, 1, 1 | 1, 2, 2 |
+| 1,396 | house | 142, 250, 283 | 92, 133, 167 | 2, 4, 5 | 1, 4, 5 | 2, 2, 2 | 0, 1, 1 |
+| 1,396 | shop | 292, 284, 317 | 175, 134, 100 | 4, 6, 9 | 5, 7, 4 | 2, 2, 2 | 1, 1, 0 |
+| 1,396 | street | 742, 833, 1,042 | 392, 450, 517 | 3, 2, 3 | 3, 3, 2 | 1, 1, 1 | 2, 1, 1 |
+| 1,396 | bulldoze | 384, 817, 475 | 192, 283, 275 | 2, 22, 4 | 1, 4, 4 | 2, 1, 2 | 1, 1, 1 |
+
+The paused frame mean at 5,023 fell from 26 to 35 ms (the later reps of the base ran slower as the city aged) to 23 to 26 ms; the mean over the street window from 38 to 53 ms to 26 to 27 ms. The count of frames over 33 ms is not a good figure here: every action leaves 3 to 4 frames of 40 to 60 ms (a road chunk drain frame is 35 to 45 ms plus the 12 to 25 ms draw), and they are in the count before and after.
+
+**Not met: no frame over 33 ms.** What is left at 5,023 after the fixes, worst frame by action and why:
+- *house, shop* (133 to 225 ms): the snapshot's `heightPatches` stretch, 55 to 121 ms. One road chunk rebuilt by `roadsMesh.invalidateHeights` is 30 to 40 ms, and the rest is the terrain, trees and water for the patch. It is sized by the change, not the city; going lower needs a chunk rebuild that is not one 30 ms task (or a rebuild of only the tiles beside the flatten, whose equality with the whole-chunk rebuild this lane did not prove). Then `defer.roadDrain` runs 3 to 4 frames of 35 to 45 ms each: one chunk each, a drive cut re-laying every chunk along its block.
+- *street* (517 to 575 ms): `roads.mesh` 130 to 170 (the chunks the street touches, 36 to 45 ms each), `heightPatches` 93 to 108, `roads.lamps` 89 to 93, `relayBeside` 47 to 99, then 4 pipelines made for the new geometry's materials (a 60 to 75 ms render frame after it).
+- *bulldoze* (425 to 484 ms): `bld.driveways` 367 ms. It is the stale drive marking left by the street of the same rep, laid again at the next building snapshot, so a bulldoze with no road edit before it does not pay it. It is sized by the city (every building's plan, three times). Cutting it needs one plan per building shared by the three callers, and a stated reach for what a road change does to a building's kerb credit (a block face runs junction to junction, longer than the section reach); the second is a rule this lane did not have a source for.
+
+**After a load** (`--after-load`; the 5,023 city given power and water, saved, loaded, paused until 40 calm frames in 32.6 s, then speed 1 for 120 s; `place-5023-afterload.json`). 4,365 frames, mean 27.6 ms, p95 33.4, 537 over 33 ms, 28 over 100 ms, pipelines 0.02 a second; the city went 5,255 -> 5,236 buildings. The largest: **5,175 ms at 6.7 s** (render call 608 ms; 4.5 s outside any span of ours: the browser and the GPU process, the first frames of the loaded city), then 242 ms at 7 s (`bld.roadGround` 101, lots 24). Twelve frames of 225 to 467 ms between 19.8 and 37.8 s are the draw (`render` 136 to 268 ms, no snapshot): the loaded town's traffic in the first half minute. One is a lamp sweep (350 ms at 20.3 s, `defer.lamps` 257: a snapshot that moved a drive, so the same code as the fix above, sized by the city, and 257 here against 635 to 874 before the disc index). The rest, 108 to 158 ms, are render frames at 40 to 63 s, and one 458 ms frame at 120.5 s (`roadDrain` 40, `relayBeside` 14, the rest outside our spans). No frame in these two minutes is road chunk or junction work over 100 ms apart from `defer.roadDrain` at 40 ms, so the 6.5 s frames of the first minutes of a held city's sim did not recur after a load; the first-frame stall (5.2 s) is the one a player meets, once, on loading a city of this size. Not fixed (not the code of the fixes above).
+
+**Looked at.** WebGPU, the 1,396 city (`--place-shots`, one rep): a close oblique frame after each action on this branch and on the base commit's `src` (`1cf891a1`), compared pixel by pixel in a browser canvas: house, shop, street, bulldoze and the zone grid with `zone.resLow` in hand after all four, **0 pixels differ** in each (after the patch cut above was taken out; with it, house and bulldoze differed by 170 pixels round one tree). The house stands with its path and the lot's ground, a tree beside it and none on its footprint; the shop with its drive, car park, lamp and a tree beside the drive kept clear; the street with a rounded end and a lamp at each end, the manhole and the trees off it; after the bulldoze the lot is bare ground again and nothing beside it moved. The six frames named for looking, in `.scratch/frames/`: `shots-branch-0-house.png` (and `shots-main-0-house.png`, the same), `shots-branch-0-shop.png`, `shots-branch-0-street.png`, `shots-branch-0-bulldoze.png`, `shots-branch-zonegrid.png`, `shots-main-zonegrid.png`.
+
+**Pipelines.** `sim-cost.mjs --churn`, the grown town: 0 a second paused and at speeds 1 and 4, 0.15 at speed 2 (the numbers in the section above; nothing returned).
+
 ## Files
 
 `ablate-<tag>.json` and `.md` (all cases, per view, with spreads), `census-<tag>.json` (triangles by group and mesh, all views), `profile-<tag>.json` (main-thread profile), `result-<tag>.json` and `.md` (the probe's standard report for the run, including the empty-map baseline and the first city read). Tags: `integrated`, `discrete`, `noaa-integrated`, `noaa-discrete`, `scale-500`, `scale-1500`, `scale-6000`. Re-run: `node tools/probes/frame-budget.mjs http://localhost:5173 --webgpu --buildings 3000 --out tools/probes/framecost --ablate --census --profile --tag <name>`.
 
 Sim runs (`sim-*`): `sim-town-integrated.json` and `sim-town-discrete.json` (every window with its split, worker log summary, GPU asks, long frames, the profile, Dawn traces and the count-against-pipeline check; `.md` has the speed table), `sim-town-integrated-trace.json` and `sim-town-discrete-trace.json` (the traced windows used for the long-frame causes), `sim-size-1396-integrated.json` and `sim-size-5023-integrated.json` (settle, house, utilities, hold, windows, a traced window; `.md` the speed table), `sim-size-1396-integrated-gc.json` (the held 1,396 city traced paused and running, and profiled). Re-run: `node tools/probes/sim-cost.mjs http://localhost:5271 --tag sim-town-integrated --settle` (set `SHOTS_DISCRETE_GPU=1` for the discrete card; `--only-trace` for the traced windows alone) and `node tools/probes/frame-budget.mjs http://localhost:5271 --webgpu --buildings 13700 --sim --tag sim-size-5023-integrated --out tools/probes/framecost` (`--sim-profile` adds the paused trace and the profiles).
+
+
+Placement runs (`place-*`): `place-1396-base.json` and `place-5023-base.json` (before the fixes) and `place-1396-after.json` and `place-5023-after.json` (after): per action and rep, the frame statistics, every frame over 33 ms with its stretches, the snapshots and the long-animation-frame entries; `place-5023-prof-first-fix.json` and `place-5023-prof4.json` (CPU profiles per action: functions by total and self time, and the call tree under `onSnapshot` and `flushDeferred`; the first after the tree sweep fix, the second after the kept sections and the disc index); `place-5023-afterload.json` (the 120 s after a load). Re-run: `node tools/probes/frame-budget.mjs http://localhost:5271 --webgpu --buildings 13700 --place --tag place-5023-after --out tools/probes/framecost` (`--buildings 3000` for the 1,396 city; `--place-profile`, `--place-shots dir`; `--after-load` for the load run).
