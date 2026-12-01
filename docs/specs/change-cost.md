@@ -19,11 +19,12 @@
 | Frame after a change  | 33           | ms    | two frames of the 16.7 ms target; the game's own figure |
 | `SECTION_REACH_TILES` | 13 at least  | tiles | `src/shared/approachzone.ts`: the longest zone plus one |
 | One render pipeline   | about 14.5   | ms    | measured, the GPU process's compile                     |
-| One road chunk laid   | 35 to 45     | ms    | measured at 5,023 buildings; the largest cost left      |
+| One road chunk laid   | about 29     | ms    | measured at 5,023 buildings, down from 41               |
+| `DRIVE_READ_REACH_TILES` | 16        | tiles | `src/render/drivereach.ts`: `SECTION_REACH_TILES` + 3   |
 
-**Code:** `src/app/clientgrid.ts` `drawnProfileAt`, `dropDrawnAround` — a tile's drawn cross-section, kept; `src/render/roadsidespace.ts` `keepClearOf` — held-clear discs by tile; `src/main.ts` `rebuildZoneGrid`, `refreshYards`, `keepTreesOffOccupied`; `src/render/transit.ts` `pictureKey`; `tools/probes/sim-cost.mjs`, `tools/probes/frame-budget.mjs --place` — the probes.
+**Code:** `src/app/clientgrid.ts` `drawnProfileAt`, `dropDrawnAround` — a tile's drawn cross-section, kept; `src/render/roadsidespace.ts` `keepClearOf` — held-clear discs by tile; `src/render/drivereach.ts`, `drivesites.ts` — which drives a road change reaches, one plan a building; `src/render/roadsmesh.ts` `chunksReading`, `dirtyDriveFace` — which chunks a change lays; `src/main.ts` `rebuildZoneGrid`, `refreshYards`, `keepTreesOffOccupied`; `src/render/transit.ts` `pictureKey`; `tools/probes/sim-cost.mjs`, `tools/probes/frame-budget.mjs --place` — the probes.
 
-**Tests:** `src/app/clientgrid.test.ts` — kept sections equal a fresh mirror after every kind of change; `src/render/roadside.test.ts` — the disc index equals the scan; `src/render/transit.test.ts`, `busstops.test.ts` — the same source keeps the same meshes.
+**Tests:** `src/app/clientgrid.test.ts` — kept sections equal a fresh mirror after every kind of change; `src/render/roadside.test.ts` — the disc index equals the scan; `src/render/drivereach.test.ts` — drives marked by reach equal drives all laid again; `src/render/roadchunkhash.test.ts` — every buffer a road chunk produces, pinned; `src/render/chunklays.test.ts` — no chunk is laid that comes out the same; `src/render/transit.test.ts`, `busstops.test.ts` — the same source keeps the same meshes.
 
 **Open:** the 33 ms target is not met; the costs left are under "What is left" and logged in [the roadmap](../ROADMAP.md).
 
@@ -48,12 +49,14 @@ A grown town of 983 people with bus lines, bus stops and a landfill, oblique vie
 
 A settled, paused city of 5,023 buildings on the integrated card. One house, one shop, a five-tile street, and the bulldozing of that house, each by command, three times. The worst frame of each try, in ms, before and after:
 
-| Action   | Before              | After         | At 1,396 buildings, after |
-| -------- | ------------------- | ------------- | ------------------------- |
-| House    | 359, 1,250, 1,133   | 133, 183, 225 | 92, 133, 167              |
-| Shop     | 1,025, 1,250, 1,184 | 217, 175, 167 | 175, 134, 100             |
-| Street   | 2,617, 2,442, 2,109 | 575, 534, 517 | 392, 450, 517             |
-| Bulldoze | 1,692, 2,558, 2,400 | 425, 459, 484 | 192, 283, 275             |
+| Action   | Before              | After the first cuts | Now           | At 1,396 buildings, now |
+| -------- | ------------------- | -------------------- | ------------- | ----------------------- |
+| House    | 359, 1,250, 1,133   | 133, 183, 225        | 92, 100, 125  | 83, 67, 83              |
+| Shop     | 1,025, 1,250, 1,184 | 217, 175, 167        | 125, 108, 100 | 83, 67, 50              |
+| Street   | 2,617, 2,442, 2,109 | 575, 534, 517        | 375, 242, 258 | 167, 183, 217           |
+| Bulldoze | 1,692, 2,558, 2,400 | 425, 459, 484        | 150, 150, 158 | 108, 75, 92             |
+
+"Now" is after the road chunk and drive cuts below. A placement lays 21 road chunks over the twelve tries where it laid 69, and none after a bulldoze: a chunk whose buffers would come out the same is no longer laid.
 
 The tries differ widely, so the table gives each. What was sized by the city, and what it is sized by now:
 
@@ -76,9 +79,13 @@ The 5,023-building city saved, loaded, and run at speed 1 for two minutes: mean 
 
 ## What is left
 
-- **A road chunk.** Laying one again takes 35 to 45 ms, over the target by itself, and a drive cut lays every chunk along its block. A house or shop still costs 55 to 121 ms of height patches and three or four such frames. First the lay itself is profiled and cut with its output unchanged, byte for byte; only if that falls short is the chunk made smaller, laid in part, or laid off the main thread, each of which costs draws or a redesign.
-- **A street.** 517 to 575 ms: its chunks 130 to 170, height patches 93 to 108, lamps 89 to 93, the buildings beside it 47 to 99, and four new pipelines.
-- **Drives after a road change.** 367 ms: a road change marks every building's drive stale. The reach is now stated, from what a drive's plan reads: a road change makes stale the drives of the buildings beside any block face, end to end, that has a tile within `DRIVE_READ_REACH_TILES` of a changed tile or a junction whose control moved. That is `SECTION_REACH_TILES` plus 3, 16 tiles: a plan reads each frontage tile's drawn section, and a face's kerb credit reads the junction arms up to three tiles past its ends. A change of the profile table, a road off the grid, a roundabout, a cul-de-sac, or more than 64 tiles marks them all; a framed building and a tram depot are always laid again. The result equals laying them all, and a test holds it to that.
+What fills the worst frame now, at 5,023 buildings:
+
+- **Height patches,** 63 to 70 ms of a house's, a shop's or a street's frame: the ground flattened under the new thing, and what stands on it laid again.
+- **Lamps, signs and poles,** 77 to 86 ms, in a frame of their own after a shop and inside a street's.
+- **Road chunks.** A street's are 98 ms. One lay takes about 29 ms, down from 41, with its output unchanged byte for byte; the aim was 10. Three ways further, none started: chunks of 8 tiles (about 60 lines, a quarter the lay, up to four times the road draws); laying only the changed tiles of a chunk (about 250 lines, at the risk of stale paint); building in a worker (about 400 lines and a second copy of the road state).
+- **Drives after a road change,** 120 ms at the bulldoze that follows a street, down from 353. A road change makes stale the drives of the buildings beside any block face, end to end, that has a tile within `DRIVE_READ_REACH_TILES` of a changed tile or a junction whose control moved. That is `SECTION_REACH_TILES` plus 3: a plan reads each frontage tile's drawn section, and a face's kerb credit reads the junction arms up to three tiles past its ends. A change of the profile table, a road off the grid, a roundabout, a cul-de-sac, or more than 64 tiles marks them all; a framed building and a tram depot are always laid again. The result equals laying them all, and a test holds it to that. Why 120 ms remain is not yet looked into.
+- **The draw itself,** 32 to 54 ms in those frames.
 - **Zoned ground.** The probe's city has no zones painted, so the yard rows of a painted city are not in these figures.
 - **With the sim running,** 2 to 15 frames a minute still pass 100 ms; buffer uploads take 108 ms of every second at speed 1, the collector 18 ms.
 - **A city of 5,000 with people.** The town of 983 is the only one measured with traffic.
