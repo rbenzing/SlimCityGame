@@ -1,0 +1,5262 @@
+{
+  "tag": "pipe-town-integrated",
+  "machine": {
+    "adapter": "intel xe-lpg ",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/149.0.0.0 Safari/537.36"
+  },
+  "grown": {
+    "saveId": 1,
+    "population": 983,
+    "jobs": 432
+  },
+  "seconds": 60,
+  "runs": 3,
+  "speeds": [
+    0,
+    1,
+    2,
+    4
+  ],
+  "townBuildings": 133,
+  "settleSeconds": 2.577,
+  "windows": [
+    {
+      "run": 1,
+      "settleSeconds": 2.076,
+      "speed": 0,
+      "wallSeconds": 60.009,
+      "buildings": [
+        133,
+        133
+      ],
+      "frame": {
+        "frames": 5546,
+        "mean": 10.821438874864766,
+        "p50": 8.400000000001455,
+        "p95": 16.700000000000728,
+        "max": 17.10000000000582,
+        "over33": 0,
+        "over100": 0
+      },
+      "split": {
+        "frames": 5546,
+        "snapshots": 0,
+        "intervalMs": 10.821438874864766,
+        "frameCallbackMs": 6.071420843597788,
+        "renderMs": 5.94168770160651,
+        "snapshotHandlersMs": 0,
+        "restMs": 4.750018031266978,
+        "frameLapsMs": {
+          "defer.controlsCuts": 0.001640822261496653,
+          "defer.roadDrain": 0.008636855386974061,
+          "defer.relayBeside": 0.0013703569753738332,
+          "defer.lamps": 0.0005589614179303746,
+          "defer.trees": 0.0004327443159318684,
+          "flushDeferred": 0.0003065272139333621,
+          "camera": 0.016263974172906502,
+          "terrain": 0.0015326361341507393,
+          "waterClouds": 0.015993508908278324,
+          "vehicles": 0.020952037384137753,
+          "serviceVehiclesTransit": 0.009412189210058763,
+          "signals": 0.0024522179694026116,
+          "undergroundSelection": 0.0014424807880056322,
+          "landmarksKitsFarms": 0.016426253331683408,
+          "pedestrians": 0.02652362121213355,
+          "overlayPipeline": 0.001929318350314922,
+          "render": 5.94168770160651,
+          "acknowledge": 0.0027948070466625877
+        },
+        "snapshotLapsMs": {},
+        "snapshotMeanMs": 0
+      },
+      "worker": {
+        "ticks": 0,
+        "ticksPerSecond": 0,
+        "tickMs": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "pumpMs": {
+          "mean": 0.00412201193473797,
+          "p95": 0,
+          "max": 0.20000004768371582
+        },
+        "pumpsOverBudget": 0,
+        "snapshots": 0,
+        "snapshotsPerSecond": 0,
+        "buildMs": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "postMs": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "kB": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "transferredKB": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "withBuildings": 0,
+        "withRoads": 0,
+        "withPower": 0,
+        "fieldShare": {}
+      },
+      "long": {
+        "count": 0,
+        "rows": [],
+        "byFlag": {},
+        "byDominant": {}
+      },
+      "reactMsPerSecond": 0,
+      "gpu": {
+        "pipelines": 0,
+        "perSecond": 0,
+        "asyncShare": 0,
+        "uniqueLabels": 0,
+        "uniqueSignatures": 0,
+        "repeatsOfSameLabelAndSignature": 0,
+        "withinHalfSecondOfASnapshot": 0,
+        "shaderModules": 0,
+        "uniqueShaderCode": 0,
+        "topMaterials": [],
+        "writes": {
+          "callsPerSecond": 12298.355246712992,
+          "MBPerSecond": 158.69008052366772,
+          "msPerSecond": 27.16425870088603
+        }
+      },
+      "threads": null,
+      "measures": [],
+      "longAnimationFrames": 0,
+      "gc": {
+        "events": 0,
+        "ms": 0,
+        "majorMs": 0,
+        "maxMs": 0
+      }
+    },
+    {
+      "run": 1,
+      "settleSeconds": 2.582,
+      "speed": 1,
+      "wallSeconds": 60,
+      "buildings": [
+        136,
+        145
+      ],
+      "frame": {
+        "frames": 5250,
+        "mean": 11.429942857142857,
+        "p50": 8.400000000001455,
+        "p95": 16.700000000004366,
+        "max": 124.79999999999927,
+        "over33": 50,
+        "over100": 2
+      },
+      "split": {
+        "frames": 5250,
+        "snapshots": 200,
+        "intervalMs": 11.429942857142857,
+        "frameCallbackMs": 7.5082857143311275,
+        "renderMs": 6.819790476322174,
+        "snapshotHandlersMs": 0.1513142857097444,
+        "restMs": 3.770342857101985,
+        "frameLapsMs": {
+          "defer.controlsCuts": 0.0027238095374334426,
+          "defer.roadDrain": 0.10714285671143305,
+          "defer.relayBeside": 0.01133333346957252,
+          "flushDeferred": 0.001066666739327567,
+          "camera": 0.0167619050797962,
+          "terrain": 0.001847619102114723,
+          "waterClouds": 0.01794285687946138,
+          "vehicles": 0.13697142884844826,
+          "serviceVehiclesTransit": 0.03645714317049299,
+          "signals": 0.019866666135333833,
+          "undergroundSelection": 0.0014666667438688733,
+          "landmarksKitsFarms": 0.01626666634423392,
+          "pedestrians": 0.02415238126118978,
+          "overlayPipeline": 0.0015428569657461983,
+          "render": 6.819790476322174,
+          "acknowledge": 0.003142857142857143,
+          "defer.lamps": 0.0556761904898144,
+          "defer.trees": 0.23293333335149854
+        },
+        "snapshotLapsMs": {
+          "progressSites": 0.009466666743868873,
+          "ui.stats": 0.003371428580511184,
+          "autosave": 0.00015238094329833983,
+          "ui.statsHistory": 0.0010476189567929222,
+          "advisor": 0.0006095238186064221,
+          "daylight": 0.0028380950746082125,
+          "roadMirror": 0.00019047623588925317,
+          "roadsOther": 0.00011428571882702055,
+          "zones": 0.00003809524717785063,
+          "relayBeside": 0.000019047623588925315,
+          "yards": 0.017428571383158366,
+          "kitLoads": 0.00038095242636544365,
+          "plat": 0.0002285714376540411,
+          "pipesPowerLines": 0.00007619047164916992,
+          "waterFoul": 0.000019047623588925315,
+          "powerWaterCoverage": 0.00003809522447131929,
+          "vehicles.setBuffer": 0.0004761904988970075,
+          "stopsTransit": 0.0140571429615929,
+          "incidentsDistricts": 0.00015238096600487118,
+          "garbage": 0.04502857142403012,
+          "ui.service": 0.0022857142175946917,
+          "flushPoles": 0.0025333332788376583,
+          "bld.face": 0.00005714287076677595,
+          "bld.lots": 0.01590476183664231,
+          "bld.instancer": 0.004533333392370315,
+          "bld.farms": 0.00019047619047619048,
+          "bld.massing": 0.0007809523627871559,
+          "bld.sites": 0.0015809524172828312,
+          "bld.roofProps": 0.000628571419488816,
+          "bld.buildingKit": 0.0023619047573634555,
+          "bld.houseRoofs": 0.0036571428435189382,
+          "bld.garages": 0.00015238094329833983,
+          "bld.builtIns": 0.0001714285895937965,
+          "bld.parkedCars": 0.0035238095238095237,
+          "bld.lotGrounds": 0.0011809523673284622,
+          "bld.landmarksKits": 0.00032380948747907364,
+          "bld.pedestrians": 0.00039999998183477494,
+          "bld.roadGround": 0.00935238097962879,
+          "bld.known": 0.00003809522447131929,
+          "bld.driveways": 0.0057142858051118395,
+          "ui.selection": 0.000019047623588925315
+        },
+        "snapshotMeanMs": 3.971999999880791
+      },
+      "worker": {
+        "ticks": 408,
+        "ticksPerSecond": 6.8,
+        "tickMs": {
+          "mean": 4.470098039975353,
+          "p95": 19,
+          "max": 38.5
+        },
+        "pumpMs": {
+          "mean": 1.6514729959875003,
+          "p95": 8.200000047683716,
+          "max": 39.800000071525574
+        },
+        "pumpsOverBudget": 0,
+        "snapshots": 204,
+        "snapshotsPerSecond": 3.4,
+        "buildMs": {
+          "mean": 0.7249999981300503,
+          "p95": 1,
+          "max": 1.3000000715255737
+        },
+        "postMs": {
+          "mean": 0.09852941655645184,
+          "p95": 0.20000004768371582,
+          "max": 0.3999999761581421
+        },
+        "kB": {
+          "mean": 41.716787300857845,
+          "p95": 93.685546875,
+          "max": 94.623046875
+        },
+        "transferredKB": {
+          "mean": 20,
+          "p95": 20,
+          "max": 20
+        },
+        "withBuildings": 58,
+        "withRoads": 0,
+        "withPower": 0,
+        "fieldShare": {
+          "stats": 1,
+          "vehicles": 1,
+          "stops": 1,
+          "transit": 1,
+          "serviceLoad": 1,
+          "parkLoads": 1,
+          "openSpace": 1,
+          "responders": 1,
+          "growthWaiting": 1,
+          "zonedUnserved": 1,
+          "deathCare": 1,
+          "garbage": 0.19607843137254902,
+          "buildings": 0.28431372549019607
+        }
+      },
+      "long": {
+        "count": 2,
+        "rows": [
+          {
+            "at": 27485.699999928474,
+            "dt": 116.70000000000073,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 1,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 33.60000002384186,
+              "trees and lamps sweep": 0,
+              "render call": 20.899999976158142,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "road chunk drain",
+            "dominantMs": 33.60000002384186
+          },
+          {
+            "at": 27652.799999952316,
+            "dt": 124.79999999999927,
+            "snapshots": 1,
+            "snapshotMs": 0.6999999284744263,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 1,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 22,
+              "trees and lamps sweep": 87.39999997615814,
+              "render call": 11.199999928474426,
+              "garbage collection": 0,
+              "react": 0.6000000238418579
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 87.39999997615814
+          }
+        ],
+        "byFlag": {
+          "a road chunk rebuild": 2,
+          "a long render call": 2,
+          "a snapshot arriving": 1
+        },
+        "byDominant": {
+          "road chunk drain": 1,
+          "trees and lamps sweep": 1
+        }
+      },
+      "reactMsPerSecond": 1.5149999996026358,
+      "gpu": {
+        "pipelines": 1,
+        "perSecond": 0.016666666666666666,
+        "asyncShare": 0,
+        "uniqueLabels": 1,
+        "uniqueSignatures": 1,
+        "repeatsOfSameLabelAndSignature": 0,
+        "withinHalfSecondOfASnapshot": 1,
+        "shaderModules": 2,
+        "uniqueShaderCode": 2,
+        "topMaterials": [
+          [
+            "ShadowMaterial",
+            1
+          ]
+        ],
+        "writes": {
+          "callsPerSecond": 13332.966666666667,
+          "MBPerSecond": 183.11723505655925,
+          "msPerSecond": 34.006666545073195
+        }
+      },
+      "threads": null,
+      "measures": [
+        {
+          "name": "Update Blocked",
+          "count": 65,
+          "ms": 650.4999996423721
+        },
+        {
+          "name": "​MainDock",
+          "count": 200,
+          "ms": 237.09999990463257
+        },
+        {
+          "name": "​CornerButtons",
+          "count": 200,
+          "ms": 97.19999969005585
+        },
+        {
+          "name": "Update",
+          "count": 135,
+          "ms": 90.89999997615814
+        },
+        {
+          "name": "​CornerButton",
+          "count": 1069,
+          "ms": 77.60000205039978
+        },
+        {
+          "name": "​Base",
+          "count": 1744,
+          "ms": 57.000000953674316
+        },
+        {
+          "name": "​AssetDrawer",
+          "count": 200,
+          "ms": 1.5999997854232788
+        },
+        {
+          "name": "​MilestoneRing",
+          "count": 7,
+          "ms": 0.8000000715255737
+        },
+        {
+          "name": "​DemandBar",
+          "count": 18,
+          "ms": 0.7000000476837158
+        },
+        {
+          "name": "​StatsPanel",
+          "count": 200,
+          "ms": 0.399999737739563
+        },
+        {
+          "name": "​AdvisorPanel",
+          "count": 200,
+          "ms": 0.10000002384185791
+        }
+      ],
+      "longAnimationFrames": 33,
+      "gc": {
+        "events": 0,
+        "ms": 0,
+        "majorMs": 0,
+        "maxMs": 0
+      }
+    },
+    {
+      "run": 1,
+      "settleSeconds": 2.088,
+      "speed": 2,
+      "wallSeconds": 60.015,
+      "buildings": [
+        137,
+        178
+      ],
+      "frame": {
+        "frames": 4715,
+        "mean": 12.739321314952281,
+        "p50": 8.400000000001455,
+        "p95": 25,
+        "max": 166.70000000000437,
+        "over33": 193,
+        "over100": 13
+      },
+      "split": {
+        "frames": 4715,
+        "snapshots": 793,
+        "intervalMs": 12.739321314952281,
+        "frameCallbackMs": 9.11667020174251,
+        "renderMs": 7.139448568120614,
+        "snapshotHandlersMs": 0.6730646870674789,
+        "restMs": 2.9495864261422926,
+        "frameLapsMs": {
+          "defer.controlsCuts": 0.0033934252638832003,
+          "defer.roadDrain": 0.4589183462765917,
+          "defer.relayBeside": 0.045662778306234934,
+          "flushDeferred": 0.0014634146543727321,
+          "camera": 0.01798515388088287,
+          "terrain": 0.0017603395093915824,
+          "waterClouds": 0.017136797343685922,
+          "vehicles": 0.14369035009867567,
+          "serviceVehiclesTransit": 0.0386850471081941,
+          "signals": 0.019342524173530263,
+          "undergroundSelection": 0.001357370166232452,
+          "landmarksKitsFarms": 0.02129374311432985,
+          "pedestrians": 0.029395546134430933,
+          "overlayPipeline": 0.0014422057921408596,
+          "render": 7.139448568120614,
+          "acknowledge": 0.005726405165986823,
+          "defer.lamps": 0.20279957580667538,
+          "defer.trees": 0.9658536585113023
+        },
+        "snapshotLapsMs": {
+          "progressSites": 0.0368186638438689,
+          "ui.stats": 0.015185578327037371,
+          "autosave": 0.0003605514164314796,
+          "ui.statsHistory": 0.004220572458471498,
+          "advisor": 0.0026511133159584865,
+          "daylight": 0.012810180068395297,
+          "roadMirror": 0.0007211028075799709,
+          "roadsOther": 0.00025450692829119944,
+          "zones": 0.0001272533756551409,
+          "bld.face": 0.000233297964927374,
+          "bld.lots": 0.08135736999936473,
+          "bld.instancer": 0.020742311988377494,
+          "bld.farms": 0.0005514315557631557,
+          "bld.massing": 0.0043054081855118595,
+          "bld.sites": 0.006744432474623809,
+          "bld.roofProps": 0.0013361612028686264,
+          "bld.buildingKit": 0.010371155855132312,
+          "bld.houseRoofs": 0.019703075438263815,
+          "bld.garages": 0.000445387017056899,
+          "bld.builtIns": 0.00023329804077633871,
+          "bld.parkedCars": 0.012195122027068477,
+          "bld.lotGrounds": 0.002735949068281835,
+          "bld.landmarksKits": 0.0015694592436449651,
+          "bld.pedestrians": 0.0019936372720550503,
+          "bld.roadGround": 0.03136797449368814,
+          "bld.known": 0.00021208910269550148,
+          "bld.driveways": 0.023287380715063748,
+          "ui.selection": 0.00006362668782757044,
+          "relayBeside": 0.00019088016461466428,
+          "yards": 0.10369035006833607,
+          "kitLoads": 0.0018663838458339332,
+          "plat": 0.0007635206584586571,
+          "pipesPowerLines": 0.00021208907741251324,
+          "waterFoul": 0.00021208910269550148,
+          "powerWaterCoverage": 0.0002120890268465368,
+          "vehicles.setBuffer": 0.0012089077007985444,
+          "stopsTransit": 0.05887592797061924,
+          "incidentsDistricts": 0.0007847295965394943,
+          "garbage": 0.19353128311363535,
+          "ui.service": 0.007826087077880083,
+          "flushPoles": 0.009565217497492898
+        },
+        "snapshotMeanMs": 4.001891550470571
+      },
+      "worker": {
+        "ticks": 1803,
+        "ticksPerSecond": 30.042489377655585,
+        "tickMs": {
+          "mean": 3.9869661678953165,
+          "p95": 16.699999928474426,
+          "max": 38.59999990463257
+        },
+        "pumpMs": {
+          "mean": 5.82862425926169,
+          "p95": 20.100000023841858,
+          "max": 42.799999952316284
+        },
+        "pumpsOverBudget": 0,
+        "snapshots": 864,
+        "snapshotsPerSecond": 14.396400899775056,
+        "buildMs": {
+          "mean": 0.7009259248497309,
+          "p95": 0.8999999761581421,
+          "max": 2.799999952316284
+        },
+        "postMs": {
+          "mean": 0.10127314690638471,
+          "p95": 0.20000004768371582,
+          "max": 0.7999999523162842
+        },
+        "kB": {
+          "mean": 42.12539559823495,
+          "p95": 93.853515625,
+          "max": 94.44140625
+        },
+        "transferredKB": {
+          "mean": 20,
+          "p95": 20,
+          "max": 20
+        },
+        "withBuildings": 272,
+        "withRoads": 0,
+        "withPower": 0,
+        "fieldShare": {
+          "stats": 1,
+          "vehicles": 1,
+          "stops": 1,
+          "transit": 1,
+          "serviceLoad": 1,
+          "parkLoads": 1,
+          "openSpace": 1,
+          "responders": 1,
+          "growthWaiting": 1,
+          "zonedUnserved": 1,
+          "deathCare": 1,
+          "buildings": 0.3148148148148148,
+          "garbage": 0.2025462962962963
+        }
+      },
+      "long": {
+        "count": 13,
+        "rows": [
+          {
+            "at": 13764.899999976158,
+            "dt": 124.89999999999964,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 1,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 37.89999997615814,
+              "trees and lamps sweep": 0,
+              "render call": 21,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "road chunk drain",
+            "dominantMs": 37.89999997615814
+          },
+          {
+            "at": 17225.099999904633,
+            "dt": 125.10000000000218,
+            "snapshots": 1,
+            "snapshotMs": 0.6000000238418579,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.10000002384185791,
+              "road chunk drain": 25.899999976158142,
+              "trees and lamps sweep": 79.60000002384186,
+              "render call": 11.5,
+              "garbage collection": 0,
+              "react": 0.5
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 79.60000002384186
+          },
+          {
+            "at": 20314,
+            "dt": 100.09999999999854,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 81.70000004768372,
+              "render call": 12.200000047683716,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 81.70000004768372
+          },
+          {
+            "at": 24642.399999976158,
+            "dt": 124.80000000000291,
+            "snapshots": 1,
+            "snapshotMs": 0.6000000238418579,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.10000002384185791,
+              "road chunk drain": 14.899999976158142,
+              "trees and lamps sweep": 85.5,
+              "render call": 15,
+              "garbage collection": 0,
+              "react": 0.6000000238418579
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 85.5
+          },
+          {
+            "at": 25142.899999976158,
+            "dt": 100.09999999999854,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 79.29999995231628,
+              "render call": 11.699999928474426,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 79.29999995231628
+          },
+          {
+            "at": 33635.59999990463,
+            "dt": 166.70000000000437,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 2,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 28.40000009536743,
+              "trees and lamps sweep": 77.70000004768372,
+              "render call": 30.100000023841858,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 77.70000004768372
+          },
+          {
+            "at": 33751.09999990463,
+            "dt": 116.69999999999709,
+            "snapshots": 1,
+            "snapshotMs": 0.6000000238418579,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 2,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 12.700000047683716,
+              "trees and lamps sweep": 0,
+              "render call": 92.29999995231628,
+              "garbage collection": 0,
+              "react": 0.6000000238418579
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "render call",
+            "dominantMs": 92.29999995231628
+          },
+          {
+            "at": 40753.89999997616,
+            "dt": 125,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 13.300000071525574,
+              "trees and lamps sweep": 78.19999992847443,
+              "render call": 18.899999976158142,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 78.19999992847443
+          },
+          {
+            "at": 43564.59999990463,
+            "dt": 108.40000000000146,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 83.5,
+              "render call": 11.799999952316284,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 83.5
+          },
+          {
+            "at": 51565.89999997616,
+            "dt": 100.20000000000437,
+            "snapshots": 1,
+            "snapshotMs": 13.5,
+            "added": 0,
+            "updated": 2,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 3.600000023841858,
+              "snapshot: lots": 4.399999976158142,
+              "snapshot: parked cars": 0.7999999523162842,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.10000002384185791,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 87.30000007152557,
+              "render call": 9.800000071525574,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 87.30000007152557
+          },
+          {
+            "at": 53135.699999928474,
+            "dt": 108.19999999999709,
+            "snapshots": 1,
+            "snapshotMs": 1,
+            "added": 0,
+            "updated": 1,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.10000002384185791,
+              "road chunk drain": 16.199999928474426,
+              "trees and lamps sweep": 77.40000009536743,
+              "render call": 14.899999976158142,
+              "garbage collection": 0,
+              "react": 0.5
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 77.40000009536743
+          },
+          {
+            "at": 54276,
+            "dt": 150,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 31.100000023841858,
+              "trees and lamps sweep": 79.5,
+              "render call": 18.899999976158142,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 79.5
+          },
+          {
+            "at": 62639.5,
+            "dt": 125.09999999999854,
+            "snapshots": 1,
+            "snapshotMs": 5.600000023841858,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 26.399999976158142,
+              "trees and lamps sweep": 77.39999997615814,
+              "render call": 11.5,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 77.39999997615814
+          }
+        ],
+        "byFlag": {
+          "a road chunk rebuild": 9,
+          "a long render call": 12,
+          "a snapshot arriving": 6,
+          "a building appearing or changing": 2
+        },
+        "byDominant": {
+          "road chunk drain": 1,
+          "trees and lamps sweep": 11,
+          "render call": 1
+        }
+      },
+      "reactMsPerSecond": 5.460301554323206,
+      "gpu": {
+        "pipelines": 8,
+        "perSecond": 0.13330000833125052,
+        "asyncShare": 0,
+        "uniqueLabels": 5,
+        "uniqueSignatures": 8,
+        "repeatsOfSameLabelAndSignature": 0,
+        "withinHalfSecondOfASnapshot": 6,
+        "shaderModules": 14,
+        "uniqueShaderCode": 14,
+        "topMaterials": [
+          [
+            "ShadowMaterial",
+            4
+          ],
+          [
+            "MeshStandardNodeMaterial",
+            4
+          ]
+        ],
+        "writes": {
+          "callsPerSecond": 13966.858285428643,
+          "MBPerSecond": 231.8554571307938,
+          "msPerSecond": 48.336249266645666
+        }
+      },
+      "threads": null,
+      "measures": [
+        {
+          "name": "Update Blocked",
+          "count": 276,
+          "ms": 2645.799999833107
+        },
+        {
+          "name": "​MainDock",
+          "count": 792,
+          "ms": 891.9999990463257
+        },
+        {
+          "name": "​CornerButtons",
+          "count": 792,
+          "ms": 351.4999998807907
+        },
+        {
+          "name": "Update",
+          "count": 516,
+          "ms": 327.59999787807465
+        },
+        {
+          "name": "​CornerButton",
+          "count": 4208,
+          "ms": 283.89999890327454
+        },
+        {
+          "name": "​Base",
+          "count": 6701,
+          "ms": 231.4999989271164
+        },
+        {
+          "name": "​AssetDrawer",
+          "count": 792,
+          "ms": 6.299999713897705
+        },
+        {
+          "name": "​StatsPanel",
+          "count": 792,
+          "ms": 3.1000003814697266
+        },
+        {
+          "name": "​MilestoneRing",
+          "count": 26,
+          "ms": 2.600000262260437
+        },
+        {
+          "name": "​DemandBar",
+          "count": 51,
+          "ms": 1.6999998092651367
+        },
+        {
+          "name": "​AdvisorPanel",
+          "count": 792,
+          "ms": 1.1999999284744263
+        },
+        {
+          "name": "Mount",
+          "count": 1,
+          "ms": 0.10000002384185791
+        }
+      ],
+      "longAnimationFrames": 121,
+      "gc": {
+        "events": 0,
+        "ms": 0,
+        "majorMs": 0,
+        "maxMs": 0
+      }
+    },
+    {
+      "run": 1,
+      "settleSeconds": 2.089,
+      "speed": 4,
+      "wallSeconds": 60.001,
+      "buildings": [
+        147,
+        181
+      ],
+      "frame": {
+        "frames": 4052,
+        "mean": 14.842226061204343,
+        "p50": 8.400000000001455,
+        "p95": 33.40000000000873,
+        "max": 167,
+        "over33": 308,
+        "over100": 13
+      },
+      "split": {
+        "frames": 4052,
+        "snapshots": 1126,
+        "intervalMs": 14.842226061204343,
+        "frameCallbackMs": 11.027443237006958,
+        "renderMs": 8.773075023325857,
+        "snapshotHandlersMs": 2.1933859821486212,
+        "restMs": 1.6213968420487639,
+        "frameLapsMs": {
+          "defer.controlsCuts": 0.007477788734530179,
+          "defer.roadDrain": 0.4362783812111481,
+          "defer.relayBeside": 0.04042448181390527,
+          "flushDeferred": 0.0007156959761518834,
+          "camera": 0.017867719756415424,
+          "terrain": 0.0017769002490782668,
+          "waterClouds": 0.016214214978778233,
+          "vehicles": 0.12638203298115894,
+          "serviceVehiclesTransit": 0.03896841068493767,
+          "signals": 0.02297630803135517,
+          "undergroundSelection": 0.001776900278498131,
+          "landmarksKitsFarms": 0.024432379454521414,
+          "pedestrians": 0.03361303084929863,
+          "overlayPipeline": 0.0022458046056911245,
+          "render": 8.773075023325857,
+          "acknowledge": 0.00799605147389057,
+          "defer.lamps": 0.1390671272856815,
+          "defer.trees": 1.3347482725992608
+        },
+        "snapshotLapsMs": {
+          "progressSites": 0.04464461993488602,
+          "ui.stats": 0.02391411636212265,
+          "autosave": 0.0006416584755802437,
+          "ui.statsHistory": 0.006860809553293226,
+          "advisor": 0.005034551068566747,
+          "daylight": 0.0204343532468583,
+          "roadMirror": 0.0010858833319107614,
+          "roadsOther": 0.0003701875911177911,
+          "zones": 0.00019743341331067703,
+          "bld.face": 0.0009624876545306372,
+          "bld.lots": 0.2860069100736748,
+          "bld.instancer": 0.05819348465772631,
+          "bld.farms": 0.0021717670462797567,
+          "bld.massing": 0.012734452157712524,
+          "bld.sites": 0.005750246662260396,
+          "bld.roofProps": 0.0010365251845221412,
+          "bld.buildingKit": 0.03437808488457954,
+          "bld.houseRoofs": 0.048173741462317766,
+          "bld.garages": 0.0010365251845221412,
+          "bld.builtIns": 0.000789733447303659,
+          "bld.parkedCars": 0.03840078944515029,
+          "bld.lotGrounds": 0.001702862777926491,
+          "bld.landmarksKits": 0.006317867872627914,
+          "bld.pedestrians": 0.008242843211109052,
+          "bld.roadGround": 0.022803553794708328,
+          "bld.known": 0.000444225121109295,
+          "bld.driveways": 0.06480750209134281,
+          "ui.selection": 0.00012339582447944483,
+          "relayBeside": 0.00039486667952203327,
+          "yards": 0.4440276407418811,
+          "kitLoads": 0.0033810465851281967,
+          "plat": 0.0024679172545053647,
+          "pipesPowerLines": 0.000468904180093673,
+          "waterFoul": 0.00017275414838724992,
+          "powerWaterCoverage": 0.00037018756169792695,
+          "vehicles.setBuffer": 0.002492596166390422,
+          "stopsTransit": 0.10999506461890994,
+          "incidentsDistricts": 0.0011599209501618577,
+          "garbage": 0.9002467913135724,
+          "ui.service": 0.016238894714419486,
+          "flushPoles": 0.012191510212268435
+        },
+        "snapshotMeanMs": 7.89307282385987
+      },
+      "worker": {
+        "ticks": 7562,
+        "ticksPerSecond": 126.03123281278646,
+        "tickMs": {
+          "mean": 3.6934276651182176,
+          "p95": 16.40000009536743,
+          "max": 34.200000047683716
+        },
+        "pumpMs": {
+          "mean": 20.20119887245727,
+          "p95": 32,
+          "max": 42.90000009536743
+        },
+        "pumpsOverBudget": 0,
+        "snapshots": 1271,
+        "snapshotsPerSecond": 21.18298028366194,
+        "buildMs": {
+          "mean": 0.7867820633386271,
+          "p95": 1.100000023841858,
+          "max": 4.299999952316284
+        },
+        "postMs": {
+          "mean": 0.11424075581725426,
+          "p95": 0.20000004768371582,
+          "max": 0.7000000476837158
+        },
+        "kB": {
+          "mean": 65.04616966217546,
+          "p95": 93.884765625,
+          "max": 95.279296875
+        },
+        "transferredKB": {
+          "mean": 20,
+          "p95": 20,
+          "max": 20
+        },
+        "withBuildings": 494,
+        "withRoads": 0,
+        "withPower": 0,
+        "fieldShare": {
+          "stats": 1,
+          "vehicles": 1,
+          "stops": 1,
+          "transit": 1,
+          "serviceLoad": 1,
+          "parkLoads": 1,
+          "openSpace": 1,
+          "responders": 1,
+          "growthWaiting": 1,
+          "zonedUnserved": 1,
+          "deathCare": 1,
+          "garbage": 0.5570416994492525,
+          "buildings": 0.3886703383162864
+        }
+      },
+      "long": {
+        "count": 13,
+        "rows": [
+          {
+            "at": 13455.600000023842,
+            "dt": 108.29999999999927,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 80.70000004768372,
+              "render call": 12.100000023841858,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 80.70000004768372
+          },
+          {
+            "at": 15208.700000047684,
+            "dt": 167,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 2,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 25.600000023841858,
+              "trees and lamps sweep": 76.5,
+              "render call": 32.5,
+              "garbage collection": 0,
+              "react": 0.10000002384185791
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 76.5
+          },
+          {
+            "at": 15342.800000071526,
+            "dt": 116.30000000000109,
+            "snapshots": 1,
+            "snapshotMs": 20.899999976158142,
+            "added": 2,
+            "updated": 4,
+            "pipelines": 2,
+            "parts": {
+              "snapshot: buildings": 4.600000023841858,
+              "snapshot: lots": 1.7999999523162842,
+              "snapshot: parked cars": 0.6999999284744263,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.2999999523162842,
+              "road chunk drain": 22.5,
+              "trees and lamps sweep": 0,
+              "render call": 75.10000002384186,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "render call",
+            "dominantMs": 75.10000002384186
+          },
+          {
+            "at": 15860.700000047684,
+            "dt": 100.10000000000036,
+            "snapshots": 1,
+            "snapshotMs": 10.899999976158142,
+            "added": 1,
+            "updated": 2,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 3.5999999046325684,
+              "snapshot: lots": 2.5,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.10000002384185791,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 80,
+              "render call": 15.699999928474426,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 80
+          },
+          {
+            "at": 16364.400000095367,
+            "dt": 108.39999999999964,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 4.5,
+              "trees and lamps sweep": 78.09999990463257,
+              "render call": 11.699999928474426,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 78.09999990463257
+          },
+          {
+            "at": 16984.800000071526,
+            "dt": 141.8000000000029,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 13.100000023841858,
+              "trees and lamps sweep": 82,
+              "render call": 16.40000009536743,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 82
+          },
+          {
+            "at": 17649.5,
+            "dt": 124.90000000000146,
+            "snapshots": 1,
+            "snapshotMs": 7,
+            "added": 0,
+            "updated": 1,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 27.300000071525574,
+              "trees and lamps sweep": 76.89999997615814,
+              "render call": 16,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 76.89999997615814
+          },
+          {
+            "at": 18183.600000023842,
+            "dt": 116.59999999999854,
+            "snapshots": 1,
+            "snapshotMs": 22.200000047683716,
+            "added": 0,
+            "updated": 10,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 4.100000023841858,
+              "snapshot: lots": 5.099999904632568,
+              "snapshot: parked cars": 1.2000000476837158,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 27.399999976158142,
+              "trees and lamps sweep": 79.29999995231628,
+              "render call": 12.899999976158142,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a lot rebuild",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 79.29999995231628
+          },
+          {
+            "at": 19755.800000071526,
+            "dt": 100.29999999999927,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 77.69999992847443,
+              "render call": 11.699999928474426,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 77.69999992847443
+          },
+          {
+            "at": 20381.300000071526,
+            "dt": 158,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 33.5,
+              "trees and lamps sweep": 77.60000002384186,
+              "render call": 20,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 77.60000002384186
+          },
+          {
+            "at": 21037.900000095367,
+            "dt": 158.29999999999927,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 2,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 30,
+              "trees and lamps sweep": 80.80000007152557,
+              "render call": 26.700000047683716,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 80.80000007152557
+          },
+          {
+            "at": 23786.400000095367,
+            "dt": 116.59999999999854,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 13.399999976158142,
+              "trees and lamps sweep": 76.5,
+              "render call": 13.399999976158142,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 76.5
+          },
+          {
+            "at": 24420.600000023842,
+            "dt": 108,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 83.19999992847443,
+              "render call": 13.600000023841858,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 83.19999992847443
+          }
+        ],
+        "byFlag": {
+          "a long render call": 13,
+          "a road chunk rebuild": 8,
+          "a snapshot arriving": 4,
+          "a building appearing or changing": 4,
+          "a lot rebuild": 1
+        },
+        "byDominant": {
+          "trees and lamps sweep": 12,
+          "render call": 1
+        }
+      },
+      "reactMsPerSecond": 2.4949584102072726,
+      "gpu": {
+        "pipelines": 9,
+        "perSecond": 0.14999750004166598,
+        "asyncShare": 0,
+        "uniqueLabels": 6,
+        "uniqueSignatures": 9,
+        "repeatsOfSameLabelAndSignature": 0,
+        "withinHalfSecondOfASnapshot": 9,
+        "shaderModules": 14,
+        "uniqueShaderCode": 14,
+        "topMaterials": [
+          [
+            "MeshStandardNodeMaterial",
+            5
+          ],
+          [
+            "ShadowMaterial",
+            4
+          ]
+        ],
+        "writes": {
+          "callsPerSecond": 14268.795520074666,
+          "MBPerSecond": 319.83422408912406,
+          "msPerSecond": 60.01399973845816
+        }
+      },
+      "threads": null,
+      "measures": [
+        {
+          "name": "Update Blocked",
+          "count": 888,
+          "ms": 8533.200001120567
+        },
+        {
+          "name": "​MainDock",
+          "count": 1126,
+          "ms": 1173.399997472763
+        },
+        {
+          "name": "​CornerButtons",
+          "count": 1126,
+          "ms": 475.0000013113022
+        },
+        {
+          "name": "​CornerButton",
+          "count": 5929,
+          "ms": 382.70000064373016
+        },
+        {
+          "name": "​Base",
+          "count": 8920,
+          "ms": 313.1000008583069
+        },
+        {
+          "name": "Update",
+          "count": 239,
+          "ms": 149.69999957084656
+        },
+        {
+          "name": "​AssetDrawer",
+          "count": 1126,
+          "ms": 7.899999022483826
+        },
+        {
+          "name": "​StatsPanel",
+          "count": 1126,
+          "ms": 3.999999761581421
+        },
+        {
+          "name": "​MilestoneRing",
+          "count": 26,
+          "ms": 2.699999690055847
+        },
+        {
+          "name": "​DemandBar",
+          "count": 40,
+          "ms": 1.5000001192092896
+        },
+        {
+          "name": "​AdvisorPanel",
+          "count": 1126,
+          "ms": 1.2999999523162842
+        },
+        {
+          "name": "Mount",
+          "count": 1,
+          "ms": 0.09999990463256836
+        }
+      ],
+      "longAnimationFrames": 142,
+      "gc": {
+        "events": 0,
+        "ms": 0,
+        "majorMs": 0,
+        "maxMs": 0
+      }
+    },
+    {
+      "run": 2,
+      "settleSeconds": 2.589,
+      "speed": 0,
+      "wallSeconds": 60.007,
+      "buildings": [
+        133,
+        133
+      ],
+      "frame": {
+        "frames": 5597,
+        "mean": 10.722815794175451,
+        "p50": 8.400000000001455,
+        "p95": 16.700000000000728,
+        "max": 17.09999999999127,
+        "over33": 0,
+        "over100": 0
+      },
+      "split": {
+        "frames": 5597,
+        "snapshots": 0,
+        "intervalMs": 10.722815794175451,
+        "frameCallbackMs": 6.905127746368362,
+        "renderMs": 6.768072181095582,
+        "snapshotHandlersMs": 0,
+        "restMs": 3.8176880478070894,
+        "frameLapsMs": {
+          "defer.controlsCuts": 0.0021082722376090236,
+          "defer.roadDrain": 0.009165624816523762,
+          "defer.relayBeside": 0.0023584063614993005,
+          "defer.lamps": 0.0004288011179111761,
+          "defer.trees": 0.00042880118180752566,
+          "flushDeferred": 0.00039306772336675287,
+          "camera": 0.017723780434877507,
+          "terrain": 0.0014472038634700478,
+          "waterClouds": 0.016741111254253323,
+          "vehicles": 0.02024298694403401,
+          "serviceVehiclesTransit": 0.009469358329370828,
+          "signals": 0.0025013399183782103,
+          "undergroundSelection": 0.0014472039486651807,
+          "landmarksKitsFarms": 0.015704841854019807,
+          "pedestrians": 0.03115954981843595,
+          "overlayPipeline": 0.0020010721178721036,
+          "render": 6.768072181095582,
+          "acknowledge": 0.0025013399396769933
+        },
+        "snapshotLapsMs": {},
+        "snapshotMeanMs": 0
+      },
+      "worker": {
+        "ticks": 0,
+        "ticksPerSecond": 0,
+        "tickMs": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "pumpMs": {
+          "mean": 0.004204452086949486,
+          "p95": 0,
+          "max": 0.10000002384185791
+        },
+        "pumpsOverBudget": 0,
+        "snapshots": 0,
+        "snapshotsPerSecond": 0,
+        "buildMs": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "postMs": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "kB": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "transferredKB": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "withBuildings": 0,
+        "withRoads": 0,
+        "withPower": 0,
+        "fieldShare": {}
+      },
+      "long": {
+        "count": 0,
+        "rows": [],
+        "byFlag": {},
+        "byDominant": {}
+      },
+      "reactMsPerSecond": 0,
+      "gpu": {
+        "pipelines": 0,
+        "perSecond": 0,
+        "asyncShare": 0,
+        "uniqueLabels": 0,
+        "uniqueSignatures": 0,
+        "repeatsOfSameLabelAndSignature": 0,
+        "withinHalfSecondOfASnapshot": 0,
+        "shaderModules": 0,
+        "uniqueShaderCode": 0,
+        "topMaterials": [],
+        "writes": {
+          "callsPerSecond": 12404.35282550369,
+          "MBPerSecond": 160.05780522962831,
+          "msPerSecond": 29.13326785575031
+        }
+      },
+      "threads": null,
+      "measures": [],
+      "longAnimationFrames": 0,
+      "gc": {
+        "events": 0,
+        "ms": 0,
+        "majorMs": 0,
+        "maxMs": 0
+      }
+    },
+    {
+      "run": 2,
+      "settleSeconds": 2.081,
+      "speed": 1,
+      "wallSeconds": 60.003,
+      "buildings": [
+        136,
+        145
+      ],
+      "frame": {
+        "frames": 5300,
+        "mean": 11.325283018867925,
+        "p50": 8.400000000001455,
+        "p95": 16.700000000004366,
+        "max": 116.79999999999927,
+        "over33": 46,
+        "over100": 2
+      },
+      "split": {
+        "frames": 5300,
+        "snapshots": 200,
+        "intervalMs": 11.325283018867925,
+        "frameCallbackMs": 8.21700000079173,
+        "renderMs": 7.537641510648547,
+        "snapshotHandlersMs": 0.1450943396226415,
+        "restMs": 2.9631886784535535,
+        "frameLapsMs": {
+          "defer.controlsCuts": 0.002679245247031158,
+          "defer.roadDrain": 0.10169811340997804,
+          "defer.relayBeside": 0.009471697964758243,
+          "flushDeferred": 0.0007358489171513971,
+          "camera": 0.01952830211171564,
+          "terrain": 0.00111320749768671,
+          "waterClouds": 0.01843396209320932,
+          "vehicles": 0.1410754716396332,
+          "serviceVehiclesTransit": 0.03903773541720408,
+          "signals": 0.017905660260398432,
+          "undergroundSelection": 0.0010943396361369007,
+          "landmarksKitsFarms": 0.01609433983856777,
+          "pedestrians": 0.0252264152832751,
+          "overlayPipeline": 0.0025094339757595423,
+          "render": 7.537641510648547,
+          "acknowledge": 0.0034150942091671927,
+          "defer.lamps": 0.05237735840509523,
+          "defer.trees": 0.22564150947444844
+        },
+        "snapshotLapsMs": {
+          "progressSites": 0.009433962196673987,
+          "ui.stats": 0.00315094327026943,
+          "autosave": 0.00009433962264150943,
+          "ui.statsHistory": 0.0010566037780833694,
+          "advisor": 0.0006037736388872255,
+          "daylight": 0.0026226415049354986,
+          "roadMirror": 0.0001886792227907001,
+          "roadsOther": 0.0000377358355612125,
+          "zones": 0.000018867929026765644,
+          "relayBeside": 0.0000377358355612125,
+          "yards": 0.01760377366587801,
+          "kitLoads": 0.0004339621876770595,
+          "plat": 0.0001509433647371688,
+          "pipesPowerLines": 0.00003773585805353129,
+          "waterFoul": 0.0000377358355612125,
+          "powerWaterCoverage": 0.00001886790653444686,
+          "vehicles.setBuffer": 0.0003584905615392721,
+          "stopsTransit": 0.012905660755229446,
+          "incidentsDistricts": 0.00009433962264150943,
+          "garbage": 0.044792452645751664,
+          "ui.service": 0.0017169811365739356,
+          "flushPoles": 0.0024716981177060108,
+          "bld.face": 0.00005660376458797815,
+          "bld.lots": 0.015113207596652913,
+          "bld.instancer": 0.004301886760963584,
+          "bld.farms": 0.00018867924528301886,
+          "bld.massing": 0.0006792452425326941,
+          "bld.sites": 0.0015283018687985979,
+          "bld.roofProps": 0.0005660377583413754,
+          "bld.buildingKit": 0.0022452830143694607,
+          "bld.houseRoofs": 0.0034716981761860398,
+          "bld.garages": 0.00015094340972180638,
+          "bld.builtIns": 0.00013207545820272194,
+          "bld.parkedCars": 0.003452830157189999,
+          "bld.lotGrounds": 0.0007547169586397567,
+          "bld.landmarksKits": 0.00030188681944361275,
+          "bld.pedestrians": 0.00043396227764633466,
+          "bld.roadGround": 0.008056603827566471,
+          "bld.known": 0.00005660376458797815,
+          "bld.driveways": 0.005452830116703825,
+          "ui.selection": 0
+        },
+        "snapshotMeanMs": 3.845
+      },
+      "worker": {
+        "ticks": 406,
+        "ticksPerSecond": 6.766328350249154,
+        "tickMs": {
+          "mean": 4.4857142846572575,
+          "p95": 19,
+          "max": 40.60000002384186
+        },
+        "pumpMs": {
+          "mean": 1.6535684990041857,
+          "p95": 8.100000023841858,
+          "max": 41.5
+        },
+        "pumpsOverBudget": 0,
+        "snapshots": 203,
+        "snapshotsPerSecond": 3.383164175124577,
+        "buildMs": {
+          "mean": 0.7266009828727233,
+          "p95": 0.9000000953674316,
+          "max": 2
+        },
+        "postMs": {
+          "mean": 0.09901478137876013,
+          "p95": 0.20000004768371582,
+          "max": 0.20000004768371582
+        },
+        "kB": {
+          "mean": 41.77981642549261,
+          "p95": 93.685546875,
+          "max": 94.623046875
+        },
+        "transferredKB": {
+          "mean": 20,
+          "p95": 20,
+          "max": 20
+        },
+        "withBuildings": 58,
+        "withRoads": 0,
+        "withPower": 0,
+        "fieldShare": {
+          "stats": 1,
+          "vehicles": 1,
+          "stops": 1,
+          "transit": 1,
+          "serviceLoad": 1,
+          "parkLoads": 1,
+          "openSpace": 1,
+          "responders": 1,
+          "growthWaiting": 1,
+          "zonedUnserved": 1,
+          "deathCare": 1,
+          "garbage": 0.19704433497536947,
+          "buildings": 0.2857142857142857
+        }
+      },
+      "long": {
+        "count": 2,
+        "rows": [
+          {
+            "at": 27045.5,
+            "dt": 108.30000000000291,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 1,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 34.5,
+              "trees and lamps sweep": 0,
+              "render call": 21.800000071525574,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "road chunk drain",
+            "dominantMs": 34.5
+          },
+          {
+            "at": 27206.900000095367,
+            "dt": 116.79999999999927,
+            "snapshots": 1,
+            "snapshotMs": 0.7000000476837158,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 1,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 20.399999976158142,
+              "trees and lamps sweep": 85.90000009536743,
+              "render call": 12.100000023841858,
+              "garbage collection": 0,
+              "react": 0.6000000238418579
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 85.90000009536743
+          }
+        ],
+        "byFlag": {
+          "a road chunk rebuild": 2,
+          "a long render call": 2,
+          "a snapshot arriving": 1
+        },
+        "byDominant": {
+          "road chunk drain": 1,
+          "trees and lamps sweep": 1
+        }
+      },
+      "reactMsPerSecond": 1.3615985875320187,
+      "gpu": {
+        "pipelines": 1,
+        "perSecond": 0.016665833374997916,
+        "asyncShare": 0,
+        "uniqueLabels": 1,
+        "uniqueSignatures": 1,
+        "repeatsOfSameLabelAndSignature": 0,
+        "withinHalfSecondOfASnapshot": 1,
+        "shaderModules": 2,
+        "uniqueShaderCode": 2,
+        "topMaterials": [
+          [
+            "ShadowMaterial",
+            1
+          ]
+        ],
+        "writes": {
+          "callsPerSecond": 13430.011832741697,
+          "MBPerSecond": 184.33960046382447,
+          "msPerSecond": 34.84992407946627
+        }
+      },
+      "threads": null,
+      "measures": [
+        {
+          "name": "Update Blocked",
+          "count": 65,
+          "ms": 632.6000003814697
+        },
+        {
+          "name": "​MainDock",
+          "count": 200,
+          "ms": 217.59999990463257
+        },
+        {
+          "name": "​CornerButtons",
+          "count": 200,
+          "ms": 86.09999990463257
+        },
+        {
+          "name": "Update",
+          "count": 135,
+          "ms": 81.70000004768372
+        },
+        {
+          "name": "​CornerButton",
+          "count": 1066,
+          "ms": 69.29999899864197
+        },
+        {
+          "name": "​Base",
+          "count": 1588,
+          "ms": 60.5
+        },
+        {
+          "name": "​MilestoneRing",
+          "count": 7,
+          "ms": 0.7999999523162842
+        },
+        {
+          "name": "​AssetDrawer",
+          "count": 200,
+          "ms": 0.7000001668930054
+        },
+        {
+          "name": "​StatsPanel",
+          "count": 200,
+          "ms": 0.5
+        },
+        {
+          "name": "​DemandBar",
+          "count": 13,
+          "ms": 0.39999985694885254
+        },
+        {
+          "name": "​AdvisorPanel",
+          "count": 200,
+          "ms": 0.30000007152557373
+        }
+      ],
+      "longAnimationFrames": 33,
+      "gc": {
+        "events": 0,
+        "ms": 0,
+        "majorMs": 0,
+        "maxMs": 0
+      }
+    },
+    {
+      "run": 2,
+      "settleSeconds": 2.11,
+      "speed": 2,
+      "wallSeconds": 60.002,
+      "buildings": [
+        137,
+        178
+      ],
+      "frame": {
+        "frames": 4631,
+        "mean": 12.963031742604189,
+        "p50": 8.400000000001455,
+        "p95": 25,
+        "max": 158.40000000000146,
+        "over33": 191,
+        "over100": 17
+      },
+      "split": {
+        "frames": 4631,
+        "snapshots": 785,
+        "intervalMs": 12.963031742604189,
+        "frameCallbackMs": 10.246944503273467,
+        "renderMs": 8.296307491653812,
+        "snapshotHandlersMs": 0.6900885339124083,
+        "restMs": 2.025998705418314,
+        "frameLapsMs": {
+          "defer.controlsCuts": 0.0033686028986918285,
+          "defer.roadDrain": 0.45985748247357894,
+          "defer.relayBeside": 0.04221550436520314,
+          "flushDeferred": 0.0011228677187025663,
+          "camera": 0.01772835200097025,
+          "terrain": 0.0015547397815751298,
+          "waterClouds": 0.022716476293805608,
+          "vehicles": 0.15035629262164302,
+          "serviceVehiclesTransit": 0.03971064600412183,
+          "signals": 0.019369466905587693,
+          "undergroundSelection": 0.001533146219618041,
+          "landmarksKitsFarms": 0.0218959190088172,
+          "pedestrians": 0.029540056802366186,
+          "overlayPipeline": 0.0017274887405804079,
+          "render": 8.296307491653812,
+          "acknowledge": 0.005873461439964246,
+          "defer.lamps": 0.20310947959918849,
+          "defer.trees": 0.9276830057067146
+        },
+        "snapshotLapsMs": {
+          "progressSites": 0.048088965573493105,
+          "ui.stats": 0.014640466746283103,
+          "autosave": 0.00017274890752210393,
+          "ui.statsHistory": 0.003886849646999727,
+          "advisor": 0.002958324449259528,
+          "daylight": 0.01166054765391983,
+          "roadMirror": 0.00034549773781944676,
+          "roadsOther": 0.0000863744022778779,
+          "zones": 0.00010796804145972792,
+          "relayBeside": 0.0002807168974986578,
+          "yards": 0.10457784481888789,
+          "kitLoads": 0.0020297991742945676,
+          "plat": 0.0006046211763273637,
+          "pipesPowerLines": 0.00012956165489999091,
+          "waterFoul": 0.0001511552683402539,
+          "powerWaterCoverage": 0.00025912323257522074,
+          "vehicles.setBuffer": 0.0013172100079906499,
+          "stopsTransit": 0.06054847841771471,
+          "incidentsDistricts": 0.0007557762129933343,
+          "garbage": 0.19747354772687603,
+          "ui.service": 0.007298639515156211,
+          "flushPoles": 0.010364932031617055,
+          "bld.face": 0.0003239041243791838,
+          "bld.lots": 0.0838479809101033,
+          "bld.instancer": 0.020276398283954934,
+          "bld.farms": 0.0008637443831609975,
+          "bld.massing": 0.004232347024436956,
+          "bld.sites": 0.006521269791688962,
+          "bld.roofProps": 0.0017274885861308857,
+          "bld.buildingKit": 0.01055927465554577,
+          "bld.houseRoofs": 0.01923990501901342,
+          "bld.garages": 0.00032390407289600967,
+          "bld.builtIns": 0.0005398402845234007,
+          "bld.parkedCars": 0.012178794891317882,
+          "bld.lotGrounds": 0.0019218311843180137,
+          "bld.landmarksKits": 0.0012956163688087998,
+          "bld.pedestrians": 0.00241848413899454,
+          "bld.roadGround": 0.031526668234948485,
+          "bld.known": 0.00019434249522077987,
+          "bld.driveways": 0.022716475984906562,
+          "ui.selection": 0.00002159361344026299
+        },
+        "snapshotMeanMs": 4.0710828032463215
+      },
+      "worker": {
+        "ticks": 1795,
+        "ticksPerSecond": 29.915669477684077,
+        "tickMs": {
+          "mean": 4.00880222652616,
+          "p95": 17.100000023841858,
+          "max": 38.700000047683716
+        },
+        "pumpMs": {
+          "mean": 5.856835066652227,
+          "p95": 19.700000047683716,
+          "max": 44.199999928474426
+        },
+        "pumpsOverBudget": 0,
+        "snapshots": 853,
+        "snapshotsPerSecond": 14.216192793573548,
+        "buildMs": {
+          "mean": 0.723329426814635,
+          "p95": 1,
+          "max": 3.5
+        },
+        "postMs": {
+          "mean": 0.10293083299925292,
+          "p95": 0.20000004768371582,
+          "max": 0.7000000476837158
+        },
+        "kB": {
+          "mean": 42.22001392145369,
+          "p95": 93.85546875,
+          "max": 94.44140625
+        },
+        "transferredKB": {
+          "mean": 20,
+          "p95": 20,
+          "max": 20
+        },
+        "withBuildings": 272,
+        "withRoads": 0,
+        "withPower": 0,
+        "fieldShare": {
+          "stats": 1,
+          "vehicles": 1,
+          "stops": 1,
+          "transit": 1,
+          "serviceLoad": 1,
+          "parkLoads": 1,
+          "openSpace": 1,
+          "responders": 1,
+          "growthWaiting": 1,
+          "zonedUnserved": 1,
+          "deathCare": 1,
+          "buildings": 0.31887456037514655,
+          "garbage": 0.20398593200468934
+        }
+      },
+      "long": {
+        "count": 17,
+        "rows": [
+          {
+            "at": 13266.599999904633,
+            "dt": 108.5,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 51.299999952316284,
+              "render call": 19.700000047683716,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 51.299999952316284
+          },
+          {
+            "at": 13885.299999952316,
+            "dt": 116.69999999999891,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 1,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 4.100000023841858,
+              "trees and lamps sweep": 85.89999997615814,
+              "render call": 12.599999904632568,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 85.89999997615814
+          },
+          {
+            "at": 17154.599999904633,
+            "dt": 133.5,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 36.700000047683716,
+              "trees and lamps sweep": 77.89999997615814,
+              "render call": 13.699999928474426,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 77.89999997615814
+          },
+          {
+            "at": 19391.099999904633,
+            "dt": 125,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 26.199999928474426,
+              "trees and lamps sweep": 77.29999995231628,
+              "render call": 13.300000071525574,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 77.29999995231628
+          },
+          {
+            "at": 20032,
+            "dt": 141.60000000000218,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 27.90000009536743,
+              "trees and lamps sweep": 76.70000004768372,
+              "render call": 13.700000047683716,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 76.70000004768372
+          },
+          {
+            "at": 24572.199999928474,
+            "dt": 108.40000000000146,
+            "snapshots": 1,
+            "snapshotMs": 0.6000000238418579,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.10000002384185791,
+              "road chunk drain": 13.799999952316284,
+              "trees and lamps sweep": 80.69999992847443,
+              "render call": 15.600000023841858,
+              "garbage collection": 0,
+              "react": 0.5
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 80.69999992847443
+          },
+          {
+            "at": 25088.199999928474,
+            "dt": 108.5,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0.09999990463256836,
+              "trees and lamps sweep": 87.20000004768372,
+              "render call": 12.599999904632568,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 87.20000004768372
+          },
+          {
+            "at": 25702.799999952316,
+            "dt": 100.09999999999854,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 80,
+              "render call": 11,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 80
+          },
+          {
+            "at": 29562.299999952316,
+            "dt": 125.20000000000073,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 26.700000047683716,
+              "trees and lamps sweep": 77.89999997615814,
+              "render call": 12.700000047683716,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 77.89999997615814
+          },
+          {
+            "at": 30231.199999928474,
+            "dt": 158.40000000000146,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 1,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 22.600000023841858,
+              "trees and lamps sweep": 79,
+              "render call": 24.700000047683716,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 79
+          },
+          {
+            "at": 33604.89999997616,
+            "dt": 108.90000000000146,
+            "snapshots": 1,
+            "snapshotMs": 0.8000000715255737,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 2,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.10000002384185791,
+              "road chunk drain": 23,
+              "trees and lamps sweep": 0,
+              "render call": 79,
+              "garbage collection": 0,
+              "react": 0.8000000715255737
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "render call",
+            "dominantMs": 79
+          },
+          {
+            "at": 43501.5,
+            "dt": 100.10000000000582,
+            "snapshots": 1,
+            "snapshotMs": 0.5999999046325684,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.09999990463256836,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 81,
+              "render call": 13.600000023841858,
+              "garbage collection": 0,
+              "react": 0.5999999046325684
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 81
+          },
+          {
+            "at": 44044.89999997616,
+            "dt": 150,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 30.100000023841858,
+              "trees and lamps sweep": 77.60000002384186,
+              "render call": 20.299999952316284,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 77.60000002384186
+          },
+          {
+            "at": 54254.39999997616,
+            "dt": 108.40000000000146,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 8.799999952316284,
+              "trees and lamps sweep": 85.19999992847443,
+              "render call": 12,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 85.19999992847443
+          },
+          {
+            "at": 56838.09999990463,
+            "dt": 100.5,
+            "snapshots": 1,
+            "snapshotMs": 1.100000023841858,
+            "added": 0,
+            "updated": 1,
+            "pipelines": 2,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 16.600000023841858,
+              "trees and lamps sweep": 0,
+              "render call": 76.80000007152557,
+              "garbage collection": 0,
+              "react": 0.6000000238418579
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "render call",
+            "dominantMs": 76.80000007152557
+          },
+          {
+            "at": 56951.39999997616,
+            "dt": 116.20000000000437,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 2,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 16.800000071525574,
+              "trees and lamps sweep": 81.79999995231628,
+              "render call": 12.599999904632568,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 81.79999995231628
+          },
+          {
+            "at": 62585.799999952316,
+            "dt": 124.79999999999563,
+            "snapshots": 1,
+            "snapshotMs": 6.699999928474426,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.10000002384185791,
+              "road chunk drain": 28.700000047683716,
+              "trees and lamps sweep": 79.10000002384186,
+              "render call": 13.099999904632568,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 79.10000002384186
+          }
+        ],
+        "byFlag": {
+          "a long render call": 17,
+          "a road chunk rebuild": 12,
+          "a snapshot arriving": 5,
+          "a building appearing or changing": 1
+        },
+        "byDominant": {
+          "trees and lamps sweep": 15,
+          "render call": 2
+        }
+      },
+      "reactMsPerSecond": 5.291490273723435,
+      "gpu": {
+        "pipelines": 8,
+        "perSecond": 0.1333288890370321,
+        "asyncShare": 0,
+        "uniqueLabels": 5,
+        "uniqueSignatures": 8,
+        "repeatsOfSameLabelAndSignature": 0,
+        "withinHalfSecondOfASnapshot": 6,
+        "shaderModules": 14,
+        "uniqueShaderCode": 14,
+        "topMaterials": [
+          [
+            "ShadowMaterial",
+            4
+          ],
+          [
+            "MeshStandardNodeMaterial",
+            4
+          ]
+        ],
+        "writes": {
+          "callsPerSecond": 13713.492883570547,
+          "MBPerSecond": 228.6773073979606,
+          "msPerSecond": 46.88010393057317
+        }
+      },
+      "threads": null,
+      "measures": [
+        {
+          "name": "Update Blocked",
+          "count": 276,
+          "ms": 2637.600000977516
+        },
+        {
+          "name": "​MainDock",
+          "count": 785,
+          "ms": 831.5999999046326
+        },
+        {
+          "name": "​CornerButtons",
+          "count": 785,
+          "ms": 338.7999975681305
+        },
+        {
+          "name": "Update",
+          "count": 510,
+          "ms": 317.49999940395355
+        },
+        {
+          "name": "​CornerButton",
+          "count": 4173,
+          "ms": 276.39999628067017
+        },
+        {
+          "name": "​Base",
+          "count": 6346,
+          "ms": 224.4999976158142
+        },
+        {
+          "name": "​AssetDrawer",
+          "count": 785,
+          "ms": 4.999999403953552
+        },
+        {
+          "name": "​StatsPanel",
+          "count": 785,
+          "ms": 3.700000047683716
+        },
+        {
+          "name": "​MilestoneRing",
+          "count": 25,
+          "ms": 2.5999999046325684
+        },
+        {
+          "name": "​DemandBar",
+          "count": 47,
+          "ms": 1.8000000715255737
+        },
+        {
+          "name": "​AdvisorPanel",
+          "count": 785,
+          "ms": 1.7000001668930054
+        },
+        {
+          "name": "Mount",
+          "count": 1,
+          "ms": 0.20000004768371582
+        }
+      ],
+      "longAnimationFrames": 117,
+      "gc": {
+        "events": 0,
+        "ms": 0,
+        "majorMs": 0,
+        "maxMs": 0
+      }
+    },
+    {
+      "run": 2,
+      "settleSeconds": 2.588,
+      "speed": 4,
+      "wallSeconds": 60.009,
+      "buildings": [
+        147,
+        181
+      ],
+      "frame": {
+        "frames": 4101,
+        "mean": 14.66693489392831,
+        "p50": 8.400000000001455,
+        "p95": 33.400000000001455,
+        "max": 175,
+        "over33": 308,
+        "over100": 13
+      },
+      "split": {
+        "frames": 4101,
+        "snapshots": 1130,
+        "intervalMs": 14.66693489392831,
+        "frameCallbackMs": 10.830187758885486,
+        "renderMs": 8.580858326923321,
+        "snapshotHandlersMs": 2.1439405026246328,
+        "restMs": 1.6928066324181912,
+        "frameLapsMs": {
+          "defer.controlsCuts": 0.007144598721353289,
+          "defer.roadDrain": 0.43157766455994734,
+          "defer.relayBeside": 0.04311143631064232,
+          "flushDeferred": 0.0010729088954186039,
+          "camera": 0.017142160437043717,
+          "terrain": 0.0014386734012509811,
+          "waterClouds": 0.017288466687029207,
+          "vehicles": 0.12711533689696566,
+          "serviceVehiclesTransit": 0.04384296523510203,
+          "signals": 0.020848574041884227,
+          "undergroundSelection": 0.001804438023356745,
+          "landmarksKitsFarms": 0.02594489122245173,
+          "pedestrians": 0.03208973456580184,
+          "overlayPipeline": 0.0015605948256795159,
+          "render": 8.580858326923321,
+          "acknowledge": 0.008095586047001625,
+          "defer.lamps": 0.1466715434678326,
+          "defer.trees": 1.3213606437396144
+        },
+        "snapshotLapsMs": {
+          "progressSites": 0.037990733926629355,
+          "ui.stats": 0.024798829449121325,
+          "autosave": 0.0005852231395677717,
+          "ui.statsHistory": 0.00646183869223047,
+          "advisor": 0.005047549128212658,
+          "daylight": 0.021677639972172372,
+          "roadMirror": 0.0011216777326188067,
+          "roadsOther": 0.0004389173256074821,
+          "zones": 0.00031699584304225415,
+          "bld.face": 0.0006339917442212016,
+          "bld.lots": 0.2830041450164691,
+          "bld.instancer": 0.05618141936372182,
+          "bld.farms": 0.001999512383833771,
+          "bld.massing": 0.012265301163502945,
+          "bld.sites": 0.006461838721298817,
+          "bld.roofProps": 0.0012192148547206267,
+          "bld.buildingKit": 0.03333333319961894,
+          "bld.houseRoofs": 0.048402828665600556,
+          "bld.garages": 0.0009753719186585173,
+          "bld.builtIns": 0.000512070145382587,
+          "bld.parkedCars": 0.036649597327728385,
+          "bld.lotGrounds": 0.001658132238464802,
+          "bld.landmarksKits": 0.005608388256137181,
+          "bld.pedestrians": 0.007973664680709784,
+          "bld.roadGround": 0.022921238867604596,
+          "bld.known": 0.0003169959011789474,
+          "bld.driveways": 0.06481345994563778,
+          "ui.selection": 0.000048768575585083215,
+          "relayBeside": 0.0004876858721242187,
+          "yards": 0.43716166831027936,
+          "kitLoads": 0.0034381858141530985,
+          "plat": 0.0022921239826860034,
+          "pipesPowerLines": 0.00021945866280374105,
+          "waterFoul": 0.0001950744186137194,
+          "powerWaterCoverage": 0.0002926115407155392,
+          "vehicles.setBuffer": 0.0023408925873394334,
+          "stopsTransit": 0.10039014823260582,
+          "incidentsDistricts": 0.00178005372103003,
+          "garbage": 0.8810777856907709,
+          "ui.service": 0.015874177181148086,
+          "flushPoles": 0.011972689884402525
+        },
+        "snapshotMeanMs": 7.780796461295237
+      },
+      "worker": {
+        "ticks": 7574,
+        "ticksPerSecond": 126.21440117315736,
+        "tickMs": {
+          "mean": 3.6885397416291843,
+          "p95": 16.59999990463257,
+          "max": 37.5
+        },
+        "pumpMs": {
+          "mean": 20.190915496668346,
+          "p95": 32.299999952316284,
+          "max": 48
+        },
+        "pumpsOverBudget": 0,
+        "snapshots": 1277,
+        "snapshotsPerSecond": 21.280141312136514,
+        "buildMs": {
+          "mean": 0.7919342213528363,
+          "p95": 1.100000023841858,
+          "max": 2.600000023841858
+        },
+        "postMs": {
+          "mean": 0.11057165281419747,
+          "p95": 0.20000004768371582,
+          "max": 0.7000000476837158
+        },
+        "kB": {
+          "mean": 65.12949968187158,
+          "p95": 93.884765625,
+          "max": 95.279296875
+        },
+        "transferredKB": {
+          "mean": 20,
+          "p95": 20,
+          "max": 20
+        },
+        "withBuildings": 498,
+        "withRoads": 0,
+        "withPower": 0,
+        "fieldShare": {
+          "stats": 1,
+          "vehicles": 1,
+          "stops": 1,
+          "transit": 1,
+          "serviceLoad": 1,
+          "parkLoads": 1,
+          "openSpace": 1,
+          "responders": 1,
+          "growthWaiting": 1,
+          "zonedUnserved": 1,
+          "deathCare": 1,
+          "garbage": 0.5583398590446359,
+          "buildings": 0.3899765074393109
+        }
+      },
+      "long": {
+        "count": 13,
+        "rows": [
+          {
+            "at": 14580.399999976158,
+            "dt": 100.10000000000036,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 59.200000047683716,
+              "trees and lamps sweep": 0,
+              "render call": 12.799999952316284,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "road chunk drain",
+            "dominantMs": 59.200000047683716
+          },
+          {
+            "at": 15071.100000023842,
+            "dt": 100.10000000000036,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 83,
+              "render call": 12.200000047683716,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 83
+          },
+          {
+            "at": 15729.800000071526,
+            "dt": 125.10000000000036,
+            "snapshots": 1,
+            "snapshotMs": 14,
+            "added": 0,
+            "updated": 1,
+            "pipelines": 2,
+            "parts": {
+              "snapshot: buildings": 1.600000023841858,
+              "snapshot: lots": 1.2000000476837158,
+              "snapshot: parked cars": 0.7999999523162842,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.10000002384185791,
+              "road chunk drain": 23.600000023841858,
+              "trees and lamps sweep": 81,
+              "render call": 16.699999928474426,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 81
+          },
+          {
+            "at": 17367,
+            "dt": 125.20000000000073,
+            "snapshots": 1,
+            "snapshotMs": 8,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.3999999761581421,
+              "road chunk drain": 29.899999976158142,
+              "trees and lamps sweep": 78.79999995231628,
+              "render call": 17.600000023841858,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 78.79999995231628
+          },
+          {
+            "at": 17869,
+            "dt": 100.10000000000218,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 80.39999997615814,
+              "render call": 11.700000047683716,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 80.39999997615814
+          },
+          {
+            "at": 18500.700000047684,
+            "dt": 150.10000000000218,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 17.200000047683716,
+              "trees and lamps sweep": 88.69999992847443,
+              "render call": 15.699999928474426,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 88.69999992847443
+          },
+          {
+            "at": 20233.800000071526,
+            "dt": 100.09999999999854,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 81.5,
+              "render call": 11.5,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 81.5
+          },
+          {
+            "at": 20850.600000023842,
+            "dt": 166.59999999999854,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 35.300000071525574,
+              "trees and lamps sweep": 80.29999995231628,
+              "render call": 19.100000023841858,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 80.29999995231628
+          },
+          {
+            "at": 21546.600000023842,
+            "dt": 175,
+            "snapshots": 1,
+            "snapshotMs": 21.899999976158142,
+            "added": 2,
+            "updated": 7,
+            "pipelines": 2,
+            "parts": {
+              "snapshot: buildings": 4.799999952316284,
+              "snapshot: lots": 3.899999976158142,
+              "snapshot: parked cars": 0.6000000238418579,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.10000002384185791,
+              "road chunk drain": 30.600000023841858,
+              "trees and lamps sweep": 78.5,
+              "render call": 34.60000002384186,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 78.5
+          },
+          {
+            "at": 23046.899999976158,
+            "dt": 108,
+            "snapshots": 1,
+            "snapshotMs": 15.400000095367432,
+            "added": 0,
+            "updated": 2,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 1.5,
+              "snapshot: lots": 2.200000047683716,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 79.29999995231628,
+              "render call": 14.600000023841858,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 79.29999995231628
+          },
+          {
+            "at": 24070.800000071526,
+            "dt": 133.10000000000218,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 29.100000023841858,
+              "trees and lamps sweep": 76.69999992847443,
+              "render call": 16.100000023841858,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 76.69999992847443
+          },
+          {
+            "at": 24701.800000071526,
+            "dt": 116.70000000000073,
+            "snapshots": 1,
+            "snapshotMs": 6.899999976158142,
+            "added": 0,
+            "updated": 3,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.2999999523162842,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 76.5,
+              "render call": 15.200000047683716,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 76.5
+          },
+          {
+            "at": 26791.899999976158,
+            "dt": 108.19999999999709,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 79.29999995231628,
+              "render call": 14.299999952316284,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 79.29999995231628
+          }
+        ],
+        "byFlag": {
+          "a road chunk rebuild": 7,
+          "a long render call": 13,
+          "a snapshot arriving": 5,
+          "a building appearing or changing": 4
+        },
+        "byDominant": {
+          "road chunk drain": 1,
+          "trees and lamps sweep": 12
+        }
+      },
+      "reactMsPerSecond": 2.5529503995154204,
+      "gpu": {
+        "pipelines": 9,
+        "perSecond": 0.14997750337449384,
+        "asyncShare": 0,
+        "uniqueLabels": 6,
+        "uniqueSignatures": 9,
+        "repeatsOfSameLabelAndSignature": 0,
+        "withinHalfSecondOfASnapshot": 9,
+        "shaderModules": 14,
+        "uniqueShaderCode": 14,
+        "topMaterials": [
+          [
+            "MeshStandardNodeMaterial",
+            5
+          ],
+          [
+            "ShadowMaterial",
+            4
+          ]
+        ],
+        "writes": {
+          "callsPerSecond": 14402.972887400223,
+          "MBPerSecond": 321.20405277017693,
+          "msPerSecond": 58.4279024920217
+        }
+      },
+      "threads": null,
+      "measures": [
+        {
+          "name": "Update Blocked",
+          "count": 889,
+          "ms": 8459.000002264977
+        },
+        {
+          "name": "​MainDock",
+          "count": 1130,
+          "ms": 1186.7000012397766
+        },
+        {
+          "name": "​CornerButtons",
+          "count": 1130,
+          "ms": 515.2999988794327
+        },
+        {
+          "name": "​CornerButton",
+          "count": 6011,
+          "ms": 412.6999999284744
+        },
+        {
+          "name": "​Base",
+          "count": 9024,
+          "ms": 315.7000012397766
+        },
+        {
+          "name": "Update",
+          "count": 241,
+          "ms": 153.20000052452087
+        },
+        {
+          "name": "​AssetDrawer",
+          "count": 1130,
+          "ms": 6.700000643730164
+        },
+        {
+          "name": "​StatsPanel",
+          "count": 1130,
+          "ms": 3.899999737739563
+        },
+        {
+          "name": "​AdvisorPanel",
+          "count": 1130,
+          "ms": 2.6999999284744263
+        },
+        {
+          "name": "​MilestoneRing",
+          "count": 21,
+          "ms": 2.100000023841858
+        },
+        {
+          "name": "​DemandBar",
+          "count": 31,
+          "ms": 1.4000002145767212
+        },
+        {
+          "name": "Mount",
+          "count": 1,
+          "ms": 0.09999990463256836
+        }
+      ],
+      "longAnimationFrames": 140,
+      "gc": {
+        "events": 0,
+        "ms": 0,
+        "majorMs": 0,
+        "maxMs": 0
+      }
+    },
+    {
+      "run": 3,
+      "settleSeconds": 2.084,
+      "speed": 0,
+      "wallSeconds": 60.009,
+      "buildings": [
+        133,
+        133
+      ],
+      "frame": {
+        "frames": 5577,
+        "mean": 10.759763313609469,
+        "p50": 8.400000000001455,
+        "p95": 16.700000000000728,
+        "max": 25,
+        "over33": 0,
+        "over100": 0
+      },
+      "split": {
+        "frames": 5577,
+        "snapshots": 0,
+        "intervalMs": 10.759763313609469,
+        "frameCallbackMs": 6.875632060948551,
+        "renderMs": 6.7337636721268845,
+        "snapshotHandlersMs": 0,
+        "restMs": 3.884131252660918,
+        "frameLapsMs": {
+          "defer.controlsCuts": 0.002133763603824686,
+          "defer.roadDrain": 0.010256410350460978,
+          "defer.relayBeside": 0.0025641024914270067,
+          "defer.lamps": 0.0009682625879496683,
+          "defer.trees": 0.0006275774865289817,
+          "flushDeferred": 0.0005379235934715278,
+          "camera": 0.01906042648768241,
+          "terrain": 0.0017392862990955437,
+          "waterClouds": 0.017285279161467954,
+          "vehicles": 0.02119419128851628,
+          "serviceVehiclesTransit": 0.0095750399124928,
+          "signals": 0.0021696252721985203,
+          "undergroundSelection": 0.0011834318928122627,
+          "landmarksKitsFarms": 0.015886677643165637,
+          "pedestrians": 0.03148646253784519,
+          "overlayPipeline": 0.0016137709300407313,
+          "render": 6.7337636721268845,
+          "acknowledge": 0.0021875558712586337
+        },
+        "snapshotLapsMs": {},
+        "snapshotMeanMs": 0
+      },
+      "worker": {
+        "ticks": 0,
+        "ticksPerSecond": 0,
+        "tickMs": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "pumpMs": {
+          "mean": 0.00411861634136621,
+          "p95": 0,
+          "max": 0.10000002384185791
+        },
+        "pumpsOverBudget": 0,
+        "snapshots": 0,
+        "snapshotsPerSecond": 0,
+        "buildMs": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "postMs": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "kB": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "transferredKB": {
+          "mean": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "withBuildings": 0,
+        "withRoads": 0,
+        "withPower": 0,
+        "fieldShare": {}
+      },
+      "long": {
+        "count": 0,
+        "rows": [],
+        "byFlag": {},
+        "byDominant": {}
+      },
+      "reactMsPerSecond": 0,
+      "gpu": {
+        "pipelines": 0,
+        "perSecond": 0,
+        "asyncShare": 0,
+        "uniqueLabels": 0,
+        "uniqueSignatures": 0,
+        "repeatsOfSameLabelAndSignature": 0,
+        "withinHalfSecondOfASnapshot": 0,
+        "shaderModules": 0,
+        "uniqueShaderCode": 0,
+        "topMaterials": [],
+        "writes": {
+          "callsPerSecond": 12368.744688296756,
+          "MBPerSecond": 159.59834068763791,
+          "msPerSecond": 29.003982551176257
+        }
+      },
+      "threads": null,
+      "measures": [],
+      "longAnimationFrames": 0,
+      "gc": {
+        "events": 0,
+        "ms": 0,
+        "majorMs": 0,
+        "maxMs": 0
+      }
+    },
+    {
+      "run": 3,
+      "settleSeconds": 2.071,
+      "speed": 1,
+      "wallSeconds": 60.004,
+      "buildings": [
+        136,
+        145
+      ],
+      "frame": {
+        "frames": 5288,
+        "mean": 11.349413767019666,
+        "p50": 8.400000000001455,
+        "p95": 16.700000000004366,
+        "max": 124.79999999999927,
+        "over33": 46,
+        "over100": 5
+      },
+      "split": {
+        "frames": 5288,
+        "snapshots": 200,
+        "intervalMs": 11.349413767019666,
+        "frameCallbackMs": 8.350018912021763,
+        "renderMs": 7.658207262495642,
+        "snapshotHandlersMs": 0.14427004538127045,
+        "restMs": 2.855124809616632,
+        "frameLapsMs": {
+          "defer.controlsCuts": 0.0024205746971713254,
+          "defer.roadDrain": 0.10601361580587551,
+          "defer.relayBeside": 0.009455370582899419,
+          "flushDeferred": 0.0009833584439556105,
+          "camera": 0.01900529525554126,
+          "terrain": 0.0014750377222918166,
+          "waterClouds": 0.01858925862229357,
+          "vehicles": 0.1391263245724694,
+          "serviceVehiclesTransit": 0.038804841564570904,
+          "signals": 0.018683812216082066,
+          "undergroundSelection": 0.0013993948292263336,
+          "landmarksKitsFarms": 0.01662254153149211,
+          "pedestrians": 0.02543494662160051,
+          "overlayPipeline": 0.0020423601416704696,
+          "render": 7.658207262495642,
+          "acknowledge": 0.003347201196761427,
+          "defer.lamps": 0.05567322247598247,
+          "defer.trees": 0.23177004536774443
+        },
+        "snapshotLapsMs": {
+          "progressSites": 0.009568835035214445,
+          "ui.stats": 0.002931165014380947,
+          "autosave": 0.00009455370650529501,
+          "ui.statsHistory": 0.000888804895253838,
+          "advisor": 0.0005862330073848615,
+          "daylight": 0.002685325251224362,
+          "roadMirror": 0.00013237515303803643,
+          "roadsOther": 0.000018910723266370718,
+          "zones": 0.00003782146907610179,
+          "relayBeside": 0.00007564296069556393,
+          "yards": 0.017511346404202585,
+          "kitLoads": 0.0003593041027548093,
+          "plat": 0.00013237519812475714,
+          "pipesPowerLines": 0.00005673221488583286,
+          "waterFoul": 0.00001891074580973107,
+          "powerWaterCoverage": 0.00001891074580973107,
+          "vehicles.setBuffer": 0.00032148263367870754,
+          "stopsTransit": 0.012991679215214796,
+          "incidentsDistricts": 0.0002458396053530625,
+          "garbage": 0.042435703520154446,
+          "ui.service": 0.0017965204010572447,
+          "flushPoles": 0.002288199679393451,
+          "bld.face": 0.00003782149161946214,
+          "bld.lots": 0.01567700457915596,
+          "bld.instancer": 0.004670953065292196,
+          "bld.farms": 0.0001701966446574986,
+          "bld.massing": 0.0007375190189494307,
+          "bld.sites": 0.0016263237338563859,
+          "bld.roofProps": 0.0006618759680804254,
+          "bld.buildingKit": 0.0022881996568500907,
+          "bld.houseRoofs": 0.0034417549483534426,
+          "bld.garages": 0.00013237519812475714,
+          "bld.builtIns": 0.00018910741301059002,
+          "bld.parkedCars": 0.003385022665837529,
+          "bld.lotGrounds": 0.0007942511211184619,
+          "bld.landmarksKits": 0.0003025718653256161,
+          "bld.pedestrians": 0.00047276853252647505,
+          "bld.roadGround": 0.008623298037791577,
+          "bld.known": 0.00005673221488583286,
+          "bld.driveways": 0.005521936423839852,
+          "ui.selection": 0
+        },
+        "snapshotMeanMs": 3.8144999998807907
+      },
+      "worker": {
+        "ticks": 408,
+        "ticksPerSecond": 6.799546696886875,
+        "tickMs": {
+          "mean": 4.478921566523757,
+          "p95": 18.700000047683716,
+          "max": 43.39999997615814
+        },
+        "pumpMs": {
+          "mean": 1.6529844634764914,
+          "p95": 8.199999928474426,
+          "max": 44.300000071525574
+        },
+        "pumpsOverBudget": 0,
+        "snapshots": 204,
+        "snapshotsPerSecond": 3.3997733484434374,
+        "buildMs": {
+          "mean": 0.7220588238800273,
+          "p95": 0.9000000953674316,
+          "max": 1.100000023841858
+        },
+        "postMs": {
+          "mean": 0.10441176330342013,
+          "p95": 0.20000004768371582,
+          "max": 0.2999999523162842
+        },
+        "kB": {
+          "mean": 41.716787300857845,
+          "p95": 93.685546875,
+          "max": 94.623046875
+        },
+        "transferredKB": {
+          "mean": 20,
+          "p95": 20,
+          "max": 20
+        },
+        "withBuildings": 58,
+        "withRoads": 0,
+        "withPower": 0,
+        "fieldShare": {
+          "stats": 1,
+          "vehicles": 1,
+          "stops": 1,
+          "transit": 1,
+          "serviceLoad": 1,
+          "parkLoads": 1,
+          "openSpace": 1,
+          "responders": 1,
+          "growthWaiting": 1,
+          "zonedUnserved": 1,
+          "deathCare": 1,
+          "garbage": 0.19607843137254902,
+          "buildings": 0.28431372549019607
+        }
+      },
+      "long": {
+        "count": 5,
+        "rows": [
+          {
+            "at": 27064,
+            "dt": 124.79999999999927,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 1,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 34.300000071525574,
+              "trees and lamps sweep": 0,
+              "render call": 22.200000047683716,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "road chunk drain",
+            "dominantMs": 34.300000071525574
+          },
+          {
+            "at": 27220.5,
+            "dt": 116.79999999999927,
+            "snapshots": 1,
+            "snapshotMs": 0.5999999046325684,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 1,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.09999990463256836,
+              "road chunk drain": 22.399999976158142,
+              "trees and lamps sweep": 83.60000002384186,
+              "render call": 11.400000095367432,
+              "garbage collection": 0,
+              "react": 0.5
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 83.60000002384186
+          },
+          {
+            "at": 41036.10000002384,
+            "dt": 116.59999999999854,
+            "snapshots": 1,
+            "snapshotMs": 0.5,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.10000002384185791,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 102.5,
+              "render call": 10.899999976158142,
+              "garbage collection": 0,
+              "react": 0.6000000238418579
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 102.5
+          },
+          {
+            "at": 50041.10000002384,
+            "dt": 116.69999999999709,
+            "snapshots": 1,
+            "snapshotMs": 0.8000000715255737,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 0.09999990463256836,
+              "trees and lamps sweep": 104,
+              "render call": 13.399999976158142,
+              "garbage collection": 0,
+              "react": 0.9000000953674316
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 104
+          },
+          {
+            "at": 71009.39999997616,
+            "dt": 100.09999999999127,
+            "snapshots": 1,
+            "snapshotMs": 0.5,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 85.5,
+              "render call": 11.5,
+              "garbage collection": 0,
+              "react": 0.6000000238418579
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 85.5
+          }
+        ],
+        "byFlag": {
+          "a road chunk rebuild": 2,
+          "a long render call": 5,
+          "a snapshot arriving": 4
+        },
+        "byDominant": {
+          "road chunk drain": 1,
+          "trees and lamps sweep": 4
+        }
+      },
+      "reactMsPerSecond": 1.3782414493779487,
+      "gpu": {
+        "pipelines": 1,
+        "perSecond": 0.01666555562962469,
+        "asyncShare": 0,
+        "uniqueLabels": 1,
+        "uniqueSignatures": 1,
+        "repeatsOfSameLabelAndSignature": 0,
+        "withinHalfSecondOfASnapshot": 1,
+        "shaderModules": 2,
+        "uniqueShaderCode": 2,
+        "topMaterials": [
+          [
+            "ShadowMaterial",
+            1
+          ]
+        ],
+        "writes": {
+          "callsPerSecond": 13421.02193187121,
+          "MBPerSecond": 184.25902140378142,
+          "msPerSecond": 33.55109667382267
+        }
+      },
+      "threads": null,
+      "measures": [
+        {
+          "name": "Update Blocked",
+          "count": 65,
+          "ms": 626.6999998092651
+        },
+        {
+          "name": "​MainDock",
+          "count": 200,
+          "ms": 213.09999907016754
+        },
+        {
+          "name": "​CornerButtons",
+          "count": 200,
+          "ms": 86.10000050067902
+        },
+        {
+          "name": "Update",
+          "count": 135,
+          "ms": 82.69999992847443
+        },
+        {
+          "name": "​CornerButton",
+          "count": 1059,
+          "ms": 68.80000078678131
+        },
+        {
+          "name": "​Base",
+          "count": 1599,
+          "ms": 58.39999973773956
+        },
+        {
+          "name": "​StatsPanel",
+          "count": 200,
+          "ms": 1.0999999046325684
+        },
+        {
+          "name": "​AssetDrawer",
+          "count": 200,
+          "ms": 0.7999999523162842
+        },
+        {
+          "name": "​DemandBar",
+          "count": 16,
+          "ms": 0.5999999046325684
+        },
+        {
+          "name": "​AdvisorPanel",
+          "count": 200,
+          "ms": 0.5
+        },
+        {
+          "name": "​MilestoneRing",
+          "count": 5,
+          "ms": 0.49999988079071045
+        }
+      ],
+      "longAnimationFrames": 32,
+      "gc": {
+        "events": 0,
+        "ms": 0,
+        "majorMs": 0,
+        "maxMs": 0
+      }
+    },
+    {
+      "run": 3,
+      "settleSeconds": 2.084,
+      "speed": 2,
+      "wallSeconds": 60.011,
+      "buildings": [
+        137,
+        178
+      ],
+      "frame": {
+        "frames": 4672,
+        "mean": 12.849400684931506,
+        "p50": 8.400000000001455,
+        "p95": 25,
+        "max": 200.10000000000036,
+        "over33": 181,
+        "over100": 15
+      },
+      "split": {
+        "frames": 4672,
+        "snapshots": 790,
+        "intervalMs": 12.849400684931506,
+        "frameCallbackMs": 10.107470034149616,
+        "renderMs": 8.194049657462802,
+        "snapshotHandlersMs": 0.6713398974899152,
+        "restMs": 2.0705907532919756,
+        "frameLapsMs": {
+          "defer.controlsCuts": 0.0036601027958605386,
+          "defer.roadDrain": 0.44886558199275844,
+          "defer.relayBeside": 0.04244434927934653,
+          "flushDeferred": 0.0012842466518895267,
+          "camera": 0.01868578758447954,
+          "terrain": 0.001412671161432789,
+          "waterClouds": 0.01800085642464357,
+          "vehicles": 0.15736301261166188,
+          "serviceVehiclesTransit": 0.040025685135632344,
+          "signals": 0.020847602249824838,
+          "undergroundSelection": 0.0015196918114407422,
+          "landmarksKitsFarms": 0.02069777393177764,
+          "pedestrians": 0.02870291178050923,
+          "overlayPipeline": 0.0016909246524311093,
+          "render": 8.194049657462802,
+          "acknowledge": 0.006720890661012636,
+          "defer.lamps": 0.1968535959261329,
+          "defer.trees": 0.90338184944775
+        },
+        "snapshotLapsMs": {
+          "progressSites": 0.037992294469516574,
+          "ui.stats": 0.014276541386769242,
+          "autosave": 0.00025684929975908097,
+          "ui.statsHistory": 0.0039811644907275295,
+          "advisor": 0.003146404145311003,
+          "daylight": 0.011536815114421388,
+          "roadMirror": 0.0006421233131869198,
+          "roadsOther": 0.0001926369556825455,
+          "zones": 0.00010702057346089245,
+          "relayBeside": 0.00019263700671391944,
+          "yards": 0.10248287670212249,
+          "kitLoads": 0.002226027290094389,
+          "plat": 0.000898972434336192,
+          "pipesPowerLines": 0.00023544518506690248,
+          "waterFoul": 0.00006421234407653547,
+          "powerWaterCoverage": 0.00019263700671391944,
+          "vehicles.setBuffer": 0.0015410959516486077,
+          "stopsTransit": 0.059931506619673884,
+          "incidentsDistricts": 0.0009203767276381793,
+          "garbage": 0.19182363019822396,
+          "ui.service": 0.00740582189739567,
+          "flushPoles": 0.010402397418471232,
+          "bld.face": 0.0003852740134278389,
+          "bld.lots": 0.08092893836126752,
+          "bld.instancer": 0.020547945103416704,
+          "bld.farms": 0.0010702054539363677,
+          "bld.massing": 0.004130993217025718,
+          "bld.sites": 0.007063356215414936,
+          "bld.roofProps": 0.0013056507155503312,
+          "bld.buildingKit": 0.009952910805809987,
+          "bld.houseRoofs": 0.019392123343805745,
+          "bld.garages": 0.00036386987321997344,
+          "bld.builtIns": 0.000256849248727707,
+          "bld.parkedCars": 0.012564212313457711,
+          "bld.lotGrounds": 0.001990582181574547,
+          "bld.landmarksKits": 0.0018407536083704804,
+          "bld.pedestrians": 0.001862157723062659,
+          "bld.roadGround": 0.03071489718372691,
+          "bld.known": 0.00021404107037472397,
+          "bld.driveways": 0.024464897173520638,
+          "ui.selection": 0.00004280822938435698
+        },
+        "snapshotMeanMs": 3.9702531659150426
+      },
+      "worker": {
+        "ticks": 1796,
+        "ticksPerSecond": 29.92784656146373,
+        "tickMs": {
+          "mean": 3.920657015922075,
+          "p95": 16.5,
+          "max": 37.39999997615814
+        },
+        "pumpMs": {
+          "mean": 5.738158872327543,
+          "p95": 19.600000023841858,
+          "max": 38.299999952316284
+        },
+        "pumpsOverBudget": 0,
+        "snapshots": 858,
+        "snapshotsPerSecond": 14.297378813884121,
+        "buildMs": {
+          "mean": 0.7117715643280313,
+          "p95": 0.9000000953674316,
+          "max": 1.899999976158142
+        },
+        "postMs": {
+          "mean": 0.09696969591376386,
+          "p95": 0.20000004768371582,
+          "max": 0.6000000238418579
+        },
+        "kB": {
+          "mean": 42.14251893939394,
+          "p95": 93.85546875,
+          "max": 94.44140625
+        },
+        "transferredKB": {
+          "mean": 20,
+          "p95": 20,
+          "max": 20
+        },
+        "withBuildings": 272,
+        "withRoads": 0,
+        "withPower": 0,
+        "fieldShare": {
+          "stats": 1,
+          "vehicles": 1,
+          "stops": 1,
+          "transit": 1,
+          "serviceLoad": 1,
+          "parkLoads": 1,
+          "openSpace": 1,
+          "responders": 1,
+          "growthWaiting": 1,
+          "zonedUnserved": 1,
+          "deathCare": 1,
+          "buildings": 0.317016317016317,
+          "garbage": 0.20279720279720279
+        }
+      },
+      "long": {
+        "count": 15,
+        "rows": [
+          {
+            "at": 13716.799999952316,
+            "dt": 200.10000000000036,
+            "snapshots": 1,
+            "snapshotMs": 5.800000071525574,
+            "added": 0,
+            "updated": 1,
+            "pipelines": 1,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 32,
+              "trees and lamps sweep": 88.70000004768372,
+              "render call": 26.200000047683716,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 88.70000004768372
+          },
+          {
+            "at": 17434.799999952316,
+            "dt": 100.20000000000073,
+            "snapshots": 1,
+            "snapshotMs": 7.299999952316284,
+            "added": 0,
+            "updated": 1,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 93.39999997615814,
+              "render call": 11.699999928474426,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 93.39999997615814
+          },
+          {
+            "at": 19629.600000023842,
+            "dt": 108.09999999999854,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 87.79999995231628,
+              "render call": 11.199999928474426,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 87.79999995231628
+          },
+          {
+            "at": 24953.5,
+            "dt": 158.40000000000146,
+            "snapshots": 1,
+            "snapshotMs": 0.7000000476837158,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 59.5,
+              "trees and lamps sweep": 81.09999990463257,
+              "render call": 15.899999976158142,
+              "garbage collection": 0,
+              "react": 0.6000000238418579
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 81.09999990463257
+          },
+          {
+            "at": 29847.399999976158,
+            "dt": 100.19999999999709,
+            "snapshots": 1,
+            "snapshotMs": 8.700000047683716,
+            "added": 0,
+            "updated": 2,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 88.60000002384186,
+              "render call": 12.100000023841858,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 88.60000002384186
+          },
+          {
+            "at": 33536.10000002384,
+            "dt": 108.40000000000146,
+            "snapshots": 1,
+            "snapshotMs": 0.7000000476837158,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 2,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 22.600000023841858,
+              "trees and lamps sweep": 0,
+              "render call": 73.89999997615814,
+              "garbage collection": 0,
+              "react": 0.7000000476837158
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "render call",
+            "dominantMs": 73.89999997615814
+          },
+          {
+            "at": 33680.799999952316,
+            "dt": 150,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 2,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 48.5,
+              "trees and lamps sweep": 81.60000002384186,
+              "render call": 12.400000095367432,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 81.60000002384186
+          },
+          {
+            "at": 34311.10000002384,
+            "dt": 108.40000000000146,
+            "snapshots": 1,
+            "snapshotMs": 0.7000000476837158,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 12.899999976158142,
+              "trees and lamps sweep": 77.20000004768372,
+              "render call": 12.100000023841858,
+              "garbage collection": 0,
+              "react": 0.5
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 77.20000004768372
+          },
+          {
+            "at": 38091,
+            "dt": 100.20000000000437,
+            "snapshots": 1,
+            "snapshotMs": 6.299999952316284,
+            "added": 0,
+            "updated": 1,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 84.79999995231628,
+              "render call": 11.299999952316284,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 84.79999995231628
+          },
+          {
+            "at": 39122.699999928474,
+            "dt": 100.09999999999854,
+            "snapshots": 1,
+            "snapshotMs": 0.7000000476837158,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.30000007152557373,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 81.29999995231628,
+              "render call": 16.5,
+              "garbage collection": 0,
+              "react": 0.6000000238418579
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 81.29999995231628
+          },
+          {
+            "at": 40689.799999952316,
+            "dt": 133.5,
+            "snapshots": 1,
+            "snapshotMs": 0.6999999284744263,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 36.39999997615814,
+              "trees and lamps sweep": 77.09999990463257,
+              "render call": 21.199999928474426,
+              "garbage collection": 0,
+              "react": 0.6999999284744263
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 77.09999990463257
+          },
+          {
+            "at": 43274.10000002384,
+            "dt": 125.09999999999854,
+            "snapshots": 1,
+            "snapshotMs": 0.6000000238418579,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.10000002384185791,
+              "road chunk drain": 27.5,
+              "trees and lamps sweep": 78.20000004768372,
+              "render call": 17.40000009536743,
+              "garbage collection": 0,
+              "react": 0.6000000238418579
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 78.20000004768372
+          },
+          {
+            "at": 44969.299999952316,
+            "dt": 100.09999999999854,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 79.80000007152557,
+              "render call": 11.5,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 79.80000007152557
+          },
+          {
+            "at": 54143.10000002384,
+            "dt": 158.39999999999418,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 28.5,
+              "trees and lamps sweep": 76.79999995231628,
+              "render call": 24.399999976158142,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 76.79999995231628
+          },
+          {
+            "at": 56913.5,
+            "dt": 116.80000000000291,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 18.300000071525574,
+              "trees and lamps sweep": 75.89999997615814,
+              "render call": 12.699999928474426,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 75.89999997615814
+          }
+        ],
+        "byFlag": {
+          "a snapshot arriving": 10,
+          "a building appearing or changing": 4,
+          "a road chunk rebuild": 9,
+          "a long render call": 15
+        },
+        "byDominant": {
+          "trees and lamps sweep": 14,
+          "render call": 1
+        }
+      },
+      "reactMsPerSecond": 5.370682046790491,
+      "gpu": {
+        "pipelines": 8,
+        "perSecond": 0.1333088933695489,
+        "asyncShare": 0,
+        "uniqueLabels": 5,
+        "uniqueSignatures": 8,
+        "repeatsOfSameLabelAndSignature": 0,
+        "withinHalfSecondOfASnapshot": 6,
+        "shaderModules": 14,
+        "uniqueShaderCode": 14,
+        "topMaterials": [
+          [
+            "ShadowMaterial",
+            4
+          ],
+          [
+            "MeshStandardNodeMaterial",
+            4
+          ]
+        ],
+        "writes": {
+          "callsPerSecond": 13810.518071686856,
+          "MBPerSecond": 229.94113053862486,
+          "msPerSecond": 45.901584829054656
+        }
+      },
+      "threads": null,
+      "measures": [
+        {
+          "name": "Update Blocked",
+          "count": 276,
+          "ms": 2620.4999994039536
+        },
+        {
+          "name": "​MainDock",
+          "count": 790,
+          "ms": 834.7999994754791
+        },
+        {
+          "name": "​CornerButtons",
+          "count": 790,
+          "ms": 336.6000007390976
+        },
+        {
+          "name": "Update",
+          "count": 515,
+          "ms": 322.2000002861023
+        },
+        {
+          "name": "​CornerButton",
+          "count": 4186,
+          "ms": 273.29999935626984
+        },
+        {
+          "name": "​Base",
+          "count": 6362,
+          "ms": 226.99999797344208
+        },
+        {
+          "name": "​AssetDrawer",
+          "count": 790,
+          "ms": 3.3999998569488525
+        },
+        {
+          "name": "​StatsPanel",
+          "count": 790,
+          "ms": 2.800000309944153
+        },
+        {
+          "name": "​MilestoneRing",
+          "count": 21,
+          "ms": 2.1999995708465576
+        },
+        {
+          "name": "​DemandBar",
+          "count": 30,
+          "ms": 1.4999995231628418
+        },
+        {
+          "name": "​AdvisorPanel",
+          "count": 790,
+          "ms": 0.7000000476837158
+        },
+        {
+          "name": "Mount",
+          "count": 1,
+          "ms": 0.10000002384185791
+        }
+      ],
+      "longAnimationFrames": 114,
+      "gc": {
+        "events": 0,
+        "ms": 0,
+        "majorMs": 0,
+        "maxMs": 0
+      }
+    },
+    {
+      "run": 3,
+      "settleSeconds": 2.081,
+      "speed": 4,
+      "wallSeconds": 60.005,
+      "buildings": [
+        147,
+        181
+      ],
+      "frame": {
+        "frames": 3993,
+        "mean": 15.055271725519658,
+        "p50": 8.400000000001455,
+        "p95": 33.599999999998545,
+        "max": 175.29999999999927,
+        "over33": 322,
+        "over100": 13
+      },
+      "split": {
+        "frames": 3993,
+        "snapshots": 1123,
+        "intervalMs": 15.055271725519658,
+        "frameCallbackMs": 11.247608313636913,
+        "renderMs": 8.955497120545079,
+        "snapshotHandlersMs": 2.1945905340306,
+        "restMs": 1.6130728778521446,
+        "frameLapsMs": {
+          "defer.controlsCuts": 0.007538191722265139,
+          "defer.roadDrain": 0.4389932379219844,
+          "defer.relayBeside": 0.04192336585448256,
+          "flushDeferred": 0.001202103699355265,
+          "camera": 0.018382168938693863,
+          "terrain": 0.0016278487651413198,
+          "waterClouds": 0.016228399777095955,
+          "vehicles": 0.13255697388771986,
+          "serviceVehiclesTransit": 0.04432757286508371,
+          "signals": 0.020035061148393433,
+          "undergroundSelection": 0.0017781115223105737,
+          "landmarksKitsFarms": 0.026095667041813913,
+          "pedestrians": 0.03248184341671411,
+          "overlayPipeline": 0.0019033309244852808,
+          "render": 8.955497120545079,
+          "acknowledge": 0.007037315576440136,
+          "defer.lamps": 0.134435261636338,
+          "defer.trees": 1.3641121963973395
+        },
+        "snapshotLapsMs": {
+          "progressSites": 0.036789381590637084,
+          "ui.stats": 0.024417731029301278,
+          "autosave": 0.0005008765339343851,
+          "ui.statsHistory": 0.006836964526989691,
+          "advisor": 0.005008765608034963,
+          "daylight": 0.021738041620519625,
+          "roadMirror": 0.0009015777073436711,
+          "roadsOther": 0.0003756574004507889,
+          "zones": 0.0003756574303053568,
+          "relayBeside": 0.0003756574004507889,
+          "yards": 0.44610568535468226,
+          "kitLoads": 0.0032807413330957044,
+          "plat": 0.0019033310439035523,
+          "pipesPowerLines": 0.00035061356778315605,
+          "waterFoul": 0.00012521907377446053,
+          "powerWaterCoverage": 0.0002754820100711218,
+          "vehicles.setBuffer": 0.0023290759305621997,
+          "stopsTransit": 0.10313047766834758,
+          "incidentsDistricts": 0.0012271475021683302,
+          "garbage": 0.9121963435953314,
+          "ui.service": 0.01610318103172174,
+          "flushPoles": 0.013924367709055958,
+          "bld.face": 0.0010267967512635637,
+          "bld.lots": 0.2851490107748164,
+          "bld.instancer": 0.05787628394990764,
+          "bld.farms": 0.0020535937712182384,
+          "bld.massing": 0.01382419216940345,
+          "bld.sites": 0.006210868859571709,
+          "bld.roofProps": 0.001051840733204036,
+          "bld.buildingKit": 0.03513648860471875,
+          "bld.houseRoofs": 0.04818432297648089,
+          "bld.garages": 0.0006761832431895435,
+          "bld.builtIns": 0.0006511395000856143,
+          "bld.parkedCars": 0.03996994714524374,
+          "bld.lotGrounds": 0.0016028047234917116,
+          "bld.landmarksKits": 0.00535937929523639,
+          "bld.pedestrians": 0.008139243706288327,
+          "bld.roadGround": 0.01948409736708773,
+          "bld.known": 0.0002504382968217605,
+          "bld.driveways": 0.0667918854239827,
+          "ui.selection": 0.0002003506314864948
+        },
+        "snapshotMeanMs": 7.803205701143532
+      },
+      "worker": {
+        "ticks": 7568,
+        "ticksPerSecond": 126.12282309807516,
+        "tickMs": {
+          "mean": 3.6575449257931547,
+          "p95": 16.299999952316284,
+          "max": 36
+        },
+        "pumpMs": {
+          "mean": 19.98738548182702,
+          "p95": 31.899999976158142,
+          "max": 43.800000071525574
+        },
+        "pumpsOverBudget": 0,
+        "snapshots": 1265,
+        "snapshotsPerSecond": 21.081576535288725,
+        "buildMs": {
+          "mean": 0.7671146281623087,
+          "p95": 1,
+          "max": 1.9000000953674316
+        },
+        "postMs": {
+          "mean": 0.1139920937685156,
+          "p95": 0.20000004768371582,
+          "max": 0.6000000238418579
+        },
+        "kB": {
+          "mean": 65.3182003458498,
+          "p95": 93.884765625,
+          "max": 95.279296875
+        },
+        "transferredKB": {
+          "mean": 20,
+          "p95": 20,
+          "max": 20
+        },
+        "withBuildings": 492,
+        "withRoads": 0,
+        "withPower": 0,
+        "fieldShare": {
+          "stats": 1,
+          "vehicles": 1,
+          "stops": 1,
+          "transit": 1,
+          "serviceLoad": 1,
+          "parkLoads": 1,
+          "openSpace": 1,
+          "responders": 1,
+          "growthWaiting": 1,
+          "zonedUnserved": 1,
+          "deathCare": 1,
+          "garbage": 0.5612648221343873,
+          "buildings": 0.38893280632411065
+        }
+      },
+      "long": {
+        "count": 13,
+        "rows": [
+          {
+            "at": 15238.899999976158,
+            "dt": 166.89999999999964,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 1,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 21.700000047683716,
+              "trees and lamps sweep": 84.89999997615814,
+              "render call": 24.399999976158142,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 84.89999997615814
+          },
+          {
+            "at": 16109.200000047684,
+            "dt": 116.70000000000073,
+            "snapshots": 1,
+            "snapshotMs": 15,
+            "added": 0,
+            "updated": 4,
+            "pipelines": 2,
+            "parts": {
+              "snapshot: buildings": 1.399999976158142,
+              "snapshot: lots": 1.5,
+              "snapshot: parked cars": 0.8999999761581421,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.10000002384185791,
+              "road chunk drain": 22.399999976158142,
+              "trees and lamps sweep": 0,
+              "render call": 78.09999990463257,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "render call",
+            "dominantMs": 78.09999990463257
+          },
+          {
+            "at": 16507.100000023842,
+            "dt": 141.8000000000011,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 22.600000023841858,
+              "trees and lamps sweep": 80.5,
+              "render call": 15.100000023841858,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 80.5
+          },
+          {
+            "at": 17138.399999976158,
+            "dt": 133.20000000000073,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 17.399999976158142,
+              "trees and lamps sweep": 76.39999997615814,
+              "render call": 15.5,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 76.39999997615814
+          },
+          {
+            "at": 17765.5,
+            "dt": 116.79999999999927,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 8.399999976158142,
+              "trees and lamps sweep": 84.39999997615814,
+              "render call": 12.200000047683716,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 84.39999997615814
+          },
+          {
+            "at": 18900.200000047684,
+            "dt": 175.29999999999927,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 59.89999997615814,
+              "trees and lamps sweep": 80.70000004768372,
+              "render call": 15.600000023841858,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 80.70000004768372
+          },
+          {
+            "at": 20602.700000047684,
+            "dt": 100.19999999999709,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 77.79999995231628,
+              "render call": 11.599999904632568,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 77.79999995231628
+          },
+          {
+            "at": 21208.100000023842,
+            "dt": 150.20000000000073,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 25,
+              "trees and lamps sweep": 79.5,
+              "render call": 20.5,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 79.5
+          },
+          {
+            "at": 21870.899999976158,
+            "dt": 149.79999999999927,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 2,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 27.399999976158142,
+              "trees and lamps sweep": 76.79999995231628,
+              "render call": 27.90000009536743,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 76.79999995231628
+          },
+          {
+            "at": 23640.5,
+            "dt": 100.09999999999854,
+            "snapshots": 1,
+            "snapshotMs": 10.700000047683716,
+            "added": 1,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 3.100000023841858,
+              "snapshot: lots": 0.7000000476837158,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.30000007152557373,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 88.5,
+              "render call": 12.399999976158142,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 88.5
+          },
+          {
+            "at": 24626.899999976158,
+            "dt": 116.90000000000146,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 14.100000023841858,
+              "trees and lamps sweep": 76.89999997615814,
+              "render call": 13.899999976158142,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a road chunk rebuild",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 76.89999997615814
+          },
+          {
+            "at": 25261.700000047684,
+            "dt": 116.60000000000218,
+            "snapshots": 0,
+            "snapshotMs": 0,
+            "added": 0,
+            "updated": 0,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 82.89999997615814,
+              "render call": 14.300000071525574,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 82.89999997615814
+          },
+          {
+            "at": 30100.399999976158,
+            "dt": 108,
+            "snapshots": 1,
+            "snapshotMs": 6.799999952316284,
+            "added": 0,
+            "updated": 1,
+            "pipelines": 0,
+            "parts": {
+              "snapshot: buildings": 0,
+              "snapshot: lots": 0,
+              "snapshot: parked cars": 0,
+              "snapshot: roads": 0,
+              "snapshot: ui": 0.20000004768371582,
+              "road chunk drain": 0,
+              "trees and lamps sweep": 92.10000002384186,
+              "render call": 11.399999976158142,
+              "garbage collection": 0,
+              "react": 0
+            },
+            "flags": [
+              "a snapshot arriving",
+              "a building appearing or changing",
+              "a long render call"
+            ],
+            "dominant": "trees and lamps sweep",
+            "dominantMs": 92.10000002384186
+          }
+        ],
+        "byFlag": {
+          "a road chunk rebuild": 9,
+          "a long render call": 13,
+          "a snapshot arriving": 3,
+          "a building appearing or changing": 3
+        },
+        "byDominant": {
+          "trees and lamps sweep": 12,
+          "render call": 1
+        }
+      },
+      "reactMsPerSecond": 2.5897841723340123,
+      "gpu": {
+        "pipelines": 9,
+        "perSecond": 0.14998750104157987,
+        "asyncShare": 0,
+        "uniqueLabels": 6,
+        "uniqueSignatures": 9,
+        "repeatsOfSameLabelAndSignature": 0,
+        "withinHalfSecondOfASnapshot": 9,
+        "shaderModules": 14,
+        "uniqueShaderCode": 14,
+        "topMaterials": [
+          [
+            "MeshStandardNodeMaterial",
+            5
+          ],
+          [
+            "ShadowMaterial",
+            4
+          ]
+        ],
+        "writes": {
+          "callsPerSecond": 14077.243563036413,
+          "MBPerSecond": 315.5434451990451,
+          "msPerSecond": 58.73177220807275
+        }
+      },
+      "threads": null,
+      "measures": [
+        {
+          "name": "Update Blocked",
+          "count": 887,
+          "ms": 8438.700000166893
+        },
+        {
+          "name": "​MainDock",
+          "count": 1123,
+          "ms": 1187.2000025510788
+        },
+        {
+          "name": "​CornerButtons",
+          "count": 1123,
+          "ms": 489.90000104904175
+        },
+        {
+          "name": "​CornerButton",
+          "count": 5952,
+          "ms": 391.5000025033951
+        },
+        {
+          "name": "​Base",
+          "count": 9149,
+          "ms": 330.3999981880188
+        },
+        {
+          "name": "Update",
+          "count": 237,
+          "ms": 155.3999992609024
+        },
+        {
+          "name": "​AssetDrawer",
+          "count": 1123,
+          "ms": 5.899999737739563
+        },
+        {
+          "name": "​MilestoneRing",
+          "count": 22,
+          "ms": 4.200000286102295
+        },
+        {
+          "name": "​StatsPanel",
+          "count": 1123,
+          "ms": 3.799999475479126
+        },
+        {
+          "name": "​AdvisorPanel",
+          "count": 1123,
+          "ms": 1.6000001430511475
+        },
+        {
+          "name": "​DemandBar",
+          "count": 41,
+          "ms": 1.5999999046325684
+        },
+        {
+          "name": "Mount",
+          "count": 1,
+          "ms": 0.10000002384185791
+        }
+      ],
+      "longAnimationFrames": 136,
+      "gc": {
+        "events": 0,
+        "ms": 0,
+        "majorMs": 0,
+        "maxMs": 0
+      }
+    }
+  ],
+  "churn": [
+    {
+      "speed": 1,
+      "pipelinesPerSecond": 0,
+      "topMaterials": []
+    },
+    {
+      "speed": 2,
+      "pipelinesPerSecond": 0.14996250937265684,
+      "topMaterials": [
+        [
+          "MeshStandardNodeMaterial",
+          2
+        ],
+        [
+          "ShadowMaterial",
+          1
+        ]
+      ]
+    },
+    {
+      "speed": 4,
+      "pipelinesPerSecond": 0,
+      "topMaterials": []
+    }
+  ],
+  "traced": [],
+  "dawn": []
+}

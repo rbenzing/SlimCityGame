@@ -11,6 +11,8 @@
 - An instanced pool draws its live instances; it never draws a full count with the unused slots hidden `[R-render-056]`.
 - A frame-time figure names the buildings standing, the card and that the read was settled `[R-process-012]`.
 - Rank a cost by frame ms above the display's cap and by GPU ms below it `[R-process-012]`.
+- A renderer keeps its meshes while what they are drawn from is unchanged `[R-render-058]`.
+- A frame time for play is read with the sim running `[R-process-013]`.
 - A cut merges with its gain measured by the probe on both cards; a cut the player can see is the user's choice.
 
 **Numbers:**
@@ -24,11 +26,11 @@
 | `INSTANCE_CELL_CHUNKS` | 2      | chunks    | a cell of 32 tiles, 640 m; lowest frame of 1, 2, 4 |
 | `CELL_MESH_FLOOR`      | 1,025  | slots     | three's attribute path: one pipeline for a kind    |
 
-**Code:** `tools/probes/frame-budget.mjs` `--ablate --census --profile` — the cost mode; `src/render/framecostprobe.ts` — dev-only switches and the mesh census; `src/render/vehicles.ts` `VehicleRenderer`, `VehicleKitPool` — the pools the first cut changes.
+**Code:** `tools/probes/frame-budget.mjs` `--ablate --census --profile` — the cost mode; `src/render/framecostprobe.ts` — dev-only switches and the mesh census; `src/render/vehicles.ts` `VehicleRenderer`, `VehicleKitPool` — the pools the first cut changes; `tools/probes/sim-cost.mjs` — the frame with the sim running; `src/render/transit.ts` `pictureKey` — what a kept picture is keyed on.
 
-**Tests:** `src/render/framecostprobe.test.ts` — the census counts triangles, live instances and instances in view; a switch hides its group only.
+**Tests:** `src/render/framecostprobe.test.ts` — the census counts triangles, live instances and instances in view; a switch hides its group only. `src/render/transit.test.ts` — the same lines keep the same meshes.
 
-**Open:** slice 1 is built and the target is not yet met; slices 2 and 3 and the items under "Not known yet" are logged in [the roadmap](../ROADMAP.md).
+**Open:** slice 1 and the snapshot fix are built and the target is not yet met; slices 2 and 3 and the items under "Not known yet" are logged in [the roadmap](../ROADMAP.md).
 
 ## What a city of 5,000 costs today
 
@@ -124,11 +126,30 @@ Splitting a layer by cell adds draws, and each draw is a buffer write on the pag
 
 The figure of 29 to 47 ms for "a city of 3,000 buildings" was wrong twice. The probe's `--buildings` is a target: 3,000 stood 1,396, since the placement rules refuse more than half. And the frames were read within 30 seconds of the build, while the page's render call was still settling. Settled, the 1,396-building city holds 60 frames a second on the integrated card. Standing counts by target: 500 stood 198; 1,500 stood 681; 6,000 stood 2,812; 13,700 stood 5,023.
 
+## With the sim running
+
+A grown town of 983 people with bus lines, bus stops and a landfill, oblique view, 60 seconds at each speed. Mean frame ms, then frames over 100 ms in the minute, before and after the fix below.
+
+| Speed  | Integrated frame | Integrated long frames | Discrete frame | Discrete long frames |
+| ------ | ---------------- | ---------------------- | -------------- | -------------------- |
+| Paused | 11.5 to 10.8     | 0                      | 8.7 to 8.4     | 0                    |
+| 1      | 128.6 to 11.4    | 214 to 3               | 108.2 to 8.8   | 215 to 2             |
+| 2      | 195.8 to 12.9    | 223 to 15              | 194.6 to 10.4  | 225 to 11            |
+| 4      | 191.8 to 14.9    | 249 to 13              | 185.9 to 13.3  | 253 to 15            |
+
+**The cause.** The transit, bus-stop and landfill renderers took their meshes down and laid them again on every snapshot, about three times a second. Three drops a disposed mesh's shader, builds it again with new ids in its source, and keys programs by source text. So each rebuilt mesh was a new program and a new render pipeline: 57 a second, about 14.5 ms each in the GPU process, the same 8 programs over and over. 120 ms of the 128.6 ms frame waited on them, on either card. It is older than slice 1: the release before it made 54 a second.
+
+**The fix.** Each of the three keeps its meshes while what they are drawn from is unchanged `[R-render-058]`. Transit keys on its lines, stops, routes and vehicles; bus stops on where each stands; the landfill on its tiles and fill; all three on a stamp that moves when the ground or the roads under them change. Pipelines made fall to none at speed 1 and 0.1 a second at speeds 2 and 4, a new building's first draw. A bus no longer restarts its loop at each snapshot.
+
+**The probe.** `tools/probes/sim-cost.mjs` runs the town at each speed and reports frames, long frames by cause, the split of the page's time and the pipelines made a second `[R-process-013]`. The probe's own city can now hold with the sim running, given power and water for each piece of street, but it has no people and so no traffic.
+
 ## Not known yet
 
-- What a running simulation costs at 5,000 buildings. A small grown town, sim at speed 1, draws at 45 to 47 ms a frame on the integrated card (55 to 64 before slice 1), and one frame in twenty takes 210 to 230 ms. That is the page's work when a snapshot arrives, not the GPU, and it is not yet broken down. The probe's city cannot run: it has no power or water.
-- Why the page's render call takes about 30 seconds to settle after a build, and whether one placed building starts it.
-- The page's own time on the integrated card. Its render call waits on the GPU, so the two cannot be told apart until the GPU time falls.
+- What makes the long frames that remain, 2 to 15 a minute and up to 200 ms: the sweep that clears trees and lamps beside new roads and buildings, and the snapshot that carries a new building.
+- Placing one house in a settled city of 5,023 costs two frames of 359 and 325 ms: height patches, yards, then the tree sweep. At 1,396 they are 142 and 117 ms. This is the next cost to cut.
+- The first minutes of a large city's sim carry road and junction work with frames of up to 6.5 s at 5,023 buildings, and a fresh city's first frame after the build takes 3.6 s.
+- A city with people at 5,000 buildings. The town of 983 is the only one measured with traffic.
+- Buffer uploads take 108 ms of every second at speed 1; the collector 18 ms; React 8.5 ms.
 - Why the probe stands 37% to 47% of what it is asked for. It should take the count to stand.
 
 ## Decided

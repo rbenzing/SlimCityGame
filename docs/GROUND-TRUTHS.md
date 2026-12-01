@@ -24,9 +24,9 @@ How to use it:
 | Saves and the data model               | [saves.md](truths/saves.md)                   | 14    | `R-saves-001` to `R-saves-014`       |
 | Architecture and the thread boundary   | [architecture.md](truths/architecture.md)     | 18    | `R-architecture-001` to `R-architecture-018` |
 | Rendering and art                      | [render.md](truths/render.md)                 | 54    | `R-render-001` to `R-render-054`     |
-| Rendering: what a frame submits        | [render-frame.md](truths/render-frame.md)     | 3     | `R-render-055` to `R-render-057`     |
+| Rendering: what a frame submits        | [render-frame.md](truths/render-frame.md)     | 4     | `R-render-055` to `R-render-058`     |
 | Game design and interface              | [design.md](truths/design.md)                 | 23    | `R-design-001` to `R-design-023`     |
-| Process                                | [process.md](truths/process.md)               | 12    | `R-process-001` to `R-process-012`   |
+| Process                                | [process.md](truths/process.md)               | 13    | `R-process-001` to `R-process-013`   |
 
 Read the file of every area a task touches, and nothing else of the truths.
 

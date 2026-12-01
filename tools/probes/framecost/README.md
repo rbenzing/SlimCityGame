@@ -284,12 +284,232 @@ Tint: on the WebGL2 fallback a parked car, a bus body and building walls show a 
 
 ## Not measured
 
-- A live simulation: the sim is paused, so traffic and walkers do not move and no snapshots arrive. The 29 to 47 ms of a played city may include per-frame buffer updates from motion that this run does not have.
+- A live simulation, in the runs above: the sim is paused there. "With the sim running" below measures it.
 - Pure CPU time on the integrated card: the render call waits on the GPU queue there, and its profile is distorted by the profiler.
 - True frame time above 17.4 ms below the cap (the cap hides it); GPU ms stands in for it.
 - 3,000 buildings standing on the discrete card and 1,500 or 6,000 on it; the scale runs are integrated only.
 - WebGL2 fallback.
 
+## With the sim running
+
+The runs above are paused. These run the sim at speed 0, 1, 2 and 4 and record the page's frame, the main thread's time by stretch, and what the worker and the GPU process do. WebGPU, bloom on (the player's default), 1280x800 at DPR 1, the oblique view (distance 380, pitch 0.7), noon pinned, the browser's own frame pacing (no `--disable-frame-rate-limit`; this headless Chromium paces at the display rate, 8.3 ms on an empty map). Against the dev server, so JS is unminified and React emits its dev timing bars.
+
+### Method
+
+- **Cities.** The grown town of `tests/support/town.ts` (983 people, 133 buildings at load, 136 to 181 as it grows), by `tools/probes/sim-cost.mjs`; and the probe's synthetic city at 1,396 and 5,023 standing (targets 3,000 and 13,700), by `frame-budget.mjs --sim`. The town is saved once and reloaded before every window, then left paused until 40 frames in a row were under 25 ms (2.6 to 3.3 s). The sim is seeded, so repeat runs agree; the spread is machine noise, not different towns.
+- **Windows.** Set the speed, 4 s warm-up, 60 s recorded; speeds interleaved (0, 1, 2, 4), three runs. A cell is mean ± sd (min-max) over runs. A difference inside the summed spread is "no measurable change". Windows that carry a CPU profile or a Chrome trace ran differently (speed 1, integrated: 73 ms mean traced against 128 ms in the table), so they are used for causes and never put in a table.
+- **Stretches.** Dev-only timers (`src/main.ts`, `src/render/snapcostprobe.ts`, `src/sim/simcostprobe.ts`; absent from `npm run build`, checked by grepping `dist` for their strings) split every snapshot handler into one stretch per renderer apply and every frame callback into its stretches. The worker logs tick, pump, snapshot build, structured-clone time and an estimate of the payload. The page-side hooks count render pipelines and shader modules made and `writeBuffer` calls. React's dev timing bars, the browser's long-animation-frame entries, a CDP CPU profile and a Chrome trace (garbage collection, thread busy time, Dawn calls) come from the run.
+- **Long frames.** A frame over 100 ms, with its window from the start of the previous frame callback to its own. Flags, each independent: a snapshot arriving; a building added or changed in it; a lot rebuild (5 ms or more in `lots`); a road chunk rebuild (5 ms in road stretches or the chunk drain); a garbage collection (5 ms of overlap, from the trace); a React commit (5 ms of React's Update/Render/Commit bars, not its "Blocked" waits); a long render call (10 ms in the previous callback); render pipelines being made (3 or more in the window or one frame time before it, because the GPU process compiles after the page asks and the frames after wait). The dominant cause is the part with the most milliseconds, or the pipelines when that part is the render call or none.
+
+### The grown town, both cards
+
+Frame ms by speed (frames over 33 / 100 ms are counts in 60 s; about 470 frames at speed 1, 310 at speeds 2 and 4):
+
+| card | speed | frame mean | p95 | max | > 33 ms | > 100 ms | snapshots/s |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| integrated | 0 | 11.5 ± 0.1 | 16.7 ± 0.0 | 36.1 ± 4.7 (33.4-41.6) | 1.7 ± 0.6 | 0 | 0 |
+| integrated | 1 | 128.6 ± 21.6 (107.1-150.3) | 288.9 ± 26.6 | 369.5 ± 33.8 (333.3-400.1) | 318 ± 38 | 213.7 ± 2.5 | 3.4 |
+| integrated | 2 | 195.8 ± 4.5 (192.5-200.9) | 369.4 ± 4.8 | 458.6 ± 25.0 (433.7-483.6) | 272 ± 5 | 222.7 ± 1.2 | 3.3 |
+| integrated | 4 | 191.8 ± 3.2 (188.3-194.6) | 286.3 ± 9.5 | 433.3 ± 44.3 (399.9-483.6) | 315 ± 6 | 249.3 ± 2.3 | 2.7 |
+| discrete | 0 | 8.7 ± 0.3 | 11.3 ± 4.6 | 25.1 ± 14.3 | 0.3 ± 0.6 | 0 | 0 |
+| discrete | 1 | 108.2 ± 2.0 (105.9-109.6) | 261.3 ± 4.7 | 322.3 ± 45.9 (291.5-375.1) | 365 ± 6 | 214.7 ± 4.5 | 3.4 |
+| discrete | 2 | 194.6 ± 0.4 | 363.7 ± 4.8 | 530.5 ± 104.8 (433.3-641.6) | 271 ± 6 | 225.0 ± 0.0 | 3.3 |
+| discrete | 4 | 185.9 ± 2.2 (183.4-187.3) | 275.0 ± 0.1 | 450.0 ± 49.9 (400.1-499.9) | 325 ± 3 | 253.3 ± 1.2 | 2.8 |
+
+The two cards agree at speeds 1, 2 and 4: the speed 1 gap of 20 ms is inside the integrated card's spread, and the other two are inside the summed spread, so no measurable change. Paused, the cards differ (11.5 against 8.7 ms, outside the spread). The town grows by 9, 41 and 33 buildings in a 60 s window at speeds 1, 2 and 4.
+
+Split of the mean frame (integrated; the discrete card's intervals are 8.7, 108.2, 194.6 and 185.9 ms, its render calls 7.9, 30.5, 113.5 and 148.2, its rest 0.7, 69.9, 43.1 and 3.6):
+
+| speed | frame interval | frame callback | of it, render call | snapshot handlers | rest: not in our code |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 11.5 | 9.9 | 9.7 | 0.0 | 1.6 |
+| 1 | 128.6 | 41.4 | 36.0 | 3.8 | 83.5 |
+| 2 | 195.8 | 141.2 | 114.7 | 11.9 | 42.7 |
+| 4 | 191.8 | 174.2 | 153.0 | 13.8 | 3.8 |
+
+At speed 1 the page's own JS outside the render call is 9.2 ms of the 128.6 ms frame (5.4 ms of frame callback and 3.8 of snapshot handlers). The render call is the page waiting on the GPU queue, and the rest is the browser waiting on the GPU process.
+
+Main-thread ms per second of play, by renderer or stretch (integrated town, mean of three runs; the stretches are the dev timers):
+
+| stretch | speed 0 | speed 1 | speed 2 | speed 4 |
+| --- | --- | --- | --- | --- |
+| render call | 847 | 281 | 588 | 805 |
+| trees and lamps sweep (per frame) | 0.2 | 28.1 | 91.0 | 82.9 |
+| stops, transit lines, rail cars (snapshot) | 0 | 15.7 | 15.3 | 13.4 |
+| road chunk drain and relay (per frame) | 1.4 | 11.1 | 42.7 | 26.5 |
+| garbage (landfill), incidents (snapshot) | 0 | 4.8 | 15.9 | 18.3 |
+| yards and plat (snapshot) | 0 | 1.7 | 8.0 | 14.6 |
+| lots (snapshot) | 0 | 1.3 | 5.7 | 10.5 |
+| buildings: instancer, massing, sites, roof props, kit, roofs, garages, built-ins, landmarks, kits | 0 | 2.4 | 8.4 | 8.4 |
+| roads (snapshot) | 0 | 0.9 | 2.8 | 0.6 |
+| driveways and kerb cuts (snapshot) | 0 | 0.6 | 1.9 | 2.8 |
+| parked cars (snapshot) | 0 | 0.3 | 1.0 | 1.9 |
+| vehicles: buffer, update, service vehicles, buses | 3.2 | 1.7 | 1.1 | 1.0 |
+| pedestrians: apply and per-frame update | 3.5 | 0.3 | 0.4 | 0.5 |
+| UI store: stats, history, service, selection, advisor (snapshot) | 0 | 0.7 | 0.8 | 0.7 |
+| overlays, coverage, pipes, power lines | 0.2 | 0.1 | 0.1 | 0.1 |
+| camera, terrain, water, signals, poles, the rest | 7.1 | 1.5 | 1.7 | 1.4 |
+
+Stretches are per second of wall time, and a window has fewer frames at the slower speeds, so the render call's row is not a cost per frame. A snapshot handler takes 8.8 ms at speed 1, 19.0 at 2, 26.9 at 4, of which stops, transit and rail cars is 4.7, 4.8, 5.0 ms.
+
+Worker (integrated; the discrete card is within 1 of every cell):
+
+| speed | ticks/s | tick ms mean (max) | pump ms mean | snapshots/s | build ms | clone ms | KB per snapshot (estimate) | KB transferred | with buildings |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 6.7 | 4.7 (42.8) | 1.7 | 3.4 | 0.8 | 0.1 | 41.9 | 20.0 | 29% |
+| 2 | 27.1 | 4.1 (40.6) | 5.6 | 3.3 | 0.9 | 0.1 | 77.6 | 20.0 | 81% |
+| 4 | 110.2 | 3.7 (40.2) | 20.0 | 2.7 | 0.9 | 0.1 | 93.9 | 20.0 | 99.6% |
+
+The vehicle buffer (20 KB) is transferred; the rest is structured-cloned. The estimate counts typed-array bytes, 8 a number, 2 a character and 2 a key. A snapshot is sent only once the page has drawn the last, so the rate falls as frames lengthen (3.4 to 2.7 a second), not with the sim.
+
+What the page asks of the GPU (integrated, mean of three runs):
+
+| speed | render pipelines made /s | writeBuffer MB/s | writeBuffer ms/s |
+| --- | --- | --- | --- |
+| 0 | 0 | 149.8 | 42.1 |
+| 1 | 57.3 | 28.2 | 107.7 |
+| 2 | 55.6 | 53.4 | 428.8 |
+| 4 | 46.8 | 69.6 | 651.9 |
+
+### What makes the long frame
+
+Traced windows, 60 s each, frames over 100 ms (flags overlap, so a row sums to more than its count):
+
+| card | speed | frames / over 100 ms | pipelines | snapshot arriving | building added or changed | road chunk rebuild | lot rebuild | collection | React commit | long render call |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| integrated | 1 | 823 / 206 | 203 | 101 | 18 | 13 | 0 | 51 (4 major) | 1 | 42 |
+| integrated | 4 | 362 / 278 | 278 | 180 | 179 | 56 | 32 | 116 (3 major) | 0 | 278 |
+| discrete | 1 | 1,346 / 204 | 202 | 74 | 25 | 12 | 2 | 60 (3 major) | 3 | 79 |
+| discrete | 4 | 438 / 261 | 261 | 214 | 196 | 53 | 18 | 126 (2 major) | 0 | 252 |
+
+By dominant cause (integrated, speed 1): render pipelines 184, garbage collection 9, trees and lamps sweep 7, road chunk drain 4, snapshot buildings 1, render call 1. Speed 4: pipelines 191, trees and lamps sweep 86, road chunk drain 1. Discrete: speed 1 pipelines 185, sweep 10, collection 5, snapshot buildings 2; speed 4 pipelines 220, sweep 40. Three of 206 and two of 204 long frames at speed 1 had no pipelines near them; at speed 4 none.
+
+The pipelines are the cause, not a coincidence of timing. (The reading that follows, that a mesh's instance count moving makes a pipeline, was wrong: the counts moved in step with meshes that were laid again each snapshot. See "The pipeline churn".) Over 60 frames at speed 1, 38 frames (integrated; 34 discrete) saw a visible mesh's instance count change and each made 16.6 pipelines (17.0), and the 21 frames (25) with no change made none. The meshes whose counts moved most are four the probe files under `vehicles` (three materials) and `buildings` (one). Each pipeline is a new WGSL module, compiled in the GPU process by DXC: a 10 s Dawn trace paused against running shows `DeviceBase::APICreateRenderPipeline` 582 calls, 8.5 s of the 10 s, at speed 1, and none paused. The GPU main thread is 97% busy at speed 1 against 68% paused. In an early look (kept out of the result files) 80 of the shader modules made in 8 s were 8 distinct programs once node ids were taken out of the source, so the same program was compiled again and again. This is the speed 1, 2 and 4 frame on both cards, which is why the card does not change it.
+
+GC and React: the traced windows hold 494 to 506 collections at speed 1 (1.1 s, 18 to 19 ms/s) with 74 to 95 ms of it major, and 1,056 to 1,164 at speed 4 (1.6 to 1.8 s, 27 to 30 ms/s, 114 to 157 ms major). React's Update bars total 6.5 to 8.5 ms/s at speed 1 and none at speed 4, where its "Update Blocked" bars total 4.6 to 4.7 s of 60 (1.1 to 1.2 s at speed 1): the UI is not repainted while frames last 190 ms.
+
+CPU profile, integrated, speed 1, 30 s (31 s sampled, 17.7 s idle, 13.2 s busy; the discrete card's list holds the same functions in a slightly different order, `writeBuffer` 3,010 ms):
+
+| # | top 15 by self time | ms |
+| --- | --- | --- |
+| 1 | `writeBuffer` (native) | 3,094 |
+| 2 | `build` three_webgpu.js:1428 | 595 |
+| 3 | `(garbage collector)` | 344 |
+| 4 | `renderObject` three_webgpu.js:43199 | 246 |
+| 5 | `_projectObject` three_webgpu.js:42992 | 227 |
+| 6 | `ownProfileAt` app/clientgrid.ts:381 | 199 |
+| 7 | `jsxDEV` react_jsx-dev-runtime.js:189 | 198 |
+| 8 | `setVertexBuffer` (native) | 196 |
+| 9 | `updateMatrixWorld` three.core.js:9908 | 195 |
+| 10 | `get` three_webgpu.js:20744 | 177 |
+| 11 | `build` three_webgpu.js:5746 | 163 |
+| 12 | `update` three_webgpu.js:43804 | 145 |
+| 13 | `updateForRender` three_webgpu.js:38854 | 143 |
+| 14 | `updateAttribute` three_webgpu.js:21139 | 139 |
+| 15 | `_update` three_webgpu.js:22245 | 138 |
+
+Under the snapshot handler (`onSnapshot`) the profile holds 953 ms of the 30 s; the top 10 by total time:
+
+| # | function | ms |
+| --- | --- | --- |
+| 1 | `applyTransit` src/main.ts:1208 | 449 |
+| 2 | `apply` render/transit.ts:423 | 449 |
+| 3 | `buildBuses` render/transit.ts:679 | 335 |
+| 4 | `railGeometry` render/transit.ts:770 | 318 |
+| 5 | `buildCar` render/railcars.ts:202 | 273 |
+| 6 | `rebuild` render/landfill.ts:399 | 143 |
+| 7 | `apply` render/landfill.ts:319 | 143 |
+| 8 | `rebuildMound` render/landfill.ts:456 | 128 |
+| 9 | `axle` render/railcars.ts:137 | 126 |
+| 10 | `bogie` render/railcars.ts:144 | 118 |
+
+### At size
+
+The probe's city clears itself when the sim runs: no power or water. It was held by command: each connected piece of street got power and water sized from the catalog demand of the buildings against it (coal plants, or wind turbines for a small piece; water towers), on sites that front the piece and pass the sim's slope rule. That took about an hour of work. The street pieces are few (7 and 6), so a piece the sites could not serve lost a few buildings: 17 of 1,493 abandoned (1.1%) at 1,396 standing, 22 of 5,237 (0.4%) at 5,023, with no power. Both held 120 s at speed 4 with the count unchanged (1,493; 5,237). Supply against demand: 154 and 77 MW, 47,691 and 31,967 kL at 1,396; 205 and 140 MW, 87,812 and 60,072 kL at 5,023.
+
+The held city has no people: no cars, no walkers, no buses. The sim posts a snapshot only when something changed, so what it does is settle its junction controls and road chunks, and then it sends nothing. Frame mean by run (ms; max in brackets), 60 s each:
+
+| standing | speed | run 1 | run 2 | run 3 |
+| --- | --- | --- | --- | --- |
+| 1,396 | 0 | 18.5 (58) | 21.3 (250) | 17.1 (75) |
+| 1,396 | 1 | 21.9 (1,525) | 18.3 (67) | 16.2 (75) |
+| 1,396 | 2 | 60.3 (1,542) | 72.2 (1,267) | 16.2 (75) |
+| 1,396 | 4 | 397.6 (1,801) | 16.9 (75) | 17.4 (41) |
+| 5,023 | 0 | 32.9 (225) | 49.0 (367) | 21.6 (75) |
+| 5,023 | 1 | 30.0 (3,050) | 102.5 (3,600) | 25.5 (67) |
+| 5,023 | 2 | 63.0 (3,550) | 586.2 (3,750) | 26.3 (92) |
+| 5,023 | 4 | 1,867.9 (6,508) | 24.4 (292) | 30.8 (100) |
+
+The spread across runs is as large as the means. Runs 1 and 2 (about ten minutes of running) carry snapshots (up to 5.6 a second) with junction and road work; run 3 carries none (0 snapshots a second at every speed) and is the quiet city: 16 to 17 ms at 1,396 and 22 to 31 ms at 5,023, the paused frame at the same figure. Where it is not quiet, the long frames are the road chunk drain (63 of 151 at 1,396, speed 4, run 1), the render call, the trees and lamps sweep, and road work in the snapshot; the drain ran 21 to 248 ms/s at 1,396 and 32 to 179 ms/s at 5,023. The mean snapshot handler at 5,023, speed 4, took 660 ms (averaged over the windows, per frame: roads 182 ms, driveways 98, yards 25, height patches 14). No render pipeline was made in any window of either city (0 a second) because nothing moves. The 5,023 paused frame is 22 to 49 ms against 17 to 21 at 1,396.
+
+Garbage collection of the held 1,396 city, in a fresh page: 1.7 s of 60 s running and 0.5 s paused in the trace, 406 against 114 ms in a 30 s profile. The final traced window of the long-lived pages (the windows before it ran about 15 minutes) held 956 collections and 9.7 s of 60 s at 1,396, and 1,012 and 10.2 s at 5,023, all of them major. That is a sixth of the window and I did not find why.
+
+### After a build
+
+One house (`res-normal-1`, 1x2, at a free site fronting a street) placed by command in the settled, paused city, then 5 s of frames:
+
+| standing | frames | mean | frames > 100 ms | snapshot handler | the next frames |
+| --- | --- | --- | --- | --- | --- |
+| 1,396 | 289 | 17.4 | 2 (142, 117) | 1 snapshot: height patches 76 ms, yards 39 ms | trees and lamps sweep 105 ms in one frame; render call 23 ms in the 142 ms frame |
+| 5,023 | 199 | 25.1 | 2 (359, 325) | 1 snapshot: height patches 111 ms, yards 185 ms | trees and lamps sweep 310 ms in one frame; render call 44 ms in the 359 ms frame |
+
+The other frames stayed at the paused figure (17 and 25 ms).
+
+The 30 s after the probe's build finishes, paused: at 1,396 the page has nothing left to settle (mean 16.9 ms, 2 frames over 33 ms, none over 100, 9.7 ms render call). At 5,023 the mean is 28.2 ms against 25 at rest, with 84 frames over 33 ms and a first frame of 3.6 s; the road chunk drain took 2.2 s and the relay of buildings beside it 0.8 s of the 30 s. The settle time by the calm-frames rule is 3.1, 3.6 and 7.8 s at 1,396 across the three stages and not measurable at 5,023 (its paused frame sits at the rule's 25 ms limit). The grown town after a load, paused, 30 s: 12.5 ms mean, 2,419 frames, one of 1.7 s (the first); the discrete card 9.2 ms, one of 2.5 s.
+
+### Where the time goes, ranked
+
+Town, speed 1, integrated; a 128.6 ms frame, per second of play where a figure has a unit of seconds.
+
+1. **GPU process compiling render pipelines**: 57 a second, each a DXC compile of about 14.5 ms; its main thread is 97% busy and 8.5 of 10 s in `APICreateRenderPipeline`. The render call (36 ms) and the rest (83.5 ms) wait on it: 119.5 of 128.6 ms. 203 of 206 long frames. The same on both cards.
+2. **`writeBuffer`**: 108 ms/s at speed 1, 652 ms/s at speed 4, 42 ms/s paused; 10% of the profile's 30 s.
+3. **Trees and lamps sweep**: 28 ms/s at speed 1, 91 at speed 2; one frame of 105 to 310 ms after a house.
+4. **Snapshot handlers**: 8.8 ms each, about 30 ms/s; a fifth to a half of it is stops, transit and rail cars (`applyTransit` rebuilds bus and rail-car geometry on every snapshot: 449 of 953 ms in the profile), then landfill.
+5. **Garbage collection**: 19 ms/s at speed 1, 27 to 30 at speed 4.
+6. **Road chunk drain**: 11 ms/s at speed 1; the dominant cost of a held city that is still settling.
+7. **React**: 8.5 ms/s at speed 1; none at speed 4.
+8. **The worker**: tick 4.7 ms at 6.7 a second (32 ms/s, 3% of its thread); snapshot build 0.8 ms and clone 0.1 ms each, under 0.1% of anything.
+
+### Not measured
+
+- A city with people at 1,396 or 5,023: the probe's city holds but has no cars, walkers or buses, so the pipeline churn that fills the town's frame cannot appear in it. The town (983 people) is the only city measured with moving things.
+- WebGL2; a 60 Hz display (the headless browser paced at 8.3 ms on an empty map).
+- The production bundle: the JS here is the dev server's, unminified, with React's dev bars; the GPU process's compile cost does not depend on it.
+- The discrete card at size, and the CPU profile at size.
+- Why the long-lived pages spent a sixth of a window in major collections.
+- The town and the probe city were each measured with one machine and one browser; the town's runs agree to a few percent because it is seeded, which says nothing about other towns.
+
+## The pipeline churn
+
+**What it was.** With the sim running, the transit, bus stop and landfill renderers took their meshes down and stood them up again on every snapshot (about every 0.3 s), though nothing they draw from had changed. A new mesh is a new three.js render object. When the old one is disposed and nothing else uses its node build, `NodeManager` drops the cached node build (`node_modules/three/src/renderers/common/nodes/NodeManager.js:429-433`); the next object builds the shader again with fresh node ids in the WGSL (`NodeBuffer_<id>`); `Pipelines.getForRender` keys programs by that source text (`renderers/common/Pipelines.js:186-195`) so it is a new program and a new render pipeline. The GPU process compiles each with DXC, about 14.5 ms. The instance count is not in any of three's keys (`RenderObject.getCacheKey`, `getGeometryCacheKey`; the matrix buffer's size comes from the attribute's capacity, `nodes/accessors/Instance.js:31`): freezing every churning mesh's `count` at its capacity left the rate at 56.8 a second, and the earlier link between moving counts and pipelines was the two moving together.
+
+**Which calls.** Disposals counted at `Material.dispose` and `BufferGeometry.dispose` over 5 s at speed 1: 6,752 geometry disposals, nearly all `TransitRenderer.apply` (`src/render/transit.ts:548`, called from `applyTransit`, `src/main.ts`, on every snapshot because every snapshot carries the lines) through `disposeMeshes`, `buildRibbon` and the rail-car geometry. After that was fixed 26.8 pipelines a second remained, in two programs (a shadow and a `MeshLambertNodeMaterial`) in bursts of 8 every snapshot: `BusStopRenderer.apply` (`src/render/busstops.ts`, run on every snapshot because every snapshot carries the stops) rebuilt its four meshes (pad, pole, shelter, bin; the four with a count of 2 that the census showed). The garbage layer's `LandfillRenderer.apply` (`src/render/landfill.ts`) rebuilt its mound, tint and office meshes on every garbage snapshot. The four furniture meshes of count 2 that the census listed (material 485) are the bus stop's; the moving vehicle pools (`publishLivePrefix`) are not involved.
+
+**Older than slice 1.** Yes. `f12cf385` (before slice 1), town loaded from the same save, speed 1, 20 s warm-up then 30 s, integrated, one run: 54.4 pipelines a second, 95 of 117 frames over 100 ms (mean 257 ms). The same script on this branch before the fix: 56.7 a second, 105 of 709 frames over 100 ms (mean 42 ms). The pipeline rate is the same (inside the noise of a single run); slice 1 did not make the churn worse and its frames were not worse in that run.
+
+**The fix.** Each renderer keeps what it drew while what it draws from is unchanged: `TransitRenderer.apply` compares a key of the lines, colours, modes, stop positions, whether each stop has a building or is a station, the served counts, the routes, and a ground stamp (`src/render/transit.ts`, `pictureKey`); `BusStopRenderer.apply` compares each stop's position and placement, not its riders; `LandfillRenderer.apply` lays again only when a membership patch came, the fill moved, or the stamp did (`src/render/landfill.ts`). The ground stamp (`groundStamp`, `src/main.ts`) moves when a snapshot carries height patches, roads, the road network, profiles, junctions, roundabouts or cul-de-sacs. One look change follows: transit buses used to start again from their first position on every snapshot; they now run on. Tests: `src/render/transit.test.ts` (same lines keep the same meshes, buses run on, a change of lines, served count, stop building or stamp draws again); one existing test applied identical lines twice and expected new meshes, and now changes the served count between the two.
+
+**Before and after** (the grown town, 60 s windows, three runs, mean ± sd; frames over 100 ms in 60 s; pipelines made a second). Before is `sim-town-*`, after is `pipe-town-*`:
+
+| card | speed | frame mean before | after | p95 before | after | > 100 ms before | after | pipelines/s before | after |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| integrated | 0 | 11.5 | 10.8 | 16.7 | 16.7 | 0 | 0 | 0 | 0 |
+| integrated | 1 | 128.6 ± 21.6 | 11.4 ± 0.1 | 288.9 | 16.7 | 213.7 | 3.0 | 57.3 | 0.0 |
+| integrated | 2 | 195.8 ± 4.5 | 12.9 ± 0.1 | 369.4 | 25.0 | 222.7 | 15.0 | 55.6 | 0.1 |
+| integrated | 4 | 191.8 ± 3.2 | 14.9 ± 0.2 | 286.3 | 33.5 | 249.3 | 13.0 | 46.8 | 0.1 |
+| discrete | 0 | 8.7 | 8.4 | 11.3 | 8.5 | 0 | 0 | 0 | 0 |
+| discrete | 1 | 108.2 ± 2.0 | 8.8 ± 0.0 | 261.3 | 8.5 | 214.7 | 2.3 | 57.3 | 0.0 |
+| discrete | 2 | 194.6 ± 0.4 | 10.4 ± 0.2 | 363.7 | 16.7 | 225.0 | 11.3 | 55.4 | 0.1 |
+| discrete | 4 | 185.9 ± 2.2 | 13.3 ± 1.2 | 275.0 | 30.7 | 253.3 | 15.3 | 48.3 | 0.1 |
+
+The pipelines column of the "after" rows comes from the speed windows (4 s warm-up). The churn check, which the probe now runs in every mode but `--only-trace`, reads pipelines made a second after 20 s at speeds 1, 2 and 4: 0.00, 0.15, 0.00 on both cards (`churn` in `pipe-town-*.json`). A later change that brings the churn back shows as a figure well above 1 there and in the table's new "pipelines made/s" column. The snapshot rate rises with the frame rate (3.4 to 14.3 and 21.2 a second at speeds 2 and 4), because the worker sends the next snapshot once the page has drawn the last.
+
+**Still making pipelines.** About 0.1 to 0.15 a second at speeds 2 and 4: a new building's first draw makes its materials' pipelines once. **Still long frames.** 2 to 15 a minute, up to 122 to 200 ms (the tree and lamp sweep after a building lands, and the snapshot handler: not measured again here).
+
+**Looked at.** WebGPU, speed 1, a minute into the run: six frames a second apart over the highway (`.scratch/frames/after-0.png` to `after-5.png`: cars move, parked cars stand at the depot, trees all there) and two close frames at the west bus stop (`afterBus-1.png`, `afterBus-4.png`) against the pre-slice 1 build (`beforeBus-1.png`): a bus, a truck and cars run, the picture matches, nothing flickers, console and page errors none.
+
 ## Files
 
 `ablate-<tag>.json` and `.md` (all cases, per view, with spreads), `census-<tag>.json` (triangles by group and mesh, all views), `profile-<tag>.json` (main-thread profile), `result-<tag>.json` and `.md` (the probe's standard report for the run, including the empty-map baseline and the first city read). Tags: `integrated`, `discrete`, `noaa-integrated`, `noaa-discrete`, `scale-500`, `scale-1500`, `scale-6000`. Re-run: `node tools/probes/frame-budget.mjs http://localhost:5173 --webgpu --buildings 3000 --out tools/probes/framecost --ablate --census --profile --tag <name>`.
+
+Sim runs (`sim-*`): `sim-town-integrated.json` and `sim-town-discrete.json` (every window with its split, worker log summary, GPU asks, long frames, the profile, Dawn traces and the count-against-pipeline check; `.md` has the speed table), `sim-town-integrated-trace.json` and `sim-town-discrete-trace.json` (the traced windows used for the long-frame causes), `sim-size-1396-integrated.json` and `sim-size-5023-integrated.json` (settle, house, utilities, hold, windows, a traced window; `.md` the speed table), `sim-size-1396-integrated-gc.json` (the held 1,396 city traced paused and running, and profiled). Re-run: `node tools/probes/sim-cost.mjs http://localhost:5271 --tag sim-town-integrated --settle` (set `SHOTS_DISCRETE_GPU=1` for the discrete card; `--only-trace` for the traced windows alone) and `node tools/probes/frame-budget.mjs http://localhost:5271 --webgpu --buildings 13700 --sim --tag sim-size-5023-integrated --out tools/probes/framecost` (`--sim-profile` adds the paused trace and the profiles).

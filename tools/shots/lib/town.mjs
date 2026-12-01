@@ -41,7 +41,7 @@ export const rect = (x0, z0, w, d) =>
 export const districtBox = (x0, z0, x1, z1, h = 25) => ({ x0, z0, x1, z1, h });
 
 /** Runs in the page: grows the plan in a sim harness, stores the save, returns its id and facts. */
-async function growInPage(plan) {
+export async function growInPage(plan) {
   const sim = await import('/tests/support/sim.ts');
   const persist = await import('/src/app/persist.ts');
   const constants = await import('/src/shared/constants.ts');
@@ -142,8 +142,11 @@ async function growInPage(plan) {
   };
 }
 
-/** Loads a stored save into the page the way the Load Game menu does. */
-async function loadSave(session, url, saveId) {
+/**
+ * Loads a stored save into the page the way the Load Game menu does. `query` is the page's query
+ * string; a probe that measures the player's own frame passes '' to keep the post-process pass.
+ */
+export async function loadSave(session, url, saveId, query = '?nobloom') {
   const { page } = session;
   await page.addInitScript(
     ([record]) => {
@@ -155,7 +158,7 @@ async function loadSave(session, url, saveId) {
     },
     [{ screen: 'playing', seed: 0, mode: 'load', saveId }],
   );
-  await page.goto(new URL('?nobloom', url).href, { waitUntil: 'domcontentloaded' });
+  await page.goto(new URL(query, url).href, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#viewport canvas', { timeout: 60000 });
   await hooksReady(page);
   // A loaded sim runs at speed 1 until told otherwise, so stop it before anything else is waited

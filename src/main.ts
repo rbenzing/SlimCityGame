@@ -101,6 +101,14 @@ import {
   showAllGroups,
   watchSceneOwners,
 } from './render/framecostprobe';
+import {
+  begin as costBegin,
+  describeSnapshot,
+  end as costEnd,
+  lap as costLap,
+  observeBrowser,
+  take as takeCost,
+} from './render/snapcostprobe';
 import { createBloomPipeline, createScenePipeline, type BloomPipeline } from './render/bloom';
 import { CloudLayer } from './render/clouds';
 import { TerrainRenderer } from './render/terrain';
@@ -1542,7 +1550,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
   };
   /** Draws the stops on the roads as they stand now. */
   const redrawStops = (): void => {
-    busStops.apply(latestStops, (x, z) => stopRoadAt(latestRoadTileSet, x, z));
+    busStops.apply(latestStops, (x, z) => stopRoadAt(latestRoadTileSet, x, z), groundStamp);
     keepTreesOffRoadside();
   };
   /** The lines as the transit renderer draws them: no shelter at a bus stop or under a raised station. */
@@ -1552,8 +1560,11 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       transit,
       (x, z) => stopTiles.has(x * 100_000 + z),
       tramStations.isStation,
+      groundStamp,
     );
   };
+  /** Moves whenever the ground or roads that meshes drawn from a snapshot stand on change, so they are laid again. */
+  let groundStamp = 0;
   /**
    * The street's own power line, kept by terrain chunk. A change re-lays only
    * the chunks its poles and spans reach — a tile whose supply moved, a road
@@ -2643,6 +2654,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       deferred.driveCuts = null;
       roadsMesh.setDriveCuts(cuts);
     }
+    if (import.meta.env.DEV) costLap('defer.controlsCuts');
     // The road chunks those two queued are rebuilt within a time budget a frame, and the
     // buildings beside each are laid again as it lands.
     const drainStart = performance.now();
@@ -2650,8 +2662,10 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       Number.POSITIVE_INFINITY,
       everything ? undefined : () => performance.now() - drainStart < ROAD_DRAIN_BUDGET_MS,
     );
+    if (import.meta.env.DEV) costLap('defer.roadDrain');
     relayBeside(whole, new Set(), false);
     relayBeside(kerb, new Set(), true);
+    if (import.meta.env.DEV) costLap('defer.relayBeside');
     const now = performance.now();
     const settled = snapshotsTaken === sweptAtSnapshot;
     if (!everything && !settled && now - sweptAtMs < SWEEP_INTERVAL_MS) return;
@@ -2661,7 +2675,9 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       rebuildLamps();
       flushPoles(false);
     }
+    if (import.meta.env.DEV) costLap('defer.lamps');
     if (deferred.trees) keepTreesOffOccupied();
+    if (import.meta.env.DEV) costLap('defer.trees');
   };
   if (import.meta.env.DEV) {
     // For a tool that reads the scene without waiting on a frame.
@@ -2673,6 +2689,17 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
 
   const onSnapshot = (incoming: SimSnapshot): void => {
     snapshotsTaken += 1;
+    if (
+      (incoming.heightPatches && incoming.heightPatches.length > 0) ||
+      incoming.roads ||
+      incoming.roadNet ||
+      incoming.roadProfiles ||
+      incoming.junctions ||
+      incoming.roundabouts ||
+      incoming.culDeSacs
+    ) {
+      groundStamp += 1;
+    }
     // A building whose only change is how far it has got redraws its site and
     // nothing else; the rest of the snapshot never hears of it.
     const { snapshot: snap, progressOnly } = withoutProgressOnly(incoming, knownBuildings);
@@ -2685,10 +2712,13 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       const reselect = progressOnly.find((b) => b.id === selectedId);
       if (reselect) store.getState().setSelectedBuilding(reselect);
     }
+    if (import.meta.env.DEV) costLap('progressSites');
     const state = store.getState();
     state.applySnapshotStats(snap.stats);
+    if (import.meta.env.DEV) costLap('ui.stats');
     autoSaver.onSnapshotTick(snap.stats.tick);
     if (import.meta.env.DEV) {
+      costLap('autosave');
       snapshotCounts.snapshots! += 1;
       if (snap.buildings) snapshotCounts.buildings! += 1;
       if (snap.junctions) snapshotCounts.junctions! += 1;
@@ -2703,6 +2733,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     // oldest-first samples for the StatsPanel charts.
     statsHistory.record(snap.stats);
     state.setStatsSamples(statsHistory.samples());
+    if (import.meta.env.DEV) costLap('ui.statsHistory');
 
     // The advisor re-ranks on a slow cadence: iterating the building mirror is
     // cheap, but a problem list that reshuffles ten times a second is unreadable.
@@ -2726,6 +2757,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       );
     }
 
+    if (import.meta.env.DEV) costLap('advisor');
     // Visual day/night runs on VISUAL_DAY_TICKS, decoupled
     // from the calendar day and consistent with the status-strip clock —
     // both shift by CLOCK_START_OFFSET_TICKS so tick 0 = 09:00 morning light
@@ -2780,6 +2812,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     farms.setDayFraction(dayT); // the farm truck works sunrise to sunset
     transitRenderer.setDayHour(dayT * 24); // the lines run 05:00 to 23:00; their buses are in the depot otherwise
 
+    if (import.meta.env.DEV) costLap('daylight');
     // Seasonal foliage tint: only touch materials when the
     // calendar month actually changes.
     const month = tickToDate(snap.stats.tick).month;
@@ -2822,6 +2855,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       // geometry keeps stale heights (buried edges / floating caps).
       roadsMesh.invalidateHeights(snap.heightPatches);
       freeRoads.rebuild(clientGrid.roads);
+      if (import.meta.env.DEV) costLap('heightPatches');
     }
     // What a lot's drive and a walker's path are laid against: the roads, their
     // sections, and the controls that reshape them. Each is derived per building,
@@ -2876,20 +2910,25 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       const open = store.getState().selectedJunction;
       if (open) store.getState().setSelectedJunction(selectedJunctionAt(open.x, open.z));
     }
+    if (import.meta.env.DEV) costLap('roadMirror');
     if (snap.roads) {
       // The mirror goes first. The road mesh samples roadSurfaceAt, which reads
       // deck heights back out of the mirror — meshing before those land lays
       // the carriageway on the ground underneath its own bridge.
       const raised = clientGrid.applyRoadDeltas(snap.roads);
+      if (import.meta.env.DEV) costLap('roads.mirror');
       for (const key of roadsMesh.apply(snap.roads)) redrawnChunks.add(key);
       // Tiles beside a deck sample the ramp blend but carry no delta of their
       // own, so their geometry only rebuilds if we ask for it.
       if (raised.length > 0)
         roadsMesh.invalidateHeights(raised.map((t) => ({ x: t.x, z: t.z, w: 1, h: 1 })));
+      if (import.meta.env.DEV) costLap('roads.mesh');
       zoneGrid.rebuild(clientGrid);
+      if (import.meta.env.DEV) costLap('roads.zoneGrid');
       // A yard, depot or station lays itself against the track beside it, so a
       // changed tile lays again only the kits within its reach.
       utilityKits.relayBeside(snap.roads.map((d) => ({ x: d.x, z: d.z })));
+      if (import.meta.env.DEV) costLap('roads.kits');
       const roadTiles = clientGrid.roadTiles();
       setLatestRoadTiles(roadTiles);
       // The street's power line follows the tiles the road edit touched.
@@ -2897,15 +2936,19 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       poleSlots.line = true;
       // A stop stands on its tile's own cross-section, so it follows the road.
       if (latestStops.length > 0) redrawStops();
+      if (import.meta.env.DEV) costLap('roads.tilesStops');
       // The guideway and its stations go before the lamps, which keep off the stations.
       guideway.rebuild(roadTiles);
       if (rebuildTramStations() && !snap.transit) applyTransit(latestTransit);
+      if (import.meta.env.DEV) costLap('roads.guideway');
       rebuildLamps();
+      if (import.meta.env.DEV) costLap('roads.lamps');
       bridges.rebuild(clientGrid.deckTiles());
       soundWalls.rebuild(clientGrid.soundWalls());
       // Ground cover follows the road only where the road touches the ground —
       // a mown band under a bridge would be a stripe of lawn across a river.
       terrain.applyRoadTiles(roadTiles.filter((t) => !t.elevated));
+      if (import.meta.env.DEV) costLap('roads.bridgesTerrain');
     } else if (controlsMoved || snap.roundabouts || snap.culDeSacs) {
       // A junction can change control with no tile changing at all — the
       // traffic through it grew. Only the signs care, and, where a
@@ -2924,36 +2967,54 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
         }
       }
     }
+    if (import.meta.env.DEV) costLap('roadsOther');
     // The yards behind a new home's lot read the zone, so it lands before the homes do.
     if (snap.zones || snap.roads || snap.roadNet || snap.buildings) dropYardWorld();
     if (snap.zones) {
       zoneGrid.applyZonePatches(snap.zones);
       clientGrid.applyZonePatches(snap.zones);
     }
+    if (import.meta.env.DEV) costLap('zones');
     if (snap.buildings) {
       // A plain body is drawn turned to its street, decided once for each
       // building the delta carries; the lot, the cars and the sim keep its stored turn.
       const faced = faceStreets(snap.buildings, catalogById, street);
+      if (import.meta.env.DEV) costLap('bld.face');
       lots.apply(snap.buildings);
+      if (import.meta.env.DEV) costLap('bld.lots');
       instancer.apply(faced);
+      if (import.meta.env.DEV) costLap('bld.instancer');
       farms.apply(snap.buildings);
+      if (import.meta.env.DEV) costLap('bld.farms');
       massing.apply(faced);
+      if (import.meta.env.DEV) costLap('bld.massing');
       sites.apply(faced);
+      if (import.meta.env.DEV) costLap('bld.sites');
       roofProps.apply(faced);
+      if (import.meta.env.DEV) costLap('bld.roofProps');
       buildingKit.apply(faced);
+      if (import.meta.env.DEV) costLap('bld.buildingKit');
       houseRoofs.apply(snap.buildings);
+      if (import.meta.env.DEV) costLap('bld.houseRoofs');
       garages.apply(snap.buildings);
+      if (import.meta.env.DEV) costLap('bld.garages');
       builtIns.apply(snap.buildings);
+      if (import.meta.env.DEV) costLap('bld.builtIns');
       parkedCars.apply(snap.buildings);
+      if (import.meta.env.DEV) costLap('bld.parkedCars');
       lotGrounds.apply(snap.buildings);
+      if (import.meta.env.DEV) costLap('bld.lotGrounds');
       landmarks.apply(snap.buildings);
       utilityKits.apply(snap.buildings);
+      if (import.meta.env.DEV) costLap('bld.landmarksKits');
       // Walker scatter tracks the Active-building set incrementally; feed it
       // the same delta (idlers ride the last-known stop list).
       pedestrianRenderer.apply({ stops: latestStopPoints, buildings: snap.buildings });
+      if (import.meta.env.DEV) costLap('bld.pedestrians');
       roadsMesh.groundChanged(
         clientGrid.applyBuildingDelta(snap.buildings, (catalogId) => catalogById.get(catalogId)),
       );
+      if (import.meta.env.DEV) costLap('bld.roadGround');
       for (const inst of snap.buildings.added) knownBuildings.set(inst.id, inst);
       for (const inst of snap.buildings.updated) knownBuildings.set(inst.id, inst);
       // A strung line ends on a pole at the edge of the source it meets, so a
@@ -2967,6 +3028,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
         poleSlots.line = true;
       }
       for (const id of snap.buildings.removed) knownBuildings.delete(id);
+      if (import.meta.env.DEV) costLap('bld.known');
 
       // A lot's driveway is decided by its building, so the tiles kerb furniture
       // must avoid change with the building set; only the buildings this delta
@@ -3021,12 +3083,14 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       // A drive is a no-parking zone on its kerb: the stalls along it are laid
       // round it, once, at the next frame.
       deferred.driveCuts = driveSites.flatMap((s) => (s.cut === null ? [] : [s.cut]));
+      if (import.meta.env.DEV) costLap('bld.driveways');
 
       const selected = state.selectedBuilding;
       if (selected) {
         const current = knownBuildings.get(selected.id) ?? null;
         if (current !== selected) state.setSelectedBuilding(current);
       }
+      if (import.meta.env.DEV) costLap('ui.selection');
     }
     // A control that moves gives or takes the turn bays down its arms, and a
     // road edit reshapes the kerb: either changes the street with no building
@@ -3041,13 +3105,17 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       }
       relayBeside(redrawnChunks, delivered, false);
     }
+    if (import.meta.env.DEV) costLap('relayBeside');
     if (snap.roads || snap.roadNet || snap.buildings) deferred.trees = true;
     // A home's yard follows the zone, the roads and the buildings behind its lot.
     if (snap.zones || snap.roads || snap.roadNet || snap.buildings) refreshYards();
+    if (import.meta.env.DEV) costLap('yards');
     if (snap.deathCare) utilityKits.setInterments(snap.deathCare.facilities);
     if (snap.parkLoads) utilityKits.setParkLoads(snap.parkLoads);
+    if (import.meta.env.DEV) costLap('kitLoads');
     // The cut follows the zone, the roads and the buildings.
     if (snap.zones || snap.roads || snap.roadNet || snap.buildings) rebuildPlat();
+    if (import.meta.env.DEV) costLap('plat');
     if (snap.powerLines) {
       clientGrid.applyPowerLinePatches(snap.powerLines);
       cableTiles = null;
@@ -3064,11 +3132,13 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     // overlay follows those too.
     if (snap.waterPipes) clientGrid.applyWaterPipePatches(snap.waterPipes);
     if (snap.waterPipes || snap.roads || snap.buildings) rebuildPipes();
+    if (import.meta.env.DEV) costLap('pipesPowerLines');
     // The drains' fouling, on the water itself: the surface retints only when it moves.
     if (snap.waterFoul) {
       clientGrid.applyWaterFoulPatches(snap.waterFoul);
       water.setFouling(clientGrid.waterFoul);
     }
+    if (import.meta.env.DEV) costLap('waterFoul');
     if (snap.power) {
       overlays.setCoverage('power', snap.power);
       // Supply also decides which streets carry a lamp, so the mirror keeps it
@@ -3086,6 +3156,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     if (snap.sewered) overlays.setCoverage('sewered', snap.sewered);
     // The runs are coloured by what the water and the drains reach.
     if (snap.watered || snap.sewered) rebuildPipes();
+    if (import.meta.env.DEV) costLap('powerWaterCoverage');
     if (snap.vehicles) {
       vehicles.setBuffer(snap.vehicles);
       latestVehicles = snap.vehicles;
@@ -3095,6 +3166,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       snapshotsLanded += 1;
       snapshotAgeMs = 0;
     }
+    if (import.meta.env.DEV) costLap('vehicles.setBuffer');
     // Bus stops: the furniture on the streets, and the selected one's figures.
     if (snap.stops) {
       // A stop's figures change every snapshot; only a stop put down, moved or
@@ -3152,6 +3224,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
         buildings: snap.buildings ?? { added: [], removed: [], updated: [] },
       });
     }
+    if (import.meta.env.DEV) costLap('stopsTransit');
     // Incidents: place/clear the marker pins (empty array clears them).
     serviceVehicles.setIncidents(devIncidents ?? snap.incidents ?? []);
     // Districts: fold patches into the tint/boundary overlay + publish defs.
@@ -3159,18 +3232,21 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       districtsRenderer.applyDistrictPatches(snap.districts.patches, snap.districts.defs);
       if (snap.districts.defs.length > 0) state.setDistricts(snap.districts.defs);
     }
+    if (import.meta.env.DEV) costLap('incidentsDistricts');
     // Garbage: landfill-area tint + trash piles, and feed the 'trash' coverage lens.
     if (snap.garbage) {
-      landfillRenderer.apply(snap.garbage);
+      landfillRenderer.apply(snap.garbage, groundStamp);
       if (snap.garbage.landfill?.length) keepTreesOffOccupied();
       if (snap.garbage.trash) overlays.setCoverage('trash', snap.garbage.trash);
     }
+    if (import.meta.env.DEV) costLap('garbage');
     // Service load: publish the per-kind gauges the Services panel reads. Absent
     // until the first service pass has run, which leaves the rows unread rather
     // than reading zero.
     if (snap.serviceLoad) state.setServiceLoad(snap.serviceLoad);
     state.setResponders(snap.responders ?? null);
     state.setOpenSpace(snap.openSpace ?? null);
+    if (import.meta.env.DEV) costLap('ui.service');
     flushPoles(
       Boolean(
         snap.roads ||
@@ -3195,8 +3271,20 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
         onAck(msg.ack);
         break;
       case 'snapshot':
+        if (import.meta.env.DEV) costBegin('snapshot');
         onSnapshot(msg.snap);
         snapshotToAcknowledge = true;
+        if (import.meta.env.DEV) {
+          costLap('flushPoles');
+          const b = msg.snap.buildings;
+          costEnd(
+            describeSnapshot(msg.snap, [
+              b?.added.length ?? 0,
+              b?.updated.length ?? 0,
+              b?.removed.length ?? 0,
+            ]),
+          );
+        }
         break;
       case 'field':
         overlays.setFieldData(msg.field, msg.data);
@@ -3603,6 +3691,8 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     hook.setGroupHidden = setGroupHidden;
     hook.showAllGroups = showAllGroups;
     hook.meshCensus = (): ReturnType<typeof meshCensus> => meshCensus(world.scene, camera);
+    // The scene itself, for a probe that changes one thing on a mesh and reads what it costs.
+    hook.sceneForProbe = (): THREE.Scene => world.scene;
     // The sun's shadow: off skips the shadow pass; a size re-allocates the map.
     hook.setShadows = (on: boolean, mapSize?: number): void => {
       const sun = world.scene.children.find(
@@ -3634,6 +3724,24 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       renderJsMs.length = 0;
       return taken;
     };
+    // Main-thread cost spans (snapshot handlers and frames, with their named stretches), the
+    // browser's long-frame entries, and the page's clock origin, since the last read.
+    observeBrowser();
+    hook.takeSimCost = (): ReturnType<typeof takeCost> & { origin: number } => ({
+      ...takeCost(),
+      origin: performance.timeOrigin,
+    });
+    // The sim worker's own log (tick, pump and snapshot timings, sizes) since the last read.
+    hook.takeWorkerCost = (): Promise<unknown> =>
+      new Promise((resolve) => {
+        const onLog = (ev: MessageEvent<{ type?: string }>): void => {
+          if (ev.data?.type !== 'simcost') return;
+          worker.removeEventListener('message', onLog);
+          resolve({ ...ev.data, origin: performance.timeOrigin });
+        };
+        worker.addEventListener('message', onLog);
+        worker.postMessage({ type: 'simcostTake' });
+      });
     // Stands n stopped vehicles on road tiles in a fixed pattern (a bus in 16, a truck in 8,
     // the rest cars), so a paused city can be measured with traffic on its streets.
     hook.fillTraffic = (n: number): number => {
@@ -3666,36 +3774,47 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
   let signalSeconds = 0; // elapsed TRAFFIC time, which is what the signal cycle runs on
   const frameStep = (dtMs: number): void => {
     const jsStart = import.meta.env.DEV ? performance.now() : 0;
+    if (import.meta.env.DEV) costBegin('frame');
     lastFrameMs = dtMs;
     flushDeferred();
+    if (import.meta.env.DEV) costLap('flushDeferred');
     rig.update(dtMs);
     // Shadow sweep: keep the limited-span sun shadow frustum centred on the
     // camera target so lamp/prop/pedestrian shadows stay resolved on screen.
     world.setShadowFocus(rig.state.targetX, rig.state.targetZ);
+    if (import.meta.env.DEV) costLap('camera');
     terrain.update();
+    if (import.meta.env.DEV) costLap('terrain');
     water.update(dtMs, lastNightFactor);
     clouds.update(dtMs, lastTick, lastDayT);
+    if (import.meta.env.DEV) costLap('waterClouds');
 
     snapshotAgeMs += dtMs;
     const vehicleAlpha = snapshotAlpha(snapshotAgeMs, snapshotIntervalMs);
     vehicles.update(vehicleAlpha);
+    if (import.meta.env.DEV) costLap('vehicles');
     serviceVehicles.update(vehicleAlpha); // same interpolation alpha as VehicleRenderer
     transitRenderer.update(dtMs / 1000); // buses run on real elapsed seconds
+    if (import.meta.env.DEV) costLap('serviceVehiclesTransit');
 
     // Signals run on the clock the TRAFFIC runs on, not the frame clock: a
     // paused city holds its lights, and a fast-forwarded one cycles them as
     // fast as it moves the cars past them.
     signalSeconds += (dtMs / 1000) * SPEED_MULTIPLIERS[store.getState().speed];
     roadFurniture.setSignalPhase(signalSeconds);
+    if (import.meta.env.DEV) costLap('signals');
 
     visualSeconds += dtMs / 1000;
     underground.update(); // anything that came into the scene underground fades too
     selectionOutline.update(visualSeconds);
     mapPin.update(visualSeconds);
+    if (import.meta.env.DEV) costLap('undergroundSelection');
     landmarks.update(visualSeconds * 1000); // tower-beacon pulse (elapsed visual ms)
     utilityKits.update(visualSeconds * 1000); // wind-turbine rotor spin
     farms.update(visualSeconds * 1000); // cattle grazing
+    if (import.meta.env.DEV) costLap('landmarksKitsFarms');
     pedestrianRenderer.update(visualSeconds * 1000); // walker walk-cycle (same accumulated-tMs clock)
+    if (import.meta.env.DEV) costLap('pedestrians');
 
     overlayAgeMs += dtMs;
     if (overlayAgeMs >= OVERLAY_REFRESH_MS) {
@@ -3717,6 +3836,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
         ? null
         : (scenePipeline ??= createScenePipelineGuarded());
     const renderStart = import.meta.env.DEV ? performance.now() : 0;
+    if (import.meta.env.DEV) costLap('overlayPipeline');
     if (pipeline && !forceDirectRender) {
       if (pipeline === bloomPipeline) pipeline.setStrength(lastNightFactor * BLOOM_NIGHT_STRENGTH);
       pipeline.render();
@@ -3726,6 +3846,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     if (import.meta.env.DEV) {
       renderJsMs.push(performance.now() - renderStart);
       if (renderJsMs.length > 2000) renderJsMs.shift();
+      costLap('render');
     }
     water.setScreenRead(pipeline !== null && pipeline.isActive && !forceDirectRender);
     // The frame showing the last snapshot is drawn: the worker may post the next.
@@ -3735,6 +3856,8 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       worker.postMessage(applied);
     }
     if (import.meta.env.DEV) {
+      costLap('acknowledge');
+      costEnd({ dt: dtMs });
       frameJsMs.push(performance.now() - jsStart);
       if (frameJsMs.length > 2000) frameJsMs.shift();
       framesRun++;

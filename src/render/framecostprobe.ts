@@ -102,6 +102,8 @@ export interface MeshCensusRow {
   /** Whether that test drops the whole mesh from the camera's frame. */
   culledWhole: boolean;
   castsShadow: boolean;
+  /** The material's three.js type and id, which a pipeline label names. */
+  material: string;
   /** Bytes of the instance matrix and colour buffers: what the mesh holds, used or not. */
   bufferBytes: number;
 }
@@ -147,6 +149,10 @@ export function meshCensus(scene: THREE.Scene, camera: THREE.Camera): MeshCensus
       frustumCulled: obj.frustumCulled,
       culledWhole: obj.frustumCulled && !frustum.intersectsObject(obj),
       castsShadow: obj.castShadow,
+      material: [obj.material]
+        .flat()
+        .map((m) => `${m.name || m.type}_${m.id}`)
+        .join('+'),
       bufferBytes:
         obj instanceof THREE.InstancedMesh
           ? obj.instanceMatrix.array.byteLength + (obj.instanceColor?.array.byteLength ?? 0)

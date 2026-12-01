@@ -544,7 +544,14 @@ export class TransitRenderer {
     snapshot: TransitSnapshot,
     hasStopBuilding: (x: number, z: number) => boolean = () => false,
     isStation: (x: number, z: number) => boolean = () => false,
+    stamp = 0,
   ): void {
+    // Every snapshot restates the lines. Taking the meshes down and standing them up again makes
+    // a new render object, and a new pipeline compile, for each; so an unchanged picture is kept.
+    // `stamp` moves when the ground, roads or stops the picture stands on have changed.
+    const key = this.pictureKey(snapshot, hasStopBuilding, isStation, stamp);
+    if (key === this.pictureOf) return;
+    this.pictureOf = key;
     this.disposeMeshes();
 
     this.lineTotal = snapshot.lines.length;
@@ -553,6 +560,26 @@ export class TransitRenderer {
     this.buildBuses(snapshot.lines, snapshot.served ?? [], snapshot.routes);
 
     if (this.ribbonMesh) this.ribbonMesh.visible = this.ribbonVisible;
+  }
+
+  /** What the meshes now standing were built from, as `pictureKey` reads it; null before the first. */
+  private pictureOf: string | null = null;
+
+  /** Everything `apply` draws from, as one string: equal strings draw the same meshes. */
+  private pictureKey(
+    snapshot: TransitSnapshot,
+    hasStopBuilding: (x: number, z: number) => boolean,
+    isStation: (x: number, z: number) => boolean,
+    stamp: number,
+  ): string {
+    const lines = snapshot.lines.map((l) => [
+      l.id,
+      l.color,
+      l.mode ?? 'bus',
+      l.vehicles ?? null,
+      l.stops.map((s) => [s.x, s.z, hasStopBuilding(s.x, s.z), isStation(s.x, s.z)]),
+    ]);
+    return JSON.stringify([stamp, lines, snapshot.served ?? null, snapshot.routes ?? null]);
   }
 
   /**
@@ -701,6 +728,7 @@ export class TransitRenderer {
   }
 
   dispose(): void {
+    this.pictureOf = null;
     this.disposeMeshes();
   }
 

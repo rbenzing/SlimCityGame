@@ -13,3 +13,8 @@ Back to [the index](../GROUND-TRUTHS.md).
   cannot show. A freed slot is hidden inside its own cell, never at the
   origin, or the cell's bounds reach across the map.
   — [frame-cost.md](../specs/frame-cost.md)
+- [R-render-058] A renderer keeps its meshes while what they are drawn from is unchanged;
+  it never takes them down and lays them again on each snapshot. Every mesh
+  made again costs a new render pipeline, about 14.5 ms each in the GPU
+  process: three renderers did so and that was 120 ms of a running town's
+  128 ms frame. — [frame-cost.md](../specs/frame-cost.md)
