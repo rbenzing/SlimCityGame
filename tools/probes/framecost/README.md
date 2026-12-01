@@ -567,7 +567,73 @@ The paused frame mean at 5,023 fell from 26 to 35 ms (the later reps of the base
 
 **Looked at.** WebGPU, the 1,396 city (`--place-shots`, one rep): a close oblique frame after each action on this branch and on the base commit's `src` (`1cf891a1`), compared pixel by pixel in a browser canvas: house, shop, street, bulldoze and the zone grid with `zone.resLow` in hand after all four, **0 pixels differ** in each (after the patch cut above was taken out; with it, house and bulldoze differed by 170 pixels round one tree). The house stands with its path and the lot's ground, a tree beside it and none on its footprint; the shop with its drive, car park, lamp and a tree beside the drive kept clear; the street with a rounded end and a lamp at each end, the manhole and the trees off it; after the bulldoze the lot is bare ground again and nothing beside it moved. The six frames named for looking, in `.scratch/frames/`: `shots-branch-0-house.png` (and `shots-main-0-house.png`, the same), `shots-branch-0-shop.png`, `shots-branch-0-street.png`, `shots-branch-0-bulldoze.png`, `shots-branch-zonegrid.png`, `shots-main-zonegrid.png`.
 
+**After the chunk and drive cuts** (`place2-13700-*` and `place2-3000-*`: `--buildings 13700` stands 5,023 and `--buildings 3000` stands 1,396; `-main` is `origin/main`, `-branch` the merged `change-cost-2`; integrated card, WebGPU, three reps each; worst frame in ms, frames over 33 ms):
+
+| size | action | main worst | main > 33 | branch worst | branch > 33 |
+| --- | --- | --- | --- | --- | --- |
+| 5,023 | house | 133, 175, 167 | 3, 8, 7 | 92, 100, 125 | 4, 3, 2 |
+| 5,023 | shop | 217, 125, 133 | 9, 8, 7 | 125, 108, 100 | 2, 2, 2 |
+| 5,023 | street | 508, 500, 458 | 2, 5, 3 | 375, 242, 258 | 2, 2, 2 |
+| 5,023 | bulldoze | 400, 400, 384 | 1, 7, 6 | 150, 150, 158 | 1, 2, 2 |
+| 1,396 | house | 75, 100, 125 | 1, 4, 5 | 83, 67, 83 | 9, 2, 2 |
+| 1,396 | shop | 125, 100, 108 | 4, 6, 5 | 83, 67, 50 | 2, 2, 2 |
+| 1,396 | street | 308, 375, 492 | 2, 3, 2 | 167, 183, 217 | 2, 3, 2 |
+| 1,396 | bulldoze | 175, 192, 275 | 1, 4, 4 | 108, 75, 92 | 1, 2, 2 |
+
+Stretches at 5,023, largest of the three reps, main -> branch (ms): `bld.driveways` bulldoze 353 -> 126 (house and shop 4 -> 4); `heightPatches` house 87 -> 70, shop 105 -> 63, street 100 -> 63; `roads.mesh` street 158 -> 98; `roads.lamps` street 90 -> 77; `defer.roadDrain` house 45 -> 0, shop 56 -> 0, bulldoze 51 -> 0; `defer.lamps` house, shop, bulldoze 87 to 100 -> 80 to 86; `defer.trees` 10 to 15 -> 11 to 14. At 1,396: `bld.driveways` bulldoze 199 -> 81, `roads.mesh` street 157 -> 38, `defer.roadDrain` 40 -> 0.
+
+The five largest stretches left in the worst frame of the branch at 5,023 (ms): house, 125 ms: `heightPatches` 70, render 39, `defer.controlsCuts` 6, `yards` 2, `bld.driveways` 2 (a 100 ms frame of another rep is `defer.lamps` 80 with `heightPatches` 41, `defer.trees` 11). Shop, 125: `heightPatches` 63, render 34, `defer.controlsCuts` 5, `bld.driveways` 4; `defer.lamps` 80 to 86 in the other two reps. Street, 375: `roads.mesh` 98, `roads.lamps` 77, `heightPatches` 63, render 54 (the 242 and 258 ms reps: `roads.lamps` 74, `heightPatches` 44 to 54, render 42 to 43). Bulldoze, 158: `bld.driveways` 120, render 32, `defer.controlsCuts` 5, `yards` 2, `flushPoles` 1. The next cuts by size: `bld.driveways` after a street (116 to 126 ms, still the whole frame of a bulldoze that follows a street), `heightPatches` (40 to 70 in house, shop and street), `defer.lamps` (80 to 86), `roads.lamps` (74 to 77), `roads.mesh` (23 to 98).
+
+Looked at, WebGPU (Intel Xe-LPG), the 1,396 city, one rep: the house, shop, street, bulldoze and zone-grid frames of the branch and of main are byte-identical PNGs (0 pixels differ); the `lots` series ran 40 frames, 0 failed, and its sheets show homes with drives and walks, the cul-de-sac, curved streets and shops with car parks.
+
 **Pipelines.** `sim-cost.mjs --churn`, the grown town: 0 a second paused and at speeds 1 and 4, 0.15 at speed 2 (the numbers in the section above; nothing returned).
+
+## One road chunk
+
+**What it measures.** The rebuild of one 16 by 16 tile road chunk (`RoadMeshRenderer.rebuildChunk`, reached from `defer.roadDrain` and `roads.mesh`). A dev-only list, `globalThis.__roadLays`, which `--place` sets before each action and reads after, records every lay: chunk, its own ms, whether its position and colour buffers came out as they were, and which method asked. It is compiled out of the production build (`import.meta.env.DEV`; no `__roadLays` in `dist`). `src/render/roadchunkhash.test.ts` hashes every buffer of nine worlds (grid, curves and a free-road junction, six classes of junction with controls, roundabouts, cul-de-sac, bridge, overpass, tram and rail and bus and bike lanes and a ramp, painted lanes and kerb parking); every change below left all nine as they were.
+
+**Where one lay goes** (a dense chunk in a scratch test, 30 lays under the inspector's profiler, before the cuts; inclusive): `roadTileVertices` 58% (`addKerbFaces` 24%, `roadTileSurfaces` 22%, `cutKerbRamps` 10%), reading the roads round each tile 36% (`drawnSectionAt` 20%, `roadDegree` and `isSeparateRoad` 14%), `computeVertexNormals` 6.5%, handing the buffers to three (dispose, attributes, scene add) under 1%, the whole-city median-tree and warning-pad pass 0.3 ms. Allocations a tile: a string key per footway edge, a new profile object per section question, an array per triangle per ramp. In the 5,023 city's place profile (`chunk-5023-prof-after.json`, after the cuts) a lay is `roadTileVertices` 39%, normals 6%, the rest (reading the roads round the tile) 55%.
+
+**Cuts**, each with the hashes unchanged; ms per lay of the dense scratch chunk, median of three runs (it reads 80 to 120 ms here against 29 to 41 in the city; the ratios carry):
+
+| cut | before | after |
+| --- | --- | --- |
+| kerb-face edges keyed by number, not by string (`addKerbFaces`) | 121 | 108 |
+| a tile's own and drawn section answered once a rebuild (`lay` memo) | 108 | 93 |
+| each footway corner numbered once in the kerb-face pass | 93 | 87 |
+| triangles clear of a kerb ramp passed over unread (`cutOne`) | 87 | 80 |
+
+**Lays counted**, 5,023 city, three reps (`chunk-5023-base.json` to `chunk-5023-after.json`), lays a rep:
+
+| action | before | after | which, and why |
+| --- | --- | --- | --- |
+| house | 1, 7, 8 | 1, 1, 2 | `invalidateHeights`: the flatten under the building moves ground, so the chunk or two the patch and its halo touch (needed). Before: also `drainQueued` x6, a drive cut re-laying every chunk along its block. |
+| shop | 8, 7, 7 | 2, 1, 1 | the same; before, `drainQueued` x6 |
+| street | 6, 6, 7 | 6, 3, 4 | `invalidateHeights` x2 (ground under the new road) and `apply` for the chunks of the changed tiles, which the new tiles read (needed). Before: `apply` also laid the chunks along each run for stalls, and the neighbouring chunks the reach rectangles overlap |
+| bulldoze | 0, 6, 6 | 0, 0, 0 | before, `drainQueued` x6: the drive's cut removed |
+
+Identical lays found and stopped (output compared before the stop, `chunk-lays.json`: shop 6 of 8, street 2 of 6): (1) a drive cut laid every chunk along its block although a street that paints no parking lane draws the same with it (a cut moves only stalls): `dirtyDriveFace` now adds a tile's chunk only where it paints a parking lane on a side; (2) `apply` laid every chunk along a straight run for the stalls of its block face: `dirtyRuns(…, stallsOnly)` now adds a chunk only if its last lay drew stalls or its tile paints parking now; (3) `dirtyReaders` took every chunk the reach rectangles overlapped that held any road: `chunksReading(x, z, hasRoad)` now takes only chunks with a road tile inside the reach. Tests: `src/render/chunklays.test.ts` (each fails on the old code).
+
+**Before and after**, integrated card, WebGPU, three reps, worst frame (ms), frames over 33 ms, and the lays' own time (ms) a rep:
+
+| size | action | worst frame before | after | > 33 ms before | after | lay ms before | after |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 5,023 | house | 125, 208, 208 | 100, 158, 150 | 2, 13, 13 | 10, 5, 3 | 50, 324, 318 | 31, 43, 66 |
+| 5,023 | shop | 242, 183, 158 | 142, 108, 133 | 9, 14, 7 | 2, 16, 11 | 358, 326, 287 | 53, 33, 30 |
+| 5,023 | street | 575, 533, 483 | 500, 300, 358 | 16, 4, 10 | 6, 8, 3 | 278, 220, 174 | 192, 77, 92 |
+| 5,023 | bulldoze | 483, 483, 500 | 442, 408, 358 | 6, 6, 13 | 1, 19, 13 | 0, 253, 249 | 0, 0, 0 |
+| 1,396 | house | 83, 158, 158 | 83, 100, 117 | 1, 4, 5 | 1, 2, 2 | 45, 199, 199 | 41, 44, 65 |
+| 1,396 | shop | 183, 125, 92 | 158, 83, 83 | 5, 7, 5 | 2, 2, 2 | 232, 244, 136 | 87, 35, 28 |
+| 1,396 | street | 417, 475, 442 | 250, 258, 300 | 4, 4, 2 | 2, 3, 3 | 223, 204, 189 | 80, 87, 113 |
+| 1,396 | bulldoze | 242, 292, 242 | 267, 258, 358 | 1, 4, 5 | 1, 2, 2 | 0, 153, 113 | 0, 0, 0 |
+
+Mean lay at 5,023: 41.1 ms (69 lays) before, 29.3 ms (21 lays) after. One lay is not under 10 ms: the target was missed. The worst frames and the count over 33 ms move little (the frame readings are machine noise of the order of the differences, and the other stretches of a placement are not this ticket's); the lays' own time falls by 80% on a house, 90% on a shop, 100% on a bulldoze, 40 to 60% on a street.
+
+**What a lay still costs, and three bigger options.** About 30 ms of a lay at 5,023: 55% reading the roads round each tile (the approach-zone walks `roadDegree`, `isSeparateRoad`, `narrowingAhead`, `sharedTurnLaneAt`, run for each neighbour of each tile), 39% building each tile's triangles, 6% normals. (a) Chunks of 8 tiles: `CHUNK_TILES` is shared with terrain, lots and power poles, so a road-only constant is about 60 lines (`chunkKeyOf`, `localTileKeyOf`, `chunksOver`, `invalidateHeights`) and a lay costs about a quarter, but a changed tile's reach (`SECTION_REACH_TILES` is more than 8) then touches up to four times as many chunks, so a street lays about as many tiles' worth as now, and road draw calls rise up to fourfold. (b) Laying only the changed tiles' part of a chunk: a per-tile vertex cache keyed by everything the tile reads (its own delta, the neighbours' within reach, controls, plans, drive cuts, heights), about 250 lines in `layChunk`; the chunk's buffers are then joined from cached pieces, so a lay would cost the changed tiles plus a copy; the risk is a missing input in the key, which draws stale paint (the hash test would catch only the worlds it has). (c) Building the buffers in a worker: the renderer's state (`ground`, controls, plans, heights) would be copied or shared into the worker and the buffers sent back as transferables, about 400 lines and a second copy of the surroundings; no draw-call cost, one frame of latency, and the risk of two copies of the road state drifting.
+
+**Looked at.** WebGPU, the 1,396 city (`--place-shots`, one rep): the four actions and the zone grid on this branch and on the base commit's `roadsmesh.ts` and `kerbrampmesh.ts`, compared pixel by pixel in a browser canvas: **0 pixels differ** in each of the five. The house stands with its path, a tree beside it, on a rounded end of the street; after the bulldoze the lot is bare and the kerb, paint and end are as before; the shop with its drive and car park beside a street with its centre line and manhole; the street with rounded ends. `npm run shots -- <url> roads`: 435 frames, 0 failed. The six frames named, in `.scratch/frames/`: `shots-branch-0-house.png` (and `shots-main-0-house.png`), `shots-branch-0-shop.png`, `shots-branch-0-street.png`, `shots-branch-0-bulldoze.png`, `shots-branch-zonegrid.png`.
+
+Results: `chunk-5023-base.json` and `chunk-5023-after.json`, `chunk-1396-base.json` and `chunk-1396-after.json` (per action and rep: frames, `lays`), `chunk-5023-prof.json` and `chunk-5023-prof-after.json` (CPU profiles per window). Re-run: `node tools/probes/frame-budget.mjs http://localhost:5274 --webgpu --buildings 13700 --place --tag chunk-5023-after --out tools/probes/framecost` (`--buildings 3000` for 1,396).
 
 ## Files
 

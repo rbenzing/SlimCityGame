@@ -25,7 +25,7 @@ current behavior only and carry no dates of their own._
 
 ## Status (2026-09-29)
 
-**Test suite:** 11,882 tests passing across 342 test files, run 2026-12-01.
+**Test suite:** 11,895 tests passing across 345 test files, run 2026-12-01.
 This is the only test count in the documentation set. When the suite changes
 again, update the figure here and nowhere else.
 
@@ -68,7 +68,7 @@ again, update the figure here and nowhere else.
   standing buildings draws at 46 to 56 frames a second up close and 24 in
   the overview, against a 60 fps target; slice 1 of three is built
   ([spec](specs/frame-cost.md)). One placement there costs a frame of
-  133 to 575 ms against 33: a road chunk takes 35 to 45 ms to lay
+  92 to 375 ms against 33: height patches, lamps and road chunks
   ([spec](specs/change-cost.md)); none has been measured with traffic.
   A building's
   material uses all 8 vertex buffers WebGPU allows `[R-render-055]`: one

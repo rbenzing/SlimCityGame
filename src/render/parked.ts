@@ -128,7 +128,15 @@ export function curbCutTileFor(
   kerb: KerbSurroundings | null = null,
   kerbCreditOf: KerbCreditOf | null = null,
 ): { x: number; z: number } | null {
-  const plan = drivePlanFor(entry, site, roadAt, kerb, kerbCreditOf);
+  return curbCutTileOf(drivePlanFor(entry, site, roadAt, kerb, kerbCreditOf), site, roadAt);
+}
+
+/** `curbCutTileFor` for a drive plan already worked out. */
+export function curbCutTileOf(
+  plan: LotPlan | null,
+  site: LotSite,
+  roadAt: (tileX: number, tileZ: number) => boolean,
+): { x: number; z: number } | null {
   if (!plan) return null;
   const { edge, frame, layout } = plan;
   // The road tile across the edge from the middle of the driveway: half a tile out from it.
@@ -152,8 +160,16 @@ export function curbCutsFor(
   kerbCreditOf: KerbCreditOf | null = null,
 ): TileDriveCut[] {
   if (site.frame) return [];
-  const plan = drivePlanFor(entry, site, roadAt, kerb, kerbCreditOf);
-  if (!plan || plan.layout.aisles.length === 0) return [];
+  return curbCutsOf(drivePlanFor(entry, site, roadAt, kerb, kerbCreditOf), entry, site);
+}
+
+/** `curbCutsFor` for a drive plan already worked out. */
+export function curbCutsOf(
+  plan: LotPlan | null,
+  entry: BuildingCatalogEntry,
+  site: LotSite,
+): TileDriveCut[] {
+  if (site.frame || !plan || plan.layout.aisles.length === 0) return [];
   const lot = footprintForRotation(entry, site.rotation);
   const { u0, u1 } = plan.layout.curbCut;
   return lotDriveCuts({ x: site.x, z: site.z, w: lot.w, d: lot.d }, plan.edge.side, u0, u1);
@@ -170,9 +186,18 @@ function drivePlanFor(
   kerb: KerbSurroundings | null,
   kerbCreditOf: KerbCreditOf | null,
 ): LotPlan | null {
-  if (!entry.stacked) return parkingPlanFor(entry, site, roadAt, kerb, kerbCreditOf);
-  const plan = lotPlanAt(entry, site, roadAt, kerb, kerbCreditOf);
-  return plan?.layout.portal ? plan : null;
+  if (!entry.stacked && !laysCarPark(entry)) return null;
+  return drivePlanOf(entry, lotPlanAt(entry, site, roadAt, kerb, kerbCreditOf));
+}
+
+/**
+ * The drive plan among a building's lot plan: the lot itself when it holds a
+ * car park to draw, or, for a built-in form, when it has a garage portal.
+ */
+export function drivePlanOf(entry: BuildingCatalogEntry, lot: LotPlan | null): LotPlan | null {
+  if (!lot) return null;
+  if (!entry.stacked) return laysCarPark(entry) && lot.layout.provided > 0 ? lot : null;
+  return lot.layout.portal ? lot : null;
 }
 
 /** The buildings that lay a car park on their lot: suburban commerce and industry, the two walk-ups, and a dense kind on its larger lot. */

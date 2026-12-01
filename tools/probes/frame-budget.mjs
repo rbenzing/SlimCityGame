@@ -1092,6 +1092,10 @@ try {
     };
     const window5 = async (name, act, ok, focus) => {
       const settled = await waitSettled(page, { maxMs: 60000, limitMs: SETTLE_LIMIT_MS });
+      // The road chunk lays of the window (a dev build keeps them where the page sets this list).
+      await page.evaluate(() => {
+        globalThis.__roadLays = [];
+      });
       const rec = await record(page, {
         speed: 0,
         seconds: 5,
@@ -1099,6 +1103,7 @@ try {
         during: act,
         profile: PLACE_PROFILE,
       });
+      const lays = await page.evaluate(() => globalThis.__roadLays ?? []);
       const stands = await ok();
       if (stands) await shoot(name, focus);
       const row = {
@@ -1107,6 +1112,7 @@ try {
         settledBefore: settled !== null,
         frames: analyse(rec).frame,
         over33: slowFrames(rec),
+        lays,
         // The snapshots that arrived in the window, on its clock, with their three largest stretches.
         snapshots: rec.cost.spans
           .filter((s) => s.kind === 'snapshot' && s.t0 >= rec.sync)

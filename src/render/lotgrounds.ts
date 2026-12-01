@@ -668,12 +668,20 @@ export class LotGroundsRenderer {
    * The ground a walk holds clear across the street's verge, as discs down its
    * centre line, the way a framed home's walk does: street furniture keeps off
    * where the walk meets the footway. None for a lot with no walk at the street
-   * or a street with no verge to cross.
+   * or a street with no verge to cross. `lotPlan` is the building's lot plan
+   * when the caller has already worked it out.
    */
-  clearDiscs(building: BuildingInstance, street: StreetLookup): KeepClearDisc[] {
+  clearDiscs(
+    building: BuildingInstance,
+    street: StreetLookup,
+    lotPlan?: LotPlan | null,
+  ): KeepClearDisc[] {
     const entry = this.catalogById.get(building.catalogId);
     if (!entry || !hasGrounds(entry)) return [];
-    const lot = lotPlanAt(entry, building, this.roadAt, this.kerb, this.kerbCreditOf);
+    const lot =
+      lotPlan !== undefined
+        ? lotPlan
+        : lotPlanAt(entry, building, this.roadAt, this.kerb, this.kerbCreditOf);
     const walk = lot ? streetWalk(lot.layout) : null;
     if (!lot || !walk) return [];
     const tile = street(lot.edge.roadTileX, lot.edge.roadTileZ);

@@ -1,0 +1,1665 @@
+{
+  "tag": "place2-3000-branch",
+  "target": 3000,
+  "planned": 3061,
+  "standing": 1396,
+  "actions": [
+    {
+      "action": "house",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 243,
+        "mean": 20.678600823045304,
+        "p50": 16.80000000000291,
+        "p95": 25.10000000000582,
+        "max": 83.40000000000873,
+        "over33": 9,
+        "over100": 0
+      },
+      "over33": [
+        {
+          "dt": 83.4,
+          "snapshots": 1,
+          "restMs": 12.3,
+          "at": 179,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "snap:heightPatches",
+              42.5
+            ],
+            [
+              "frame:render",
+              20.7
+            ]
+          ]
+        },
+        {
+          "dt": 33.4,
+          "snapshots": 0,
+          "restMs": 22.8,
+          "at": 1821,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              10.4
+            ]
+          ]
+        },
+        {
+          "dt": 33.3,
+          "snapshots": 0,
+          "restMs": 22.4,
+          "at": 1858,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              10.7
+            ]
+          ]
+        },
+        {
+          "dt": 33.2,
+          "snapshots": 0,
+          "restMs": 20.9,
+          "at": 1891,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              12
+            ]
+          ]
+        },
+        {
+          "dt": 41.8,
+          "snapshots": 0,
+          "restMs": 30.2,
+          "at": 1931,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              11.3
+            ]
+          ]
+        },
+        {
+          "dt": 33.3,
+          "snapshots": 0,
+          "restMs": 22.2,
+          "at": 1963,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              10.9
+            ]
+          ]
+        },
+        {
+          "dt": 33.3,
+          "snapshots": 0,
+          "restMs": 22.4,
+          "at": 2154,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              10.8
+            ]
+          ]
+        },
+        {
+          "dt": 33.3,
+          "snapshots": 0,
+          "restMs": 23.2,
+          "at": 2228,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              9.9
+            ]
+          ]
+        },
+        {
+          "dt": 33.3,
+          "snapshots": 0,
+          "restMs": 20.8,
+          "at": 4195,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              12.3
+            ]
+          ]
+        }
+      ],
+      "lays": [
+        {
+          "chunk": 0,
+          "ms": 34,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.invalidateHeights"
+        }
+      ],
+      "snapshots": [
+        {
+          "at": 98,
+          "added": 1,
+          "updated": 0,
+          "removed": 0,
+          "ms": 49,
+          "laps": [
+            [
+              "heightPatches",
+              42.5
+            ],
+            [
+              "bld.lots",
+              1.7
+            ],
+            [
+              "bld.driveways",
+              1.3
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 24,
+          "at": 1796145142878.7,
+          "buildMs": 6.399999976158142,
+          "postMs": 0,
+          "bytes": 22238,
+          "transferred": 20528,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "buildings": 1,
+            "heightPatches": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 94,
+          "ms": 85,
+          "renderStart": 156,
+          "blocking": 31,
+          "scripts": [
+            "Worker.onmessage||src/main.ts:59",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:22"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "shop",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 287,
+        "mean": 17.449825783972095,
+        "p50": 16.69999999999709,
+        "p95": 25,
+        "max": 83.30000000000291,
+        "over33": 2,
+        "over100": 0
+      },
+      "over33": [
+        {
+          "dt": 83.3,
+          "snapshots": 0,
+          "restMs": 58.7,
+          "at": 111,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              21.4
+            ],
+            [
+              "frame:defer.controlsCuts",
+              2.1
+            ]
+          ]
+        },
+        {
+          "dt": 50.1,
+          "snapshots": 0,
+          "restMs": 2.7,
+          "at": 555,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:defer.lamps",
+              33.4
+            ],
+            [
+              "frame:render",
+              8.6
+            ],
+            [
+              "frame:defer.trees",
+              5.2
+            ]
+          ]
+        }
+      ],
+      "lays": [
+        {
+          "chunk": 0,
+          "ms": 25.899999976158142,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.invalidateHeights"
+        },
+        {
+          "chunk": 1,
+          "ms": 26.100000023841858,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.invalidateHeights"
+        }
+      ],
+      "snapshots": [
+        {
+          "at": 14,
+          "added": 1,
+          "updated": 0,
+          "removed": 0,
+          "ms": 66,
+          "laps": [
+            [
+              "heightPatches",
+              59.5
+            ],
+            [
+              "bld.lots",
+              1.3
+            ],
+            [
+              "bld.driveways",
+              1.2
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 25,
+          "at": 1796145148908.6,
+          "buildMs": 5.099999904632568,
+          "postMs": 0,
+          "bytes": 22222,
+          "transferred": 20516,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "buildings": 1,
+            "heightPatches": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 14,
+          "ms": 96,
+          "renderStart": 86,
+          "blocking": 46,
+          "scripts": [
+            "Worker.onmessage||src/main.ts:71",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:25"
+          ]
+        },
+        {
+          "at": 499,
+          "ms": 55,
+          "renderStart": 507,
+          "blocking": 0,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:47"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "street",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 295,
+        "mean": 17.00542372881353,
+        "p50": 16.69999999999709,
+        "p95": 16.80000000000291,
+        "max": 166.70000000001164,
+        "over33": 2,
+        "over100": 1
+      },
+      "over33": [
+        {
+          "dt": 166.7,
+          "snapshots": 0,
+          "restMs": 134.9,
+          "at": 240,
+          "pipelines": 4,
+          "pipelineLabels": [
+            "ShadowMaterial",
+            "MeshLambertNodeMaterial"
+          ],
+          "laps": [
+            [
+              "frame:render",
+              31.4
+            ]
+          ]
+        },
+        {
+          "dt": 75,
+          "snapshots": 0,
+          "restMs": -1.6,
+          "at": 317,
+          "pipelines": 4,
+          "pipelineLabels": [
+            "ShadowMaterial",
+            "MeshLambertNodeMaterial"
+          ],
+          "laps": [
+            [
+              "frame:render",
+              76.3
+            ]
+          ]
+        }
+      ],
+      "lays": [
+        {
+          "chunk": 2,
+          "ms": 26.100000023841858,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.invalidateHeights"
+        },
+        {
+          "chunk": 2,
+          "ms": 28.600000023841858,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.apply"
+        }
+      ],
+      "snapshots": [
+        {
+          "at": 66,
+          "added": 0,
+          "updated": 0,
+          "removed": 0,
+          "ms": 138,
+          "laps": [
+            [
+              "heightPatches",
+              33.1
+            ],
+            [
+              "roads.lamps",
+              30
+            ],
+            [
+              "roads.mesh",
+              29
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 26,
+          "at": 1796145155071.7,
+          "buildMs": 8.399999976158142,
+          "postMs": 0.10000002384185791,
+          "bytes": 32881,
+          "transferred": 30712,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "roadNet": 1,
+            "roads": 5,
+            "zones": 1,
+            "heightPatches": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 65,
+          "ms": 174,
+          "renderStart": 208,
+          "blocking": 124,
+          "scripts": [
+            "Worker.onmessage||src/main.ts:142",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:32"
+          ]
+        },
+        {
+          "at": 240,
+          "ms": 77,
+          "renderStart": 240,
+          "blocking": 27,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:77"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "bulldoze",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 327,
+        "mean": 15.315596330275264,
+        "p50": 16.69999999999709,
+        "p95": 16.80000000000291,
+        "max": 108.20000000001164,
+        "over33": 1,
+        "over100": 1
+      },
+      "over33": [
+        {
+          "dt": 108.2,
+          "snapshots": 0,
+          "restMs": 88.5,
+          "at": 177,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              19.2
+            ]
+          ]
+        }
+      ],
+      "lays": [],
+      "snapshots": [
+        {
+          "at": 64,
+          "added": 0,
+          "updated": 0,
+          "removed": 1,
+          "ms": 86,
+          "laps": [
+            [
+              "bld.driveways",
+              81.2
+            ],
+            [
+              "yards",
+              1.4
+            ],
+            [
+              "bld.lots",
+              0.9
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 27,
+          "at": 1796145161272.7,
+          "buildMs": 9.399999976158142,
+          "postMs": 0,
+          "bytes": 22018,
+          "transferred": 20480,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "buildings": 1,
+            "zones": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 64,
+          "ms": 112,
+          "renderStart": 156,
+          "blocking": 62,
+          "scripts": [
+            "Worker.onmessage||src/main.ts:92",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:20"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "house",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 309,
+        "mean": 16.20776699029125,
+        "p50": 16.69999999999709,
+        "p95": 16.80000000000291,
+        "max": 66.60000000000582,
+        "over33": 2,
+        "over100": 0
+      },
+      "over33": [
+        {
+          "dt": 66.6,
+          "snapshots": 0,
+          "restMs": 43.9,
+          "at": 83,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              19.9
+            ],
+            [
+              "frame:defer.controlsCuts",
+              2.1
+            ]
+          ]
+        },
+        {
+          "dt": 50.1,
+          "snapshots": 0,
+          "restMs": -2.2,
+          "at": 561,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:defer.lamps",
+              36.3
+            ],
+            [
+              "frame:render",
+              10.5
+            ],
+            [
+              "frame:defer.trees",
+              5.2
+            ]
+          ]
+        }
+      ],
+      "lays": [
+        {
+          "chunk": 1,
+          "ms": 27.5,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.invalidateHeights"
+        }
+      ],
+      "snapshots": [
+        {
+          "at": 14,
+          "added": 1,
+          "updated": 0,
+          "removed": 0,
+          "ms": 40,
+          "laps": [
+            [
+              "heightPatches",
+              35.2
+            ],
+            [
+              "bld.driveways",
+              1.1
+            ],
+            [
+              "bld.lots",
+              1.1
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 28,
+          "at": 1796145167407.2,
+          "buildMs": 4.799999952316284,
+          "postMs": 0,
+          "bytes": 22226,
+          "transferred": 20516,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "buildings": 1,
+            "heightPatches": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 13,
+          "ms": 69,
+          "renderStart": 59,
+          "blocking": 19,
+          "scripts": [
+            "Worker.onmessage||src/main.ts:46",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:23"
+          ]
+        },
+        {
+          "at": 501,
+          "ms": 60,
+          "renderStart": 508,
+          "blocking": 2,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:52"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "shop",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 312,
+        "mean": 16.078525641025642,
+        "p50": 16.69999999999709,
+        "p95": 16.80000000000291,
+        "max": 66.69999999999709,
+        "over33": 2,
+        "over100": 0
+      },
+      "over33": [
+        {
+          "dt": 66.7,
+          "snapshots": 0,
+          "restMs": 39.2,
+          "at": 91,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              22.2
+            ],
+            [
+              "frame:defer.controlsCuts",
+              4.3
+            ]
+          ]
+        },
+        {
+          "dt": 50,
+          "snapshots": 0,
+          "restMs": 1.2,
+          "at": 563,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:defer.lamps",
+              34.8
+            ],
+            [
+              "frame:render",
+              8.8
+            ],
+            [
+              "frame:defer.trees",
+              5
+            ]
+          ]
+        }
+      ],
+      "lays": [
+        {
+          "chunk": 2,
+          "ms": 25,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.invalidateHeights"
+        }
+      ],
+      "snapshots": [
+        {
+          "at": 19,
+          "added": 1,
+          "updated": 0,
+          "removed": 0,
+          "ms": 39,
+          "laps": [
+            [
+              "heightPatches",
+              32
+            ],
+            [
+              "bld.driveways",
+              1.5
+            ],
+            [
+              "yards",
+              1.2
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 29,
+          "at": 1796145174058.1,
+          "buildMs": 4.199999928474426,
+          "postMs": 0.10000002384185791,
+          "bytes": 22222,
+          "transferred": 20516,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "buildings": 1,
+            "heightPatches": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 17,
+          "ms": 73,
+          "renderStart": 63,
+          "blocking": 22,
+          "scripts": [
+            "Worker.onmessage||src/main.ts:44",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:28"
+          ]
+        },
+        {
+          "at": 505,
+          "ms": 57,
+          "renderStart": 513,
+          "blocking": 0,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:49"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "street",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 301,
+        "mean": 16.666445182724225,
+        "p50": 16.69999999999709,
+        "p95": 16.80000000000291,
+        "max": 183.3000000000029,
+        "over33": 3,
+        "over100": 1
+      },
+      "over33": [
+        {
+          "dt": 183.3,
+          "snapshots": 0,
+          "restMs": 155.1,
+          "at": 238,
+          "pipelines": 4,
+          "pipelineLabels": [
+            "ShadowMaterial",
+            "MeshLambertNodeMaterial"
+          ],
+          "laps": [
+            [
+              "frame:render",
+              27.7
+            ]
+          ]
+        },
+        {
+          "dt": 50.1,
+          "snapshots": 0,
+          "restMs": -0.8,
+          "at": 289,
+          "pipelines": 4,
+          "pipelineLabels": [
+            "ShadowMaterial",
+            "MeshLambertNodeMaterial"
+          ],
+          "laps": [
+            [
+              "frame:render",
+              50.8
+            ]
+          ]
+        },
+        {
+          "dt": 33.4,
+          "snapshots": 0,
+          "restMs": -3.2,
+          "at": 573,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:waterClouds",
+              20.9
+            ],
+            [
+              "frame:render",
+              10.6
+            ],
+            [
+              "frame:defer.trees",
+              5
+            ]
+          ]
+        }
+      ],
+      "lays": [
+        {
+          "chunk": 4,
+          "ms": 18.200000047683716,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.invalidateHeights"
+        },
+        {
+          "chunk": 5,
+          "ms": 12.200000047683716,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.invalidateHeights"
+        },
+        {
+          "chunk": 4,
+          "ms": 19.799999952316284,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.apply"
+        },
+        {
+          "chunk": 5,
+          "ms": 10.299999952316284,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.apply"
+        }
+      ],
+      "snapshots": [
+        {
+          "at": 49,
+          "added": 0,
+          "updated": 0,
+          "removed": 0,
+          "ms": 155,
+          "laps": [
+            [
+              "heightPatches",
+              39.6
+            ],
+            [
+              "roads.lamps",
+              35.6
+            ],
+            [
+              "roads.mesh",
+              30.4
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 30,
+          "at": 1796145180214.2,
+          "buildMs": 6.200000047683716,
+          "postMs": 0,
+          "bytes": 32945,
+          "transferred": 30776,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "roadNet": 1,
+            "roads": 5,
+            "zones": 1,
+            "heightPatches": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 44,
+          "ms": 193,
+          "renderStart": 209,
+          "blocking": 138,
+          "scripts": [
+            "Worker.onmessage||src/main.ts:159",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:28"
+          ]
+        },
+        {
+          "at": 237,
+          "ms": 51,
+          "renderStart": 238,
+          "blocking": 1,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:51"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "bulldoze",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 306,
+        "mean": 16.366666666666706,
+        "p50": 16.69999999999709,
+        "p95": 16.80000000000291,
+        "max": 75,
+        "over33": 2,
+        "over100": 0
+      },
+      "over33": [
+        {
+          "dt": 75,
+          "snapshots": 0,
+          "restMs": 55,
+          "at": 102,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              17.5
+            ],
+            [
+              "frame:defer.controlsCuts",
+              2.3
+            ]
+          ]
+        },
+        {
+          "dt": 50,
+          "snapshots": 0,
+          "restMs": 3.8,
+          "at": 555,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:defer.lamps",
+              32
+            ],
+            [
+              "frame:render",
+              9.3
+            ],
+            [
+              "frame:defer.trees",
+              4.8
+            ]
+          ]
+        }
+      ],
+      "lays": [],
+      "snapshots": [
+        {
+          "at": 15,
+          "added": 0,
+          "updated": 0,
+          "removed": 1,
+          "ms": 62,
+          "laps": [
+            [
+              "bld.driveways",
+              58.1
+            ],
+            [
+              "bld.lots",
+              1.2
+            ],
+            [
+              "yards",
+              1
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 31,
+          "at": 1796145186306.8,
+          "buildMs": 5,
+          "postMs": 0,
+          "bytes": 22018,
+          "transferred": 20480,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "buildings": 1,
+            "zones": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 14,
+          "ms": 87,
+          "renderStart": 81,
+          "blocking": 37,
+          "scripts": [
+            "Worker.onmessage||src/main.ts:67",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:20"
+          ]
+        },
+        {
+          "at": 500,
+          "ms": 54,
+          "renderStart": 508,
+          "blocking": 0,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:46"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "house",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 306,
+        "mean": 16.366993464052296,
+        "p50": 16.69999999999709,
+        "p95": 16.80000000000291,
+        "max": 83.30000000000291,
+        "over33": 2,
+        "over100": 0
+      },
+      "over33": [
+        {
+          "dt": 83.3,
+          "snapshots": 0,
+          "restMs": 62,
+          "at": 129,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              17.7
+            ],
+            [
+              "frame:defer.controlsCuts",
+              2.7
+            ]
+          ]
+        },
+        {
+          "dt": 50,
+          "snapshots": 0,
+          "restMs": 4,
+          "at": 583,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:defer.lamps",
+              30.5
+            ],
+            [
+              "frame:render",
+              10.3
+            ],
+            [
+              "frame:defer.trees",
+              4.9
+            ]
+          ]
+        }
+      ],
+      "lays": [
+        {
+          "chunk": 2,
+          "ms": 33.60000002384186,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.invalidateHeights"
+        },
+        {
+          "chunk": 3,
+          "ms": 17.700000047683716,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.invalidateHeights"
+        }
+      ],
+      "snapshots": [
+        {
+          "at": 36,
+          "added": 1,
+          "updated": 0,
+          "removed": 0,
+          "ms": 62,
+          "laps": [
+            [
+              "heightPatches",
+              57.5
+            ],
+            [
+              "bld.lots",
+              1.1
+            ],
+            [
+              "bld.driveways",
+              1.1
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 32,
+          "at": 1796145192455.7,
+          "buildMs": 4.600000023841858,
+          "postMs": 0.10000002384185791,
+          "bytes": 22226,
+          "transferred": 20516,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "buildings": 1,
+            "heightPatches": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 32,
+          "ms": 95,
+          "renderStart": 105,
+          "blocking": 41,
+          "scripts": [
+            "Worker.onmessage||src/main.ts:70",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:21"
+          ]
+        },
+        {
+          "at": 528,
+          "ms": 55,
+          "renderStart": 536,
+          "blocking": 0,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:46"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "shop",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 296,
+        "mean": 16.919594594594585,
+        "p50": 16.69999999999709,
+        "p95": 24.89999999999418,
+        "max": 50.09999999999127,
+        "over33": 2,
+        "over100": 0
+      },
+      "over33": [
+        {
+          "dt": 50,
+          "snapshots": 0,
+          "restMs": 28.5,
+          "at": 87,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              17.6
+            ],
+            [
+              "frame:defer.controlsCuts",
+              3.1
+            ]
+          ]
+        },
+        {
+          "dt": 50.1,
+          "snapshots": 0,
+          "restMs": 4,
+          "at": 572,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:defer.lamps",
+              30.1
+            ],
+            [
+              "frame:render",
+              9.1
+            ],
+            [
+              "frame:defer.trees",
+              6.7
+            ]
+          ]
+        }
+      ],
+      "lays": [
+        {
+          "chunk": 3,
+          "ms": 18.199999928474426,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.invalidateHeights"
+        }
+      ],
+      "snapshots": [
+        {
+          "at": 30,
+          "added": 1,
+          "updated": 0,
+          "removed": 0,
+          "ms": 30,
+          "laps": [
+            [
+              "heightPatches",
+              24.9
+            ],
+            [
+              "bld.driveways",
+              1
+            ],
+            [
+              "bld.lots",
+              0.9
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 33,
+          "at": 1796145198554.6,
+          "buildMs": 5.600000023841858,
+          "postMs": 0,
+          "bytes": 22222,
+          "transferred": 20516,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "buildings": 1,
+            "heightPatches": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 30,
+          "ms": 57,
+          "renderStart": 65,
+          "blocking": 7,
+          "scripts": [
+            "Worker.onmessage||src/main.ts:35",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:22"
+          ]
+        },
+        {
+          "at": 518,
+          "ms": 54,
+          "renderStart": 526,
+          "blocking": 0,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:46"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "street",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 284,
+        "mean": 17.66338028169012,
+        "p50": 16.699999999982538,
+        "p95": 16.89999999999418,
+        "max": 216.8000000000029,
+        "over33": 2,
+        "over100": 1
+      },
+      "over33": [
+        {
+          "dt": 216.8,
+          "snapshots": 0,
+          "restMs": 182.3,
+          "at": 279,
+          "pipelines": 4,
+          "pipelineLabels": [
+            "ShadowMaterial",
+            "MeshLambertNodeMaterial"
+          ],
+          "laps": [
+            [
+              "frame:render",
+              34
+            ]
+          ]
+        },
+        {
+          "dt": 58.3,
+          "snapshots": 0,
+          "restMs": 3,
+          "at": 334,
+          "pipelines": 4,
+          "pipelineLabels": [
+            "ShadowMaterial",
+            "MeshLambertNodeMaterial"
+          ],
+          "laps": [
+            [
+              "frame:render",
+              55.2
+            ]
+          ]
+        }
+      ],
+      "lays": [
+        {
+          "chunk": 8,
+          "ms": 21.199999928474426,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.invalidateHeights"
+        },
+        {
+          "chunk": 9,
+          "ms": 17.5,
+          "unchanged": true,
+          "by": "RoadMeshRenderer.invalidateHeights"
+        },
+        {
+          "chunk": 8,
+          "ms": 19.399999976158142,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.apply"
+        },
+        {
+          "chunk": 9,
+          "ms": 18.200000047683716,
+          "unchanged": false,
+          "by": "RoadMeshRenderer.apply"
+        }
+      ],
+      "snapshots": [
+        {
+          "at": 55,
+          "added": 0,
+          "updated": 0,
+          "removed": 0,
+          "ms": 182,
+          "laps": [
+            [
+              "relayBeside",
+              46.9
+            ],
+            [
+              "heightPatches",
+              46
+            ],
+            [
+              "roads.mesh",
+              38
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 34,
+          "at": 1796145204715,
+          "buildMs": 6.399999976158142,
+          "postMs": 0,
+          "bytes": 33009,
+          "transferred": 30840,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "roadNet": 1,
+            "roads": 5,
+            "zones": 1,
+            "heightPatches": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 49,
+          "ms": 229,
+          "renderStart": 243,
+          "blocking": 173,
+          "scripts": [
+            "Worker.onmessage||src/main.ts:189",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:35"
+          ]
+        },
+        {
+          "at": 278,
+          "ms": 56,
+          "renderStart": 279,
+          "blocking": 6,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:55"
+          ]
+        }
+      ]
+    },
+    {
+      "action": "bulldoze",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 299,
+        "mean": 16.749832775919675,
+        "p50": 16.699999999982538,
+        "p95": 16.800000000017462,
+        "max": 91.60000000000582,
+        "over33": 2,
+        "over100": 0
+      },
+      "over33": [
+        {
+          "dt": 91.6,
+          "snapshots": 0,
+          "restMs": 72.6,
+          "at": 154,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              15.9
+            ],
+            [
+              "frame:defer.controlsCuts",
+              2.9
+            ]
+          ]
+        },
+        {
+          "dt": 58.3,
+          "snapshots": 0,
+          "restMs": 0.3,
+          "at": 602,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:defer.lamps",
+              39.4
+            ],
+            [
+              "frame:render",
+              10
+            ],
+            [
+              "frame:defer.trees",
+              8.4
+            ]
+          ]
+        }
+      ],
+      "lays": [],
+      "snapshots": [
+        {
+          "at": 54,
+          "added": 0,
+          "updated": 0,
+          "removed": 1,
+          "ms": 74,
+          "laps": [
+            [
+              "bld.driveways",
+              70.7
+            ],
+            [
+              "yards",
+              0.9
+            ],
+            [
+              "flushPoles",
+              0.8
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 35,
+          "at": 1796145210855.6,
+          "buildMs": 5.299999952316284,
+          "postMs": 0.10000002384185791,
+          "bytes": 22018,
+          "transferred": 20480,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "buildings": 1,
+            "zones": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 54,
+          "ms": 99,
+          "renderStart": 134,
+          "blocking": 49,
+          "scripts": [
+            "Worker.onmessage||src/main.ts:80",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:19"
+          ]
+        },
+        {
+          "at": 535,
+          "ms": 66,
+          "renderStart": 543,
+          "blocking": 8,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=6273c964:58"
+          ]
+        }
+      ]
+    }
+  ],
+  "settleSeconds": 1.563,
+  "sites": {
+    "buildings": 36,
+    "streets": 30
+  },
+  "errors": [
+    "road network (command): 2 tile(s) derived differently — tile (30, 78) derived a different roadMask; tile (31, 78) derived a different roadMask"
+  ]
+}

@@ -19,6 +19,8 @@ export interface RampSurfaces {
 }
 
 const EPS = 1e-6;
+/** How far clear of a ramp's rectangle a triangle must lie to be passed over unread. */
+const CLEAR_M = 1e-3;
 
 /** The part of a convex polygon where `side` is at least zero, its other coordinates interpolated. */
 function clipPolygon(poly: Point[], side: (p: Point) => number): Point[] {
@@ -112,6 +114,26 @@ function cutOne(
 
   for (let i = 0; i + 2 < positions.length / 3; i += 3) {
     const v0 = i * 3;
+    // A triangle wholly clear of the ramp's rectangle, by more than any
+    // tolerance below, is kept as it is: nothing of it can be cut.
+    const xa = positions[v0]!;
+    const xb = positions[v0 + 3]!;
+    const xc = positions[v0 + 6]!;
+    const za = positions[v0 + 2]!;
+    const zb = positions[v0 + 5]!;
+    const zc = positions[v0 + 8]!;
+    if (
+      Math.max(xa, xb, xc) < box.x0 - CLEAR_M ||
+      Math.min(xa, xb, xc) > box.x1 + CLEAR_M ||
+      Math.max(za, zb, zc) < box.z0 - CLEAR_M ||
+      Math.min(za, zb, zc) > box.z1 + CLEAR_M
+    ) {
+      for (let k = 0; k < 9; k++) {
+        keptPositions.push(positions[v0 + k]!);
+        keptColors.push(colors[v0 + k]!);
+      }
+      continue;
+    }
     const tri: Point[] = [0, 1, 2].map((k) => {
       const v = v0 + k * 3;
       return [positions[v]!, positions[v + 1]!, positions[v + 2]!];
