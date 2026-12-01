@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.107.2](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.107.1...slimcity-v1.107.2) (2026-12-01)
+
+
+### Performance Improvements
+
+* **render:** one placement no longer walks the whole city ([1b7e8c5](https://github.com/rbenzing/SlimCityGame/commit/1b7e8c5c39c2d21c9b10ff233cb91e13f777ec60))
+
 ## [1.107.1](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.107.0...slimcity-v1.107.1) (2026-12-01)
 
 
