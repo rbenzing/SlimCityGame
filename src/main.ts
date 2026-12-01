@@ -124,8 +124,6 @@ import { HouseRoofRenderer } from './render/houses';
 import { frontDoorOf } from './render/houselot';
 import { kerbCreditAlongFrame } from './world/kerbcredit';
 import {
-  curbCutsFor,
-  curbCutTileFor,
   kerbAllowance,
   ParkedCarRenderer,
   usesRoadsideParking,
@@ -134,20 +132,13 @@ import {
 import { findRoadFacingEdge, streetLookupOf } from './render/frontage';
 import { bulbFrontOf, bulbStreetOf } from './render/culdesacmesh';
 import { DrivewayTiles } from './render/drivewaytiles';
+import { driveSitesOf, type DriveSite, type DriveWorld } from './render/drivesites';
+import { driveReach, driveReadsReach } from './render/drivereach';
 import { faceStreets } from './render/frontfacing';
 import { civicAccessFor } from './shared/civicaccess';
-import { civicCutTiles, civicSiteFor, type KitSensors } from './render/civiccrossing';
+import type { KitSensors } from './render/civiccrossing';
 import type { TileDriveCut } from './shared/kerblayout';
-import {
-  frontageKeepClear,
-  driveRoadTiles,
-  homeDriveCuts,
-  planHouseGround,
-  planHouseLot,
-  homeLotOf,
-  type HouseLotPlan,
-  type YardLookup,
-} from './render/houselot';
+import { planHouseLot, homeLotOf, type HouseLotPlan, type YardLookup } from './render/houselot';
 import { isHouseEntry } from './render/archetypes';
 import { LotRenderer } from './render/lots';
 import { LotGroundsRenderer } from './render/lotgrounds';
@@ -253,12 +244,6 @@ import { ClientGridMirror } from './app/clientgrid';
 import { readAppSession, terrainSource, type AppSession, type GameSettings } from './app/session';
 import { audioRuntime } from './app/audioruntime';
 import { ambientMix } from './app/audio';
-
-/** What a lot's driveway contributes: a road tile it crosses, or its cut on a kerb. */
-type DriveSite =
-  | { key: number; cut: null; disc: null }
-  | { key: null; cut: TileDriveCut; disc: null }
-  | { key: null; cut: null; disc: KeepClearDisc };
 
 /** Cheap set equality, so an unchanged driveway set costs no lamp rebuild. */
 function sameTileKeySet(a: ReadonlySet<number>, b: ReadonlySet<number>): boolean {
@@ -1519,6 +1504,18 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
   let driveDiscs: readonly KeepClearDisc[] = [];
   let driveDiscSignature = '';
   const drivewayCache = new DrivewayTiles<DriveSite>();
+  /** The road tiles changed since the drives were last laid. */
+  const driveRoadChanges: { x: number; z: number }[] = [];
+  const driveWorld: DriveWorld = {
+    catalogById,
+    roadAt,
+    kerb,
+    kerbCreditOf,
+    street,
+    sensors: kitSensors,
+    leadTiles: (b) => utilityKits.leadTiles(b),
+    clearDiscs: (b, lot) => lotGrounds.clearDiscs(b, street, lot),
+  };
   let latestRoadTiles: ReturnType<typeof clientGrid.roadTiles> = [];
   /** The same tiles indexed the way the furniture reads them; kept in step with latestRoadTiles. */
   let latestRoadTileSet: RoadTileIndex = new Map();
@@ -2873,8 +2870,13 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     // What a lot's drive and a walker's path are laid against: the roads, their
     // sections, and the controls that reshape them. Each is derived per building,
     // so a change to any of them lays every one again.
-    if (snap.roads || snap.roadProfiles || snap.roadNet || snap.roundabouts || snap.culDeSacs) {
+    if (snap.roadProfiles || snap.roadNet || snap.roundabouts || snap.culDeSacs) {
       drivewayCache.invalidate();
+      driveRoadChanges.length = 0;
+    } else if (snap.roads) {
+      for (const d of snap.roads) driveRoadChanges.push({ x: d.x, z: d.z });
+    }
+    if (snap.roads || snap.roadProfiles || snap.roadNet || snap.roundabouts || snap.culDeSacs) {
       pedestrianRenderer.invalidatePaths();
     }
     // The profile table lands before the road deltas that refer into it.
@@ -2896,10 +2898,10 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     // changes both, the signs are rebuilt once against the new answer.
     const controlsMoved = snap.junctions ? clientGrid.applyJunctions(snap.junctions) : false;
     // The list is resent whenever anything in it moves, a warrant included; only
-    // a control or its turns reshape a section.
+    // a control or its turns reshape a section, and the stalls round its junction.
     if (controlsMoved) {
       if (import.meta.env.DEV) snapshotCounts.controlsMoved! += 1;
-      drivewayCache.invalidate();
+      driveRoadChanges.push(...clientGrid.movedJunctions);
       pedestrianRenderer.invalidatePaths();
     }
     if (snap.roundabouts) {
@@ -3045,39 +3047,28 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
 
       // A lot's driveway is decided by its building, so the tiles kerb furniture
       // must avoid change with the building set; only the buildings this delta
-      // names are laid again, and a changed road or shore lays every one again.
-      drivewayCache.apply(snap.buildings, (inst) => {
-        const entry = catalogById.get(inst.catalogId);
-        if (!entry) return [];
-        const keys: number[] = [];
-        const cuts: TileDriveCut[] = curbCutsFor(entry, inst, roadAt, kerb, kerbCreditOf);
-        const cut = curbCutTileFor(entry, inst, roadAt, kerb, kerbCreditOf);
-        if (cut) keys.push(cut.x * 100_000 + cut.z);
-        const civic = civicSiteFor(entry, inst, street, kitSensors);
-        if (civic) {
-          for (const tile of civicCutTiles(civic, street)) keys.push(tile.x * 100_000 + tile.z);
+      // names are laid again. A road change lays again the buildings whose drive
+      // reads a block face it touches; a change of the shore or the profile
+      // table, or one too wide to trace, lays every one again.
+      if (driveRoadChanges.length > 0) {
+        const reach = driveReach(driveRoadChanges, {
+          size: clientGrid.size,
+          roadAt,
+          linksAt: (x, z) =>
+            (clientGrid.roadMask[z * clientGrid.size + x] ?? 0) |
+            (clientGrid.overRoadAt(x, z)?.mask ?? 0),
+        });
+        driveRoadChanges.length = 0;
+        if (reach === null) {
+          drivewayCache.invalidate();
+        } else {
+          drivewayCache.invalidateWhere((b) => {
+            const entry = catalogById.get(b.catalogId);
+            return entry !== undefined && driveReadsReach(b, entry, reach, clientGrid.size);
+          });
         }
-        // A tram depot's lead lies on a paved apron over the street tiles it crosses.
-        for (const tile of utilityKits.leadTiles(inst)) keys.push(tile.x * 100_000 + tile.z);
-        const home = planHouseGround(inst, entry, roadAt, street);
-        if (home) {
-          for (const tile of driveRoadTiles(inst, entry, home))
-            keys.push(tile.x * 100_000 + tile.z);
-          cuts.push(...homeDriveCuts(inst, entry, home));
-        }
-        return [
-          ...keys.map((key): DriveSite => ({ key, cut: null, disc: null })),
-          ...cuts.map((c): DriveSite => ({ key: null, cut: c, disc: null })),
-          ...[
-            ...(home ? frontageKeepClear(inst, home) : []),
-            ...lotGrounds.clearDiscs(inst, street),
-          ].map((disc): DriveSite => ({
-            key: null,
-            cut: null,
-            disc,
-          })),
-        ];
-      });
+      }
+      drivewayCache.apply(snap.buildings, (inst) => driveSitesOf(inst, driveWorld));
       const driveSites = [...drivewayCache.keys()];
       const nextDriveways = new Set(driveSites.flatMap((s) => (s.key === null ? [] : [s.key])));
       const nextDiscs = driveSites.flatMap((s) => (s.disc === null ? [] : [s.disc]));
