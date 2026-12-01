@@ -76,9 +76,9 @@ The 5,023-building city saved, loaded, and run at speed 1 for two minutes: mean 
 
 ## What is left
 
-- **A road chunk.** Laying one again takes 35 to 45 ms, over the target by itself, and a drive cut lays every chunk along its block. A house or shop still costs 55 to 121 ms of height patches and three or four such frames. The chunk must be made smaller, laid in part, or laid off the main thread.
+- **A road chunk.** Laying one again takes 35 to 45 ms, over the target by itself, and a drive cut lays every chunk along its block. A house or shop still costs 55 to 121 ms of height patches and three or four such frames. First the lay itself is profiled and cut with its output unchanged, byte for byte; only if that falls short is the chunk made smaller, laid in part, or laid off the main thread, each of which costs draws or a redesign.
 - **A street.** 517 to 575 ms: its chunks 130 to 170, height patches 93 to 108, lamps 89 to 93, the buildings beside it 47 to 99, and four new pipelines.
-- **Drives after a road change.** 367 ms: a road change marks every building's drive stale. Cutting that needs a stated reach for what a road change does to kerb credit, which runs junction to junction along a block; none is written down.
+- **Drives after a road change.** 367 ms: a road change marks every building's drive stale. The reach is now stated: a road change makes stale the drives of the buildings whose plan reads a road tile on a block face the change touches, the face running end to end between its two junctions or road ends. Where the change makes or removes a junction, every arm's face counts. No other drive is laid again, and the result equals laying them all.
 - **Zoned ground.** The probe's city has no zones painted, so the yard rows of a painted city are not in these figures.
 - **With the sim running,** 2 to 15 frames a minute still pass 100 ms; buffer uploads take 108 ms of every second at speed 1, the collector 18 ms.
 - **A city of 5,000 with people.** The town of 983 is the only one measured with traffic.
