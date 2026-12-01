@@ -27,6 +27,7 @@ import {
   auxiliaryLaneAt,
   drawnCrossSection,
   narrowingAhead,
+  SECTION_REACH_TILES,
   sharedTurnLaneAt,
 } from '../shared/approachzone';
 import type { ApproachAhead, ApproachSurroundings } from '../shared/approachzone';
@@ -70,6 +71,9 @@ import type {
 
 /** One junction as the sim reports it: who gives way, and whose choice that is. */
 type JunctionSnapshot = NonNullable<SimSnapshot['junctions']>[number];
+
+/** More changed tiles than this drop every kept section at once, as a loaded save's roads do. */
+const DRAWN_DROP_TILES_MAX = 64;
 
 function sameLaneTurns(
   a: readonly number[] | undefined,
@@ -150,6 +154,14 @@ export class ClientGridMirror {
   readonly junctionControl: Uint8Array;
   /** Tile index -> the cul-de-sac it is a corner of, as the world last said. */
   private culDeSacs = new Map<number, CulDeSacMark>();
+  /**
+   * The cross-section each tile is drawn with, by tile index: a walk of the road
+   * round it, asked of the same tiles by many renderers. A road tile or a junction
+   * control that moves drops the tiles within the walk's reach; the profile table,
+   * a roundabout or a cul-de-sac that moves drops them all. Roads off the grid are
+   * no input to it.
+   */
+  private readonly drawn = new Map<number, RoadProfile | null>();
 
   constructor(map: MapData, seed = 0) {
     this.size = map.size;
@@ -294,6 +306,7 @@ export class ClientGridMirror {
 
   /** Replaces the mirror's custom-profile table with the worker's full table. */
   applyRoadProfiles(table: readonly { id: number; profile: RoadProfile }[]): void {
+    this.drawn.clear();
     this.customProfiles.clear();
     for (const entry of table) this.customProfiles.set(entry.id, entry.profile);
   }
@@ -309,26 +322,25 @@ export class ClientGridMirror {
     for (const j of junctions) {
       if (this.inBounds(j.x, j.z)) next.set(this.idx(j.x, j.z), j);
     }
-    const same =
-      next.size === this.junctionControls.size &&
-      [...next].every(([i, j]) => {
-        const was = this.junctionControls.get(i);
-        // The turns count as much as the control: banning a movement can take
-        // an approach's turn pocket away, and the kerb props stand at its edge.
-        // So do the lanes' own turns: the approach reads them to mark each lane.
-        return (
-          was?.control === j.control &&
-          was.auto === j.auto &&
-          was.turns === j.turns &&
-          sameLaneTurns(was.laneTurns, j.laneTurns)
-        );
-      });
+    // The turns count as much as the control: banning a movement can take
+    // an approach's turn pocket away, and the kerb props stand at its edge.
+    // So do the lanes' own turns: the approach reads them to mark each lane.
+    const sameJunction = (was: JunctionSnapshot | undefined, j: JunctionSnapshot | undefined) =>
+      was?.control === j?.control &&
+      was?.auto === j?.auto &&
+      was?.turns === j?.turns &&
+      sameLaneTurns(was?.laneTurns, j?.laneTurns);
+    const moved: number[] = [];
+    for (const [i, j] of next) if (!sameJunction(this.junctionControls.get(i), j)) moved.push(i);
+    for (const i of this.junctionControls.keys()) if (!next.has(i)) moved.push(i);
+    this.dropDrawnAround(moved.map((i) => ({ x: i % this.size, z: Math.floor(i / this.size) })));
     this.junctionControls = next;
-    return !same;
+    return moved.length > 0;
   }
 
   /** Replaces the mirror's compact roundabouts with the worker's full list, each by its north-west tile. */
   applyRoundabouts(blocks: readonly RoundaboutMark[]): void {
+    this.drawn.clear();
     const next = new Map<number, TilePoint>();
     const centred = new Map<number, TilePoint>();
     for (const t of this.centredRoundaboutTiles) this.junctionControl[t] = 0;
@@ -364,6 +376,7 @@ export class ClientGridMirror {
 
   /** Replaces the mirror's cul-de-sacs with the worker's full list, each by its north-west tile. */
   applyCulDeSacs(blocks: readonly CulDeSacMark[]): void {
+    this.drawn.clear();
     const next = new Map<number, CulDeSacMark>();
     for (const b of blocks) {
       const block = culDeSacMarkOf(b);
@@ -491,17 +504,45 @@ export class ClientGridMirror {
     return walls;
   }
 
+  /**
+   * Forgets the kept sections a change at these tiles can reach. A tile's
+   * section is decided out to SECTION_REACH_TILES along its run and a tile
+   * beside it, so every tile that far round a changed one is asked again; a
+   * change too wide to be worth walking tile by tile drops them all.
+   */
+  private dropDrawnAround(changed: readonly TilePoint[]): void {
+    if (changed.length > DRAWN_DROP_TILES_MAX) {
+      this.drawn.clear();
+      return;
+    }
+    const reach = SECTION_REACH_TILES + 1;
+    for (const { x, z } of changed) {
+      for (let tz = Math.max(0, z - reach); tz <= Math.min(this.size - 1, z + reach); tz++) {
+        for (let tx = Math.max(0, x - reach); tx <= Math.min(this.size - 1, x + reach); tx++) {
+          this.drawn.delete(this.idx(tx, tz));
+        }
+      }
+    }
+  }
+
   drawnProfileAt(x: number, z: number): RoadProfile | null {
+    if (!this.inBounds(x, z)) return null;
+    const i = this.idx(x, z);
+    const kept = this.drawn.get(i);
+    if (kept !== undefined) return kept;
     const own = this.ownProfileAt(x, z);
-    if (!own) return null;
-    return drawnCrossSection(
-      own,
-      this.approachAt(x, z),
-      this.narrowingAt(x, z),
-      flowDirection(this.roadFlow[this.idx(x, z)] ?? RoadFlow.None),
-      this.auxiliaryAt(x, z),
-      this.sharedTurnAt(x, z),
-    );
+    const drawn = own
+      ? drawnCrossSection(
+          own,
+          this.approachAt(x, z),
+          this.narrowingAt(x, z),
+          flowDirection(this.roadFlow[i] ?? RoadFlow.None),
+          this.auxiliaryAt(x, z),
+          this.sharedTurnAt(x, z),
+        )
+      : null;
+    this.drawn.set(i, drawn);
+    return drawn;
   }
 
   /**
@@ -609,6 +650,7 @@ export class ClientGridMirror {
    * not absorbed yet.
    */
   applyRoadDeltas(deltas: RoadTileDelta[]): TilePoint[] {
+    this.dropDrawnAround(deltas);
     const raised: TilePoint[] = [];
     for (const d of deltas) {
       if (!this.inBounds(d.x, d.z)) continue;

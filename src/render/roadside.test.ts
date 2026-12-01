@@ -853,4 +853,31 @@ describe('a drive mouth’s keep-out disc', () => {
     expect(clear.blocks(107.6, 207)).toBe(false);
     expect(clear.blocks(105, 209.6)).toBe(false);
   });
+
+  it('answers as a scan of every disc would, for discs across tile edges and points on them', () => {
+    // A seeded scatter of discs, several straddling the 20 m tile edges the index is cut on.
+    let seed = 7;
+    const next = (): number => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const discs = Array.from({ length: 300 }, () => ({
+      x: next() * 400,
+      z: next() * 400,
+      r: 1 + next() * 5,
+    }));
+    const indexed = keepClearOf(undefined, [], STOP_CLEAR_HALF_M, none, tileKey, [], discs);
+    let blocked = 0;
+    for (let k = 0; k < 4000; k++) {
+      // Every fifth point sits exactly on a tile edge.
+      const x = k % 5 === 0 ? Math.floor(next() * 20) * TILE_METERS : next() * 400;
+      const z = next() * 400;
+      const scan = discs.some((d) => Math.hypot(d.x - x, d.z - z) <= d.r);
+      expect(indexed.blocks(x, z)).toBe(scan);
+      if (scan) blocked++;
+    }
+    // The scatter really does block some places and leave others free.
+    expect(blocked).toBeGreaterThan(100);
+    expect(blocked).toBeLessThan(3900);
+  });
 });

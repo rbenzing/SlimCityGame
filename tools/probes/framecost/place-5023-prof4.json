@@ -1,0 +1,5105 @@
+{
+  "tag": "place-5023-prof4",
+  "target": 13700,
+  "planned": 10716,
+  "standing": 5023,
+  "actions": [
+    {
+      "action": "house",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 222,
+        "mean": 25.186936936936938,
+        "p50": 25,
+        "p95": 25.10000000000582,
+        "max": 541.6000000000058,
+        "over33": 5,
+        "over100": 2
+      },
+      "over33": [
+        {
+          "dt": 541.6,
+          "snapshots": 0,
+          "restMs": 521.3,
+          "at": 568,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              19.9
+            ]
+          ]
+        },
+        {
+          "dt": 116.6,
+          "snapshots": 1,
+          "restMs": 7.1,
+          "at": 738,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "snap:heightPatches",
+              57.1
+            ],
+            [
+              "frame:render",
+              37.9
+            ],
+            [
+              "snap:bld.driveways",
+              3.4
+            ],
+            [
+              "snap:yards",
+              2.8
+            ],
+            [
+              "snap:powerWaterCoverage",
+              2.1
+            ]
+          ]
+        },
+        {
+          "dt": 33.4,
+          "snapshots": 0,
+          "restMs": -1.2,
+          "at": 1150,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              19
+            ],
+            [
+              "frame:defer.trees",
+              15.3
+            ]
+          ]
+        },
+        {
+          "dt": 33.3,
+          "snapshots": 0,
+          "restMs": 0.9,
+          "at": 1799,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              32.2
+            ]
+          ]
+        }
+      ],
+      "snapshots": [
+        {
+          "at": 622,
+          "added": 1,
+          "updated": 0,
+          "removed": 0,
+          "ms": 69,
+          "laps": [
+            [
+              "heightPatches",
+              57.1
+            ],
+            [
+              "bld.driveways",
+              3.4
+            ],
+            [
+              "yards",
+              2.8
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 63,
+          "at": 1796137176730.9001,
+          "buildMs": 7.800000071525574,
+          "postMs": 0.10000002384185791,
+          "bytes": 87840,
+          "transferred": 20528,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "buildings": 1,
+            "watered": 1,
+            "heightPatches": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 17,
+          "ms": 548,
+          "renderStart": 545,
+          "blocking": 0,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=700a000b:21"
+          ]
+        },
+        {
+          "at": 622,
+          "ms": 116,
+          "renderStart": 697,
+          "blocking": 66,
+          "scripts": [
+            "Worker.onmessage||src/main.ts?t=1796136666198:75",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=700a000b:40"
+          ]
+        }
+      ],
+      "profile": {
+        "total": [
+          [
+            "(root) :-1",
+            3929.9
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:19908",
+            3829.4
+          ],
+          [
+            "(anonymous) render/scene.ts:59",
+            3826
+          ],
+          [
+            "frameStep src/main.ts?t=1796136666198:3416",
+            3822.9
+          ],
+          [
+            "render render/bloom.ts:76",
+            3751.4
+          ],
+          [
+            "_renderScene deps/three_webgpu.js?v=700a000b:42012",
+            3750.4
+          ],
+          [
+            "render deps/three_webgpu.js?v=700a000b:58575",
+            3750.4
+          ],
+          [
+            "renderObject deps/three_webgpu.js?v=700a000b:43199",
+            3727
+          ],
+          [
+            "_renderObjects deps/three_webgpu.js?v=700a000b:43091",
+            3727
+          ],
+          [
+            "_renderObjectDirect deps/three_webgpu.js?v=700a000b:43281",
+            3725.9
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:38823",
+            3714.1
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:27881",
+            3601.2
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:31060",
+            1367.4
+          ],
+          [
+            "updateShadow deps/three_webgpu.js?v=700a000b:30984",
+            1366.4
+          ],
+          [
+            "renderShadow deps/three_webgpu.js?v=700a000b:30969",
+            1363.1
+          ],
+          [
+            "renderObjectFunction deps/three_webgpu.js?v=700a000b:30536",
+            900
+          ],
+          [
+            "_projectObject deps/three_webgpu.js?v=700a000b:42992",
+            626.9
+          ],
+          [
+            "_update deps/three_webgpu.js?v=700a000b:22245",
+            574.8
+          ],
+          [
+            "draw deps/three_webgpu.js?v=700a000b:57606",
+            562.9
+          ],
+          [
+            "_draw deps/three_webgpu.js?v=700a000b:57530",
+            531
+          ],
+          [
+            "updateForRender deps/three_webgpu.js?v=700a000b:38854",
+            382
+          ],
+          [
+            "updateMatrixWorld deps/three.core-BSRHhj7W.js?v=700a000b:9908",
+            363.3
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:20744",
+            277.4
+          ],
+          [
+            "intersectsObject deps/three.core-BSRHhj7W.js?v=700a000b:18495",
+            267.8
+          ],
+          [
+            "GPUQueue.writeBuffer :45",
+            211
+          ],
+          [
+            "updateBinding deps/three_webgpu.js?v=700a000b:55289",
+            209.6
+          ],
+          [
+            "setVertexBuffer :-1",
+            205.8
+          ],
+          [
+            "updateAttributes deps/three_webgpu.js?v=700a000b:21124",
+            179.1
+          ],
+          [
+            "writeBuffer :-1",
+            178
+          ],
+          [
+            "updateAttribute deps/three_webgpu.js?v=700a000b:21139",
+            126
+          ],
+          [
+            "updateBefore deps/three_addons_tsl_display_BloomNode__js.js?v=700a000b:283",
+            111.8
+          ],
+          [
+            "getForRender deps/three_webgpu.js?v=700a000b:21853",
+            100.3
+          ],
+          [
+            "setBindGroup :-1",
+            93.8
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:10568",
+            73
+          ],
+          [
+            "setIndexBuffer :-1",
+            71.4
+          ],
+          [
+            "multiplyMatrices deps/three.core-BSRHhj7W.js?v=700a000b:8119",
+            66.2
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:11565",
+            63.4
+          ],
+          [
+            "onSnapshot src/main.ts?t=1796136666198:2321",
+            62.4
+          ],
+          [
+            "worker.onmessage src/main.ts?t=1796136666198:2877",
+            62.4
+          ],
+          [
+            "needsRenderUpdate deps/three_webgpu.js?v=700a000b:57684",
+            57.3
+          ],
+          [
+            "updateMatrix4 deps/three_webgpu.js?v=700a000b:43973",
+            57
+          ],
+          [
+            "get needsUpdate deps/three_webgpu.js?v=700a000b:20635",
+            54.3
+          ],
+          [
+            "_renderTransparents deps/three_webgpu.js?v=700a000b:43072",
+            51
+          ],
+          [
+            "beginRender deps/three_webgpu.js?v=700a000b:57016",
+            49.7
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:46012",
+            46.6
+          ],
+          [
+            "updateNumber deps/three_webgpu.js?v=700a000b:43839",
+            41.6
+          ],
+          [
+            "rebuildChunk render/roadsmesh.ts:6677",
+            37
+          ],
+          [
+            "invalidateHeights render/roadsmesh.ts:5813",
+            37
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:38639",
+            36.4
+          ],
+          [
+            "finishRender deps/three_webgpu.js?v=700a000b:57217",
+            36.3
+          ],
+          [
+            "dispose deps/three.core-BSRHhj7W.js?v=700a000b:14451",
+            29.8
+          ],
+          [
+            "updateColor deps/three_webgpu.js?v=700a000b:43925",
+            29.3
+          ],
+          [
+            "setPipeline :-1",
+            27.2
+          ],
+          [
+            "submit deps/three_webgpu.js?v=700a000b:50660",
+            27.2
+          ],
+          [
+            "submit :-1",
+            26.1
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:3299",
+            24.8
+          ],
+          [
+            "updateVector3 deps/three_webgpu.js?v=700a000b:43880",
+            23.3
+          ],
+          [
+            "applyMatrix4 deps/three.core-BSRHhj7W.js?v=700a000b:13499",
+            22.6
+          ],
+          [
+            "beginRenderPass :-1",
+            22.4
+          ],
+          [
+            "update render/pedestrians.ts:529",
+            22.3
+          ],
+          [
+            "computeBoundingSphere deps/three.core-BSRHhj7W.js?v=700a000b:17989",
+            21.9
+          ],
+          [
+            "(garbage collector) :-1",
+            19.8
+          ],
+          [
+            "push deps/three_webgpu.js?v=700a000b:22530",
+            18.7
+          ],
+          [
+            "sort deps/three_webgpu.js?v=700a000b:22583",
+            18.5
+          ],
+          [
+            "flushDeferred src/main.ts?t=1796136666198:2281",
+            18.4
+          ],
+          [
+            "roadTileVertices render/roadsmesh.ts:5386",
+            17.6
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:1175",
+            17.3
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:20935",
+            16.3
+          ],
+          [
+            "keepTreesOffOccupied src/main.ts?t=1796136666198:2143",
+            15.3
+          ],
+          [
+            "copyFramebufferToTexture deps/three_webgpu.js?v=700a000b:42926",
+            15.1
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:12966",
+            15.1
+          ],
+          [
+            "updateAttribute deps/three_webgpu.js?v=700a000b:54971",
+            14.9
+          ],
+          [
+            "updateReference deps/three_webgpu.js?v=700a000b:10549",
+            14.6
+          ],
+          [
+            "needsRefresh deps/three_webgpu.js?v=700a000b:38865",
+            14.1
+          ],
+          [
+            "copyFramebufferToTexture deps/three_webgpu.js?v=700a000b:58167",
+            14.1
+          ],
+          [
+            "union deps/three.core-BSRHhj7W.js?v=700a000b:13542",
+            13.5
+          ],
+          [
+            "(anonymous) deps/three_webgpu.js?v=700a000b:3457",
+            12.9
+          ],
+          [
+            "getBindings deps/three_webgpu.js?v=700a000b:20379",
+            12.5
+          ],
+          [
+            "armsAt render/freeroadmesh.ts?t=1796135735870:324",
+            12.1
+          ],
+          [
+            "layout render/freeroadmesh.ts?t=1796135735870:809",
+            12.1
+          ],
+          [
+            "rebuild render/freeroadmesh.ts?t=1796135735870:1149",
+            12.1
+          ],
+          [
+            "(anonymous) :-1",
+            11.7
+          ],
+          [
+            "now :-1",
+            10.9
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:9699",
+            10.8
+          ],
+          [
+            "_getRenderPassDescriptor deps/three_webgpu.js?v=700a000b:56892",
+            10.3
+          ],
+          [
+            "(anonymous) deps/three_webgpu.js?v=700a000b:9752",
+            9.8
+          ],
+          [
+            "clearBeside render/trees.ts:743",
+            9.5
+          ],
+          [
+            "updateRenderTarget deps/three_webgpu.js?v=700a000b:23016",
+            9.1
+          ],
+          [
+            "finish :-1",
+            9.1
+          ],
+          [
+            "addKerbFaces render/roadsmesh.ts:5291",
+            9.1
+          ],
+          [
+            "sampleCentreLine shared/roadgeom.ts:112",
+            9
+          ],
+          [
+            "update render/camera.ts:154",
+            9
+          ],
+          [
+            "isSeparateRoad shared/approachzone.ts:181",
+            8.8
+          ],
+          [
+            "createCommandEncoder :-1",
+            8.8
+          ],
+          [
+            "roadTileSurfaces render/roadsmesh.ts:3621",
+            8.6
+          ],
+          [
+            "updateMatrix3 deps/three_webgpu.js?v=700a000b:43946",
+            8.4
+          ],
+          [
+            "walkPosition render/pedestrians.ts:210",
+            8.2
+          ],
+          [
+            "pushQuad render/roadsmesh.ts:612",
+            7.5
+          ],
+          [
+            "_getDefaultRenderPassDescriptor deps/three_webgpu.js?v=700a000b:56805",
+            7.4
+          ],
+          [
+            "lookAt deps/three.core-BSRHhj7W.js?v=700a000b:9619",
+            7.2
+          ],
+          [
+            "narrowingAhead shared/approachzone.ts:439",
+            7.1
+          ],
+          [
+            "heightAt render/terrain.ts:383",
+            6.9
+          ],
+          [
+            "_getChildren deps/three_webgpu.js?v=700a000b:1138",
+            6.6
+          ],
+          [
+            "getCurrentTexture :-1",
+            6.4
+          ],
+          [
+            "decompose deps/three.core-BSRHhj7W.js?v=700a000b:8473",
+            6.4
+          ],
+          [
+            "painterSortStable deps/three_webgpu.js?v=700a000b:22314",
+            6.2
+          ],
+          [
+            "_updateCamera deps/three_webgpu.js?v=700a000b:43158",
+            6.1
+          ],
+          [
+            "roadDegree shared/approachzone.ts:161",
+            6
+          ],
+          [
+            "freeRoadSoup render/freeroadmesh.ts?t=1796135735870:781",
+            6
+          ],
+          [
+            "freeJunctionTiles render/freeroadmesh.ts?t=1796135735870:802",
+            6
+          ],
+          [
+            "update render/servicevehicles.ts:440",
+            5.6
+          ],
+          [
+            "applyToCamera render/camera.ts:211",
+            5.5
+          ],
+          [
+            "deckSurfaceAt app/clientgrid.ts?t=1796136666198:657",
+            5.5
+          ],
+          [
+            "updateAttribute deps/three_webgpu.js?v=700a000b:58067",
+            5.4
+          ],
+          [
+            "paintedSectionAt shared/kerblayout.ts:113",
+            5
+          ],
+          [
+            "planAlong render/roadsmesh.ts:6208",
+            5
+          ],
+          [
+            "pushConformingSubQuad render/roadsmesh.ts:535",
+            5
+          ],
+          [
+            "updateMatrices deps/three.core-BSRHhj7W.js?v=700a000b:32274",
+            4.9
+          ],
+          [
+            "beginWork deps/react-dom_client.js?v=700a000b:6077",
+            4.6
+          ],
+          [
+            "run :-1",
+            4.6
+          ]
+        ],
+        "self": [
+          [
+            "_projectObject deps/three_webgpu.js?v=700a000b:42992",
+            337.3
+          ],
+          [
+            "_renderObjectDirect deps/three_webgpu.js?v=700a000b:43281",
+            334.5
+          ],
+          [
+            "updateMatrixWorld deps/three.core-BSRHhj7W.js?v=700a000b:9908",
+            298.1
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:20744",
+            224.1
+          ],
+          [
+            "intersectsObject deps/three.core-BSRHhj7W.js?v=700a000b:18495",
+            219.3
+          ],
+          [
+            "setVertexBuffer :-1",
+            205.8
+          ],
+          [
+            "_update deps/three_webgpu.js?v=700a000b:22245",
+            199.5
+          ],
+          [
+            "writeBuffer :-1",
+            178
+          ],
+          [
+            "updateForRender deps/three_webgpu.js?v=700a000b:38854",
+            174.1
+          ],
+          [
+            "updateAttribute deps/three_webgpu.js?v=700a000b:21139",
+            104.3
+          ],
+          [
+            "setBindGroup :-1",
+            93.8
+          ],
+          [
+            "_draw deps/three_webgpu.js?v=700a000b:57530",
+            84
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:10568",
+            73
+          ],
+          [
+            "setIndexBuffer :-1",
+            71.4
+          ],
+          [
+            "multiplyMatrices deps/three.core-BSRHhj7W.js?v=700a000b:8119",
+            66.2
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:11565",
+            63.4
+          ],
+          [
+            "_renderScene deps/three_webgpu.js?v=700a000b:42012",
+            62
+          ],
+          [
+            "needsRenderUpdate deps/three_webgpu.js?v=700a000b:57684",
+            57.3
+          ],
+          [
+            "updateMatrix4 deps/three_webgpu.js?v=700a000b:43973",
+            57
+          ],
+          [
+            "updateAttributes deps/three_webgpu.js?v=700a000b:21124",
+            53.1
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:46012",
+            46.6
+          ],
+          [
+            "getForRender deps/three_webgpu.js?v=700a000b:21853",
+            41.8
+          ],
+          [
+            "updateNumber deps/three_webgpu.js?v=700a000b:43839",
+            41.6
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:38823",
+            34.7
+          ],
+          [
+            "draw deps/three_webgpu.js?v=700a000b:57606",
+            31
+          ],
+          [
+            "updateColor deps/three_webgpu.js?v=700a000b:43925",
+            29.3
+          ],
+          [
+            "setPipeline :-1",
+            27.2
+          ],
+          [
+            "renderObject deps/three_webgpu.js?v=700a000b:43199",
+            26.8
+          ],
+          [
+            "submit :-1",
+            26.1
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:3299",
+            24.8
+          ],
+          [
+            "updateVector3 deps/three_webgpu.js?v=700a000b:43880",
+            23.3
+          ],
+          [
+            "GPUQueue.writeBuffer :45",
+            23.1
+          ],
+          [
+            "applyMatrix4 deps/three.core-BSRHhj7W.js?v=700a000b:13499",
+            22.6
+          ],
+          [
+            "beginRenderPass :-1",
+            22.4
+          ],
+          [
+            "(garbage collector) :-1",
+            19.8
+          ],
+          [
+            "push deps/three_webgpu.js?v=700a000b:22530",
+            18.7
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:38639",
+            18
+          ],
+          [
+            "renderObjectFunction deps/three_webgpu.js?v=700a000b:30536",
+            17.6
+          ],
+          [
+            "get needsUpdate deps/three_webgpu.js?v=700a000b:20635",
+            16.3
+          ],
+          [
+            "_renderObjects deps/three_webgpu.js?v=700a000b:43091",
+            15.1
+          ],
+          [
+            "updateReference deps/three_webgpu.js?v=700a000b:10549",
+            14.6
+          ],
+          [
+            "needsRefresh deps/three_webgpu.js?v=700a000b:38865",
+            14.1
+          ],
+          [
+            "union deps/three.core-BSRHhj7W.js?v=700a000b:13542",
+            12.5
+          ],
+          [
+            "getBindings deps/three_webgpu.js?v=700a000b:20379",
+            12.5
+          ],
+          [
+            "sort deps/three_webgpu.js?v=700a000b:22583",
+            12.3
+          ],
+          [
+            "(anonymous) :-1",
+            11.7
+          ],
+          [
+            "now :-1",
+            10.9
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:9699",
+            10.8
+          ],
+          [
+            "(anonymous) deps/three_webgpu.js?v=700a000b:9752",
+            9.8
+          ],
+          [
+            "finish :-1",
+            9.1
+          ],
+          [
+            "addKerbFaces render/roadsmesh.ts:5291",
+            9.1
+          ],
+          [
+            "sampleCentreLine shared/roadgeom.ts:112",
+            9
+          ],
+          [
+            "createCommandEncoder :-1",
+            8.8
+          ],
+          [
+            "updateMatrix3 deps/three_webgpu.js?v=700a000b:43946",
+            8.4
+          ],
+          [
+            "clearBeside render/trees.ts:743",
+            8.4
+          ],
+          [
+            "walkPosition render/pedestrians.ts:210",
+            8.2
+          ],
+          [
+            "computeBoundingSphere deps/three.core-BSRHhj7W.js?v=700a000b:17989",
+            8.2
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:1175",
+            7.3
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:20935",
+            6.8
+          ],
+          [
+            "_getChildren deps/three_webgpu.js?v=700a000b:1138",
+            6.6
+          ],
+          [
+            "update render/pedestrians.ts:529",
+            6.4
+          ],
+          [
+            "getCurrentTexture :-1",
+            6.4
+          ],
+          [
+            "decompose deps/three.core-BSRHhj7W.js?v=700a000b:8473",
+            6.4
+          ],
+          [
+            "heightAt render/terrain.ts:383",
+            6.3
+          ],
+          [
+            "updateBinding deps/three_webgpu.js?v=700a000b:55289",
+            6.3
+          ],
+          [
+            "copyFramebufferToTexture deps/three_webgpu.js?v=700a000b:58167",
+            6.2
+          ],
+          [
+            "painterSortStable deps/three_webgpu.js?v=700a000b:22314",
+            6.2
+          ],
+          [
+            "update render/servicevehicles.ts:440",
+            5.6
+          ],
+          [
+            "deckSurfaceAt app/clientgrid.ts?t=1796136666198:657",
+            5.5
+          ],
+          [
+            "frameStep src/main.ts?t=1796136666198:3416",
+            5.2
+          ],
+          [
+            "_getRenderPassDescriptor deps/three_webgpu.js?v=700a000b:56892",
+            5.2
+          ],
+          [
+            "updateRenderTarget deps/three_webgpu.js?v=700a000b:23016",
+            5.1
+          ],
+          [
+            "cyrb53 deps/three_webgpu.js?v=700a000b:537",
+            4.5
+          ],
+          [
+            "get buffer deps/three_webgpu.js?v=700a000b:43641",
+            4.2
+          ],
+          [
+            "drawIndexed :-1",
+            4.1
+          ],
+          [
+            "onSnapshot src/main.ts?t=1796136666198:2321",
+            4.1
+          ],
+          [
+            "rebuildChunk render/roadsmesh.ts:6677",
+            4.1
+          ],
+          [
+            "getSize deps/three_webgpu.js?v=700a000b:23188",
+            4.1
+          ],
+          [
+            "update render/vehicles.ts:823",
+            4
+          ],
+          [
+            "exports.jsxDEV deps/react_jsx-dev-runtime.js?v=700a000b:189",
+            3.7
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:19908",
+            3.4
+          ],
+          [
+            "beginRender deps/three_webgpu.js?v=700a000b:57016",
+            3.1
+          ],
+          [
+            "reset deps/three_webgpu.js?v=700a000b:50935",
+            3.1
+          ],
+          [
+            "setFromRotationMatrix deps/three.core-BSRHhj7W.js?v=700a000b:8804",
+            3.1
+          ],
+          [
+            "(anonymous) deps/three_webgpu.js?v=700a000b:3457",
+            3
+          ],
+          [
+            "pushConformingSubQuad render/roadsmesh.ts:535",
+            3
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:44250",
+            3
+          ],
+          [
+            "profileAt shared/kerblayout.ts:77",
+            3
+          ],
+          [
+            "updateAfter deps/three_webgpu.js?v=700a000b:38833",
+            2.8
+          ],
+          [
+            "copyTextureToTexture :-1",
+            2.8
+          ],
+          [
+            "corridorHalfAt render/roadfurniture.ts?t=1796135735870:429",
+            2.8
+          ],
+          [
+            "lap render/snapcostprobe.ts:19",
+            2.5
+          ],
+          [
+            "updateSampler deps/three_webgpu.js?v=700a000b:52042",
+            2.1
+          ],
+          [
+            "corridorHalfAt shared/kerblayout.ts:83",
+            2.1
+          ],
+          [
+            "getUpdateType deps/three_webgpu.js?v=700a000b:1218",
+            2.1
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:22939",
+            2.1
+          ],
+          [
+            "customCacheKey deps/three_webgpu.js?v=700a000b:2968",
+            2.1
+          ],
+          [
+            "restoreRendererState deps/three_webgpu.js?v=700a000b:30263",
+            2.1
+          ],
+          [
+            "updateVector2 deps/three_webgpu.js?v=700a000b:43859",
+            2.1
+          ],
+          [
+            "computeBoundingSphere deps/three.core-BSRHhj7W.js?v=700a000b:14089",
+            2.1
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:34150",
+            2
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:8658",
+            2
+          ],
+          [
+            "(anonymous) render/scene.ts:59",
+            2
+          ],
+          [
+            "intersectsSprite deps/three.core-BSRHhj7W.js?v=700a000b:18512",
+            2
+          ],
+          [
+            "renderShadow deps/three_webgpu.js?v=700a000b:30969",
+            2
+          ],
+          [
+            "_updateCamera deps/three_webgpu.js?v=700a000b:43158",
+            2
+          ],
+          [
+            "widthBySide shared/taper.ts:68",
+            2
+          ],
+          [
+            "finishRender deps/three_webgpu.js?v=700a000b:39344",
+            2
+          ],
+          [
+            "refreshYards src/main.ts?t=1796136666198:2155",
+            2
+          ],
+          [
+            "updateReference deps/three_webgpu.js?v=700a000b:10655",
+            2
+          ],
+          [
+            "update render/camera.ts:154",
+            2
+          ],
+          [
+            "platOf world/plat.ts:231",
+            2
+          ],
+          [
+            "isSeparateRoad shared/approachzone.ts:181",
+            1.9
+          ],
+          [
+            "updateBefore deps/three_addons_tsl_display_BloomNode__js.js?v=700a000b:283",
+            1.7
+          ],
+          [
+            "hash$1 deps/three_webgpu.js?v=700a000b:581",
+            1.6
+          ],
+          [
+            "clampState render/cameramath.ts:93",
+            1.5
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:20006",
+            1.2
+          ],
+          [
+            "updateTimeStampUID deps/three_webgpu.js?v=700a000b:45814",
+            1.2
+          ],
+          [
+            "updateValue deps/three_webgpu.js?v=700a000b:6421",
+            1.2
+          ],
+          [
+            "dispose deps/three.core-BSRHhj7W.js?v=700a000b:14451",
+            1.1
+          ]
+        ]
+      },
+      "tree": [
+        [
+          "onSnapshot src/main.ts?t=1796136666198:2321",
+          62.4,
+          [
+            [
+              "invalidateHeights render/roadsmesh.ts:5813",
+              37,
+              [
+                [
+                  "rebuildChunk render/roadsmesh.ts:6677",
+                  37,
+                  [
+                    [
+                      "dispose deps/three.core-BSRHhj7W.js?v=700a000b:14451",
+                      29.8,
+                      [
+                        [
+                          "roadTileVertices render/roadsmesh.ts:5386",
+                          17.6,
+                          []
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "flushDeferred src/main.ts?t=1796136666198:2281",
+          18.4,
+          [
+            [
+              "keepTreesOffOccupied src/main.ts?t=1796136666198:2143",
+              15.3,
+              []
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "action": "shop",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 202,
+        "mean": 26.732178217821755,
+        "p50": 25,
+        "p95": 25.10000000000582,
+        "max": 383.4000000000233,
+        "over33": 8,
+        "over100": 3
+      },
+      "over33": [
+        {
+          "dt": 383.4,
+          "snapshots": 0,
+          "restMs": 365,
+          "at": 386,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              18.2
+            ]
+          ]
+        },
+        {
+          "dt": 233.3,
+          "snapshots": 0,
+          "restMs": 131.2,
+          "at": 709,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              52.4
+            ],
+            [
+              "frame:defer.roadDrain",
+              46.1
+            ]
+          ]
+        },
+        {
+          "dt": 75,
+          "snapshots": 0,
+          "restMs": -3,
+          "at": 788,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:defer.roadDrain",
+              47.9
+            ],
+            [
+              "frame:render",
+              28.3
+            ]
+          ]
+        },
+        {
+          "dt": 75,
+          "snapshots": 0,
+          "restMs": 1.7,
+          "at": 862,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:defer.roadDrain",
+              50.8
+            ],
+            [
+              "frame:render",
+              20.9
+            ]
+          ]
+        },
+        {
+          "dt": 75,
+          "snapshots": 0,
+          "restMs": 3.3,
+          "at": 934,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:defer.roadDrain",
+              50.8
+            ],
+            [
+              "frame:render",
+              20
+            ]
+          ]
+        },
+        {
+          "dt": 183.4,
+          "snapshots": 0,
+          "restMs": -2.6,
+          "at": 1121,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:defer.lamps",
+              107.3
+            ],
+            [
+              "frame:defer.roadDrain",
+              46.9
+            ],
+            [
+              "frame:render",
+              15.5
+            ],
+            [
+              "frame:defer.trees",
+              14.5
+            ]
+          ]
+        },
+        {
+          "dt": 49.9,
+          "snapshots": 0,
+          "restMs": 4.2,
+          "at": 1167,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:defer.roadDrain",
+              30.4
+            ],
+            [
+              "frame:render",
+              13.7
+            ]
+          ]
+        },
+        {
+          "dt": 33.3,
+          "snapshots": 0,
+          "restMs": 15.7,
+          "at": 1546,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              17.3
+            ]
+          ]
+        }
+      ],
+      "snapshots": [
+        {
+          "at": 476,
+          "added": 1,
+          "updated": 0,
+          "removed": 0,
+          "ms": 123,
+          "laps": [
+            [
+              "heightPatches",
+              108.6
+            ],
+            [
+              "bld.driveways",
+              3.8
+            ],
+            [
+              "yards",
+              3.6
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 64,
+          "at": 1796137185587,
+          "buildMs": 9,
+          "postMs": 0.19999992847442627,
+          "bytes": 87824,
+          "transferred": 20516,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "buildings": 1,
+            "watered": 1,
+            "heightPatches": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 475,
+          "ms": 233,
+          "renderStart": 606,
+          "blocking": 183,
+          "scripts": [
+            "Worker.onmessage||src/main.ts?t=1796136666198:131",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=700a000b:102"
+          ]
+        },
+        {
+          "at": 709,
+          "ms": 79,
+          "renderStart": 709,
+          "blocking": 28,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=700a000b:78"
+          ]
+        },
+        {
+          "at": 787,
+          "ms": 74,
+          "renderStart": 788,
+          "blocking": 24,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=700a000b:73"
+          ]
+        },
+        {
+          "at": 862,
+          "ms": 72,
+          "renderStart": 862,
+          "blocking": 22,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=700a000b:72"
+          ]
+        },
+        {
+          "at": 934,
+          "ms": 187,
+          "renderStart": 934,
+          "blocking": 136,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=700a000b:186"
+          ]
+        }
+      ],
+      "profile": {
+        "total": [
+          [
+            "(root) :-1",
+            4120.3
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:19908",
+            3944.2
+          ],
+          [
+            "(anonymous) render/scene.ts:59",
+            3940.9
+          ],
+          [
+            "frameStep src/main.ts?t=1796136666198:3416",
+            3938.9
+          ],
+          [
+            "render deps/three_webgpu.js?v=700a000b:58575",
+            3512.4
+          ],
+          [
+            "render render/bloom.ts:76",
+            3512.4
+          ],
+          [
+            "_renderScene deps/three_webgpu.js?v=700a000b:42012",
+            3509.6
+          ],
+          [
+            "renderObject deps/three_webgpu.js?v=700a000b:43199",
+            3484.6
+          ],
+          [
+            "_renderObjects deps/three_webgpu.js?v=700a000b:43091",
+            3483.6
+          ],
+          [
+            "_renderObjectDirect deps/three_webgpu.js?v=700a000b:43281",
+            3482.5
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:38823",
+            3472
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:27881",
+            3358.5
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:31060",
+            1284.2
+          ],
+          [
+            "renderShadow deps/three_webgpu.js?v=700a000b:30969",
+            1282.2
+          ],
+          [
+            "updateShadow deps/three_webgpu.js?v=700a000b:30984",
+            1282.2
+          ],
+          [
+            "renderObjectFunction deps/three_webgpu.js?v=700a000b:30536",
+            815.8
+          ],
+          [
+            "_projectObject deps/three_webgpu.js?v=700a000b:42992",
+            626.5
+          ],
+          [
+            "_update deps/three_webgpu.js?v=700a000b:22245",
+            543.6
+          ],
+          [
+            "draw deps/three_webgpu.js?v=700a000b:57606",
+            492.7
+          ],
+          [
+            "_draw deps/three_webgpu.js?v=700a000b:57530",
+            470.8
+          ],
+          [
+            "flushDeferred src/main.ts?t=1796136666198:2281",
+            384.8
+          ],
+          [
+            "updateMatrixWorld deps/three.core-BSRHhj7W.js?v=700a000b:9908",
+            381
+          ],
+          [
+            "rebuildChunk render/roadsmesh.ts:6677",
+            339.3
+          ],
+          [
+            "updateForRender deps/three_webgpu.js?v=700a000b:38854",
+            335.1
+          ],
+          [
+            "dispose deps/three.core-BSRHhj7W.js?v=700a000b:14451",
+            306.8
+          ],
+          [
+            "intersectsObject deps/three.core-BSRHhj7W.js?v=700a000b:18495",
+            275
+          ],
+          [
+            "drainQueued render/roadsmesh.ts:5786",
+            256
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:20744",
+            222
+          ],
+          [
+            "updateBinding deps/three_webgpu.js?v=700a000b:55289",
+            204.1
+          ],
+          [
+            "GPUQueue.writeBuffer :45",
+            194.9
+          ],
+          [
+            "updateAttributes deps/three_webgpu.js?v=700a000b:21124",
+            193.3
+          ],
+          [
+            "setVertexBuffer :-1",
+            178.1
+          ],
+          [
+            "roadTileVertices render/roadsmesh.ts:5386",
+            161.9
+          ],
+          [
+            "writeBuffer :-1",
+            159.8
+          ],
+          [
+            "updateAttribute deps/three_webgpu.js?v=700a000b:21139",
+            145.1
+          ],
+          [
+            "onSnapshot src/main.ts?t=1796136666198:2321",
+            115.3
+          ],
+          [
+            "worker.onmessage src/main.ts?t=1796136666198:2877",
+            115.3
+          ],
+          [
+            "updateBefore deps/three_addons_tsl_display_BloomNode__js.js?v=700a000b:283",
+            112.5
+          ],
+          [
+            "isSeparateRoad shared/approachzone.ts:181",
+            110.2
+          ],
+          [
+            "rebuildLamps src/main.ts?t=1796136666198:1361",
+            104.8
+          ],
+          [
+            "addKerbFaces render/roadsmesh.ts:5291",
+            102
+          ],
+          [
+            "getForRender deps/three_webgpu.js?v=700a000b:21853",
+            91.4
+          ],
+          [
+            "narrowingAhead shared/approachzone.ts:439",
+            87.4
+          ],
+          [
+            "setBindGroup :-1",
+            87.3
+          ],
+          [
+            "roadDegree shared/approachzone.ts:161",
+            86.6
+          ],
+          [
+            "invalidateHeights render/roadsmesh.ts:5813",
+            86.3
+          ],
+          [
+            "render deps/three_webgpu.js?v=700a000b:41915",
+            70.7
+          ],
+          [
+            "render deps/three_webgpu.js?v=700a000b:25775",
+            70.7
+          ],
+          [
+            "classifySign render/roadfurniture.ts?t=1796135735870:1053",
+            68
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:11565",
+            67.5
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:10568",
+            65.3
+          ],
+          [
+            "rebuild render/roadfurniture.ts?t=1796135735870:2307",
+            65
+          ],
+          [
+            "multiplyMatrices deps/three.core-BSRHhj7W.js?v=700a000b:8119",
+            61.7
+          ],
+          [
+            "updateMatrix4 deps/three_webgpu.js?v=700a000b:43973",
+            59.7
+          ],
+          [
+            "roadTileSurfaces render/roadsmesh.ts:3621",
+            58.9
+          ],
+          [
+            "setIndexBuffer :-1",
+            54.3
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:46012",
+            52.8
+          ],
+          [
+            "drawnSectionAt render/roadsmesh.ts:6345",
+            50.1
+          ],
+          [
+            "computeSignPlacements render/roadfurniture.ts?t=1796135735870:1276",
+            49
+          ],
+          [
+            "pushQuad render/roadsmesh.ts:612",
+            48.3
+          ],
+          [
+            "get needsUpdate deps/three_webgpu.js?v=700a000b:20635",
+            44.1
+          ],
+          [
+            "updateNumber deps/three_webgpu.js?v=700a000b:43839",
+            44
+          ],
+          [
+            "drawnSectionAt shared/kerblayout.ts:103",
+            43.8
+          ],
+          [
+            "needsRenderUpdate deps/three_webgpu.js?v=700a000b:57684",
+            42.8
+          ],
+          [
+            "finishRender deps/three_webgpu.js?v=700a000b:57217",
+            42.5
+          ],
+          [
+            "beginRender deps/three_webgpu.js?v=700a000b:57016",
+            41.2
+          ],
+          [
+            "pushConformingSubQuad render/roadsmesh.ts:535",
+            40.8
+          ],
+          [
+            "_renderTransparents deps/three_webgpu.js?v=700a000b:43072",
+            40.6
+          ],
+          [
+            "updateColor deps/three_webgpu.js?v=700a000b:43925",
+            40.1
+          ],
+          [
+            "(garbage collector) :-1",
+            38.5
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:38639",
+            36.8
+          ],
+          [
+            "submit :-1",
+            36.4
+          ],
+          [
+            "submit deps/three_webgpu.js?v=700a000b:50660",
+            36.4
+          ],
+          [
+            "neighborCount render/roadfurniture.ts?t=1796135735870:463",
+            31.9
+          ],
+          [
+            "busiestNeighbour render/roadfurniture.ts?t=1796135735870:552",
+            31.8
+          ],
+          [
+            "computeBoxPlacements render/roadfurniture.ts?t=1796135735870:735",
+            29.4
+          ],
+          [
+            "paintedSectionAt shared/kerblayout.ts:113",
+            29.2
+          ],
+          [
+            "halfAlong render/roadsmesh.ts:6177",
+            28.1
+          ],
+          [
+            "push deps/three_webgpu.js?v=700a000b:22530",
+            27.9
+          ],
+          [
+            "setPipeline :-1",
+            27.3
+          ],
+          [
+            "planAlong render/roadsmesh.ts:6208",
+            27
+          ],
+          [
+            "deckSurfaceAt app/clientgrid.ts?t=1796136666198:657",
+            26.9
+          ],
+          [
+            "profileAt shared/kerblayout.ts:77",
+            25.6
+          ],
+          [
+            "controlSignSpots render/roadfurniture.ts?t=1796135735870:1232",
+            25.3
+          ],
+          [
+            "islandAt render/roadsmesh.ts:6825",
+            25.2
+          ],
+          [
+            "applyMatrix4 deps/three.core-BSRHhj7W.js?v=700a000b:13499",
+            25.2
+          ],
+          [
+            "approachSpanAt render/roadsmesh.ts:6423",
+            24.9
+          ],
+          [
+            "spanInFrame render/roadsmesh.ts:6765",
+            24.9
+          ],
+          [
+            "pushLocalRect render/roadsmesh.ts:645",
+            24.3
+          ],
+          [
+            "sharedTurnLaneAt shared/approachzone.ts:88",
+            23.5
+          ],
+          [
+            "layout render/freeroadmesh.ts?t=1796135735870:809",
+            22.9
+          ],
+          [
+            "laneDrop shared/taper.ts:87",
+            22.5
+          ],
+          [
+            "armsAt render/freeroadmesh.ts?t=1796135735870:324",
+            21.9
+          ],
+          [
+            "computeBoundingSphere deps/three.core-BSRHhj7W.js?v=700a000b:17989",
+            20.9
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:3299",
+            20.7
+          ],
+          [
+            "computeVertexNormals deps/three.core-BSRHhj7W.js?v=700a000b:14227",
+            20.3
+          ],
+          [
+            "(anonymous) deps/three_webgpu.js?v=700a000b:3457",
+            19.1
+          ],
+          [
+            "needsRefresh deps/three_webgpu.js?v=700a000b:38865",
+            18.6
+          ],
+          [
+            "approachAhead shared/approachzone.ts:235",
+            18.5
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:1175",
+            18.4
+          ],
+          [
+            "heightAt render/terrain.ts:383",
+            17.8
+          ],
+          [
+            "junctionEndsAt shared/kerblayout.ts:209",
+            17.3
+          ],
+          [
+            "joins render/roadfurniture.ts?t=1796135735870:447",
+            16.7
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:20935",
+            16.2
+          ],
+          [
+            "rebuild render/freeroadmesh.ts?t=1796135735870:1149",
+            15.8
+          ],
+          [
+            "now :-1",
+            15.7
+          ],
+          [
+            "presentSides render/roadfurniture.ts?t=1796135735870:491",
+            15.6
+          ],
+          [
+            "(anonymous) deps/three_webgpu.js?v=700a000b:9752",
+            15.4
+          ],
+          [
+            "flowAt render/roadfurniture.ts?t=1796135735870:428",
+            14.7
+          ],
+          [
+            "beginRenderPass :-1",
+            14.4
+          ],
+          [
+            "update render/pedestrians.ts:529",
+            14.3
+          ],
+          [
+            "sort deps/three_webgpu.js?v=700a000b:22583",
+            14.2
+          ],
+          [
+            "union deps/three.core-BSRHhj7W.js?v=700a000b:13542",
+            13.8
+          ],
+          [
+            "emitAxisMarkings render/roadsmesh.ts:765",
+            13.7
+          ],
+          [
+            "keepTreesOffOccupied src/main.ts?t=1796136666198:2143",
+            13.5
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:12966",
+            13.2
+          ],
+          [
+            "normalizeNormals deps/three.core-BSRHhj7W.js?v=700a000b:14278",
+            13
+          ],
+          [
+            "pushMarkingRun render/roadsmesh.ts:675",
+            12.7
+          ],
+          [
+            "_getDefaultRenderPassDescriptor deps/three_webgpu.js?v=700a000b:56805",
+            11.8
+          ],
+          [
+            "sampleCentreLine shared/roadgeom.ts:112",
+            11.6
+          ]
+        ],
+        "self": [
+          [
+            "_renderObjectDirect deps/three_webgpu.js?v=700a000b:43281",
+            324.8
+          ],
+          [
+            "_projectObject deps/three_webgpu.js?v=700a000b:42992",
+            323.6
+          ],
+          [
+            "updateMatrixWorld deps/three.core-BSRHhj7W.js?v=700a000b:9908",
+            320.4
+          ],
+          [
+            "intersectsObject deps/three.core-BSRHhj7W.js?v=700a000b:18495",
+            217.9
+          ],
+          [
+            "setVertexBuffer :-1",
+            178.1
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:20744",
+            177.9
+          ],
+          [
+            "_update deps/three_webgpu.js?v=700a000b:22245",
+            171.5
+          ],
+          [
+            "writeBuffer :-1",
+            159.8
+          ],
+          [
+            "updateForRender deps/three_webgpu.js?v=700a000b:38854",
+            145.4
+          ],
+          [
+            "updateAttribute deps/three_webgpu.js?v=700a000b:21139",
+            124.7
+          ],
+          [
+            "setBindGroup :-1",
+            87.3
+          ],
+          [
+            "addKerbFaces render/roadsmesh.ts:5291",
+            84.1
+          ],
+          [
+            "_draw deps/three_webgpu.js?v=700a000b:57530",
+            68.6
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:11565",
+            67.5
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:10568",
+            65.3
+          ],
+          [
+            "multiplyMatrices deps/three.core-BSRHhj7W.js?v=700a000b:8119",
+            61.7
+          ],
+          [
+            "updateMatrix4 deps/three_webgpu.js?v=700a000b:43973",
+            59.7
+          ],
+          [
+            "setIndexBuffer :-1",
+            54.3
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:46012",
+            52.8
+          ],
+          [
+            "_renderScene deps/three_webgpu.js?v=700a000b:42012",
+            51.6
+          ],
+          [
+            "getForRender deps/three_webgpu.js?v=700a000b:21853",
+            48.6
+          ],
+          [
+            "updateAttributes deps/three_webgpu.js?v=700a000b:21124",
+            47.2
+          ],
+          [
+            "updateNumber deps/three_webgpu.js?v=700a000b:43839",
+            44
+          ],
+          [
+            "needsRenderUpdate deps/three_webgpu.js?v=700a000b:57684",
+            42.8
+          ],
+          [
+            "updateColor deps/three_webgpu.js?v=700a000b:43925",
+            40.1
+          ],
+          [
+            "(garbage collector) :-1",
+            38.5
+          ],
+          [
+            "submit :-1",
+            36.4
+          ],
+          [
+            "pushConformingSubQuad render/roadsmesh.ts:535",
+            28
+          ],
+          [
+            "push deps/three_webgpu.js?v=700a000b:22530",
+            27.9
+          ],
+          [
+            "setPipeline :-1",
+            27.3
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:38823",
+            26.3
+          ],
+          [
+            "profileAt shared/kerblayout.ts:77",
+            25.6
+          ],
+          [
+            "applyMatrix4 deps/three.core-BSRHhj7W.js?v=700a000b:13499",
+            25.2
+          ],
+          [
+            "deckSurfaceAt app/clientgrid.ts?t=1796136666198:657",
+            23.8
+          ],
+          [
+            "draw deps/three_webgpu.js?v=700a000b:57606",
+            21.9
+          ],
+          [
+            "renderObject deps/three_webgpu.js?v=700a000b:43199",
+            21.4
+          ],
+          [
+            "GPUQueue.writeBuffer :45",
+            21.4
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:3299",
+            20.7
+          ],
+          [
+            "roadDegree shared/approachzone.ts:161",
+            19.2
+          ],
+          [
+            "needsRefresh deps/three_webgpu.js?v=700a000b:38865",
+            18.6
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:38639",
+            18.5
+          ],
+          [
+            "isSeparateRoad shared/approachzone.ts:181",
+            18.3
+          ],
+          [
+            "_renderObjects deps/three_webgpu.js?v=700a000b:43091",
+            17.5
+          ],
+          [
+            "now :-1",
+            15.7
+          ],
+          [
+            "(anonymous) deps/three_webgpu.js?v=700a000b:9752",
+            15.4
+          ],
+          [
+            "flowAt render/roadfurniture.ts?t=1796135735870:428",
+            14.7
+          ],
+          [
+            "beginRenderPass :-1",
+            14.4
+          ],
+          [
+            "laneDrop shared/taper.ts:87",
+            14
+          ],
+          [
+            "normalizeNormals deps/three.core-BSRHhj7W.js?v=700a000b:14278",
+            13
+          ],
+          [
+            "union deps/three.core-BSRHhj7W.js?v=700a000b:13542",
+            12.7
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:1175",
+            12.3
+          ],
+          [
+            "neighborCount render/roadfurniture.ts?t=1796135735870:463",
+            11.7
+          ],
+          [
+            "sampleCentreLine shared/roadgeom.ts:112",
+            11.6
+          ],
+          [
+            "updateBinding deps/three_webgpu.js?v=700a000b:55289",
+            11.5
+          ],
+          [
+            "hasRoad shared/kerblayout.ts:73",
+            11.5
+          ],
+          [
+            "renderObjectFunction deps/three_webgpu.js?v=700a000b:30536",
+            11.3
+          ],
+          [
+            "flowAt shared/kerblayout.ts:82",
+            11.3
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:20935",
+            11.1
+          ],
+          [
+            "updateReference deps/three_webgpu.js?v=700a000b:10549",
+            10.7
+          ],
+          [
+            "getCurrentTexture :-1",
+            10.7
+          ],
+          [
+            "updateMatrix3 deps/three_webgpu.js?v=700a000b:43946",
+            9.9
+          ],
+          [
+            "getBindings deps/three_webgpu.js?v=700a000b:20379",
+            9.9
+          ],
+          [
+            "dispose deps/three.core-BSRHhj7W.js?v=700a000b:14451",
+            9.6
+          ],
+          [
+            "heightAt render/terrain.ts:383",
+            9.2
+          ],
+          [
+            "rebuildChunk render/roadsmesh.ts:6677",
+            9.1
+          ],
+          [
+            "(anonymous) :-1",
+            9.1
+          ],
+          [
+            "cornerHeight render/terrain.ts:362",
+            8.6
+          ],
+          [
+            "widthBySide shared/taper.ts:68",
+            8.6
+          ],
+          [
+            "updateVector3 deps/three_webgpu.js?v=700a000b:43880",
+            8.1
+          ],
+          [
+            "profileAt render/roadfurniture.ts?t=1796135735870:424",
+            7.4
+          ],
+          [
+            "corridorHalfAt render/roadfurniture.ts?t=1796135735870:429",
+            7.4
+          ],
+          [
+            "get needsUpdate deps/three_webgpu.js?v=700a000b:20635",
+            7.3
+          ],
+          [
+            "sort deps/three_webgpu.js?v=700a000b:22583",
+            7.2
+          ],
+          [
+            "apartAt render/roadfurniture.ts?t=1796135735870:431",
+            7.2
+          ],
+          [
+            "clearBeside render/trees.ts:743",
+            7.2
+          ],
+          [
+            "computeBoundingSphere deps/three.core-BSRHhj7W.js?v=700a000b:17989",
+            7.1
+          ],
+          [
+            "joins render/roadfurniture.ts?t=1796135735870:447",
+            7.1
+          ],
+          [
+            "setFromBufferAttribute deps/three.core-BSRHhj7W.js?v=700a000b:11967",
+            7
+          ],
+          [
+            "painterSortStable deps/three_webgpu.js?v=700a000b:22314",
+            7
+          ],
+          [
+            "overAxisAt shared/kerblayout.ts:85",
+            7
+          ],
+          [
+            "update render/vehicles.ts:823",
+            6.5
+          ],
+          [
+            "profileIdAt render/roadfurniture.ts?t=1796135735870:430",
+            6.3
+          ],
+          [
+            "update render/pedestrians.ts:529",
+            6.3
+          ],
+          [
+            "profileIdAt shared/kerblayout.ts:84",
+            6.3
+          ],
+          [
+            "armsAt render/freeroadmesh.ts?t=1796135735870:324",
+            6.2
+          ],
+          [
+            "copyTextureToTexture :-1",
+            6.1
+          ],
+          [
+            "finish :-1",
+            6.1
+          ],
+          [
+            "classifySign render/roadfurniture.ts?t=1796135735870:1053",
+            5.2
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:9699",
+            5.2
+          ],
+          [
+            "beginRender deps/three_webgpu.js?v=700a000b:57016",
+            5.1
+          ],
+          [
+            "narrowingAhead shared/approachzone.ts:439",
+            4.9
+          ],
+          [
+            "createCommandEncoder :-1",
+            4.6
+          ],
+          [
+            "frameStep src/main.ts?t=1796136666198:3416",
+            4.3
+          ],
+          [
+            "layStreetPoles render/powerpoles.ts?t=1796135735870:446",
+            4.3
+          ],
+          [
+            "fromBufferAttribute deps/three.core-BSRHhj7W.js?v=700a000b:4905",
+            4.2
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:22939",
+            4.1
+          ],
+          [
+            "apartAt shared/kerblayout.ts:89",
+            4.1
+          ],
+          [
+            "blocks render/roadsidespace.ts?t=1796135735870:173",
+            4.1
+          ],
+          [
+            "corridorHalfAt shared/kerblayout.ts:83",
+            4.1
+          ],
+          [
+            "applyFrame render/clouds.ts:308",
+            4.1
+          ],
+          [
+            "computeBoundingSphere deps/three.core-BSRHhj7W.js?v=700a000b:14089",
+            4
+          ],
+          [
+            "updateAfter deps/three_webgpu.js?v=700a000b:38833",
+            4
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:44250",
+            3.5
+          ],
+          [
+            "get buffer deps/three_webgpu.js?v=700a000b:43641",
+            3.1
+          ],
+          [
+            "computeVertexNormals deps/three.core-BSRHhj7W.js?v=700a000b:14227",
+            3.1
+          ],
+          [
+            "updateReference deps/three_webgpu.js?v=700a000b:10655",
+            3.1
+          ],
+          [
+            "stations render/freeroadmesh.ts?t=1796135735870:78",
+            3.1
+          ],
+          [
+            "busiestNeighbour render/roadfurniture.ts?t=1796135735870:552",
+            3.1
+          ],
+          [
+            "updateReference deps/three_webgpu.js?v=700a000b:1086",
+            3.1
+          ],
+          [
+            "copyFramebufferToTexture deps/three_webgpu.js?v=700a000b:58167",
+            3.1
+          ],
+          [
+            "relayBeside src/main.ts?t=1796136666198:2229",
+            3.1
+          ],
+          [
+            "updateAttribute deps/three_webgpu.js?v=700a000b:54971",
+            3
+          ],
+          [
+            "drainQueued render/roadsmesh.ts:5786",
+            3
+          ],
+          [
+            "_getChildren deps/three_webgpu.js?v=700a000b:1138",
+            3
+          ],
+          [
+            "updateWorldMatrix deps/three.core-BSRHhj7W.js?v=700a000b:9930",
+            3
+          ],
+          [
+            "exports.jsxDEV deps/react_jsx-dev-runtime.js?v=700a000b:189",
+            3
+          ],
+          [
+            "(anonymous) deps/three_webgpu.js?v=700a000b:3457",
+            2.7
+          ],
+          [
+            "drawIndexed :-1",
+            2.2
+          ],
+          [
+            "_getRenderPassDescriptor deps/three_webgpu.js?v=700a000b:56892",
+            2.2
+          ],
+          [
+            "endCapsOf render/roadfurniture.ts?t=1796135735870:472",
+            2.1
+          ]
+        ]
+      },
+      "tree": [
+        [
+          "onSnapshot src/main.ts?t=1796136666198:2321",
+          115.3,
+          [
+            [
+              "invalidateHeights render/roadsmesh.ts:5813",
+              86.3,
+              [
+                [
+                  "rebuildChunk render/roadsmesh.ts:6677",
+                  86.3,
+                  [
+                    [
+                      "dispose deps/three.core-BSRHhj7W.js?v=700a000b:14451",
+                      79,
+                      [
+                        [
+                          "roadTileVertices render/roadsmesh.ts:5386",
+                          43.1,
+                          [
+                            [
+                              "addKerbFaces render/roadsmesh.ts:5291",
+                              26.9,
+                              []
+                            ],
+                            [
+                              "roadTileSurfaces render/roadsmesh.ts:3621",
+                              16.2,
+                              []
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "rebuild render/freeroadmesh.ts?t=1796135735870:1149",
+              15.8,
+              []
+            ]
+          ]
+        ],
+        [
+          "flushDeferred src/main.ts?t=1796136666198:2281",
+          384.8,
+          [
+            [
+              "drainQueued render/roadsmesh.ts:5786",
+              256,
+              [
+                [
+                  "rebuildChunk render/roadsmesh.ts:6677",
+                  252.9,
+                  [
+                    [
+                      "dispose deps/three.core-BSRHhj7W.js?v=700a000b:14451",
+                      227.8,
+                      [
+                        [
+                          "roadTileVertices render/roadsmesh.ts:5386",
+                          118.8,
+                          [
+                            [
+                              "addKerbFaces render/roadsmesh.ts:5291",
+                              75.1,
+                              []
+                            ],
+                            [
+                              "roadTileSurfaces render/roadsmesh.ts:3621",
+                              42.7,
+                              []
+                            ]
+                          ]
+                        ],
+                        [
+                          "planAlong render/roadsmesh.ts:6208",
+                          22,
+                          [
+                            [
+                              "paintedSectionAt shared/kerblayout.ts:113",
+                              20,
+                              []
+                            ]
+                          ]
+                        ],
+                        [
+                          "spanInFrame render/roadsmesh.ts:6765",
+                          20.5,
+                          [
+                            [
+                              "approachSpanAt render/roadsmesh.ts:6423",
+                              20.5,
+                              []
+                            ]
+                          ]
+                        ],
+                        [
+                          "halfAlong render/roadsmesh.ts:6177",
+                          19,
+                          [
+                            [
+                              "drawnSectionAt shared/kerblayout.ts:103",
+                              19,
+                              []
+                            ]
+                          ]
+                        ],
+                        [
+                          "islandAt render/roadsmesh.ts:6825",
+                          18.1,
+                          [
+                            [
+                              "drawnSectionAt render/roadsmesh.ts:6345",
+                              18.1,
+                              []
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "computeVertexNormals deps/three.core-BSRHhj7W.js?v=700a000b:14227",
+                      16,
+                      []
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "rebuildLamps src/main.ts?t=1796136666198:1361",
+              104.8,
+              [
+                [
+                  "rebuild render/roadfurniture.ts?t=1796135735870:2307",
+                  65,
+                  [
+                    [
+                      "computeBoxPlacements render/roadfurniture.ts?t=1796135735870:735",
+                      29.4,
+                      [
+                        [
+                          "classifySign render/roadfurniture.ts?t=1796135735870:1053",
+                          19,
+                          []
+                        ]
+                      ]
+                    ],
+                    [
+                      "computeSignPlacements render/roadfurniture.ts?t=1796135735870:1276",
+                      23.7,
+                      [
+                        [
+                          "classifySign render/roadfurniture.ts?t=1796135735870:1053",
+                          23.7,
+                          []
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "controlSignSpots render/roadfurniture.ts?t=1796135735870:1232",
+                  25.3,
+                  [
+                    [
+                      "computeSignPlacements render/roadfurniture.ts?t=1796135735870:1276",
+                      25.3,
+                      [
+                        [
+                          "classifySign render/roadfurniture.ts?t=1796135735870:1053",
+                          25.3,
+                          []
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "action": "street",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 190,
+        "mean": 28.376842105263034,
+        "p50": 24.89999999999418,
+        "p95": 25.10000000000582,
+        "max": 850.3999999999942,
+        "over33": 3,
+        "over100": 2
+      },
+      "over33": [
+        {
+          "dt": 367,
+          "snapshots": 0,
+          "restMs": 350.9,
+          "at": 368,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              15.9
+            ]
+          ]
+        },
+        {
+          "dt": 850.4,
+          "snapshots": 0,
+          "restMs": 763.5,
+          "at": 1274,
+          "pipelines": 4,
+          "pipelineLabels": [
+            "ShadowMaterial",
+            "MeshLambertNodeMaterial"
+          ],
+          "laps": [
+            [
+              "frame:render",
+              70.9
+            ],
+            [
+              "frame:defer.trees",
+              15.4
+            ]
+          ]
+        },
+        {
+          "dt": 99.5,
+          "snapshots": 0,
+          "restMs": 2.3,
+          "at": 1372,
+          "pipelines": 4,
+          "pipelineLabels": [
+            "ShadowMaterial",
+            "MeshLambertNodeMaterial"
+          ],
+          "laps": [
+            [
+              "frame:render",
+              97
+            ]
+          ]
+        }
+      ],
+      "snapshots": [
+        {
+          "at": 421,
+          "added": 0,
+          "updated": 0,
+          "removed": 0,
+          "ms": 759,
+          "laps": [
+            [
+              "roads.tilesStops",
+              313.7
+            ],
+            [
+              "roads.mesh",
+              164.1
+            ],
+            [
+              "heightPatches",
+              97.3
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 65,
+          "at": 1796137192185.4001,
+          "buildMs": 12.800000071525574,
+          "postMs": 0,
+          "bytes": 38637,
+          "transferred": 36468,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "roadNet": 1,
+            "roads": 5,
+            "zones": 1,
+            "heightPatches": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 421,
+          "ms": 852,
+          "renderStart": 1186,
+          "blocking": 802,
+          "scripts": [
+            "Worker.onmessage||src/main.ts?t=1796136666198:765",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=700a000b:87"
+          ]
+        },
+        {
+          "at": 1273,
+          "ms": 98,
+          "renderStart": 1274,
+          "blocking": 48,
+          "scripts": [
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=700a000b:97"
+          ]
+        }
+      ],
+      "profile": {
+        "total": [
+          [
+            "(root) :-1",
+            4004.8
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:19908",
+            3214
+          ],
+          [
+            "(anonymous) render/scene.ts:59",
+            3209.1
+          ],
+          [
+            "frameStep src/main.ts?t=1796136666198:3416",
+            3206.8
+          ],
+          [
+            "_renderScene deps/three_webgpu.js?v=700a000b:42012",
+            3149.7
+          ],
+          [
+            "render deps/three_webgpu.js?v=700a000b:58575",
+            3149.7
+          ],
+          [
+            "render render/bloom.ts:76",
+            3149.7
+          ],
+          [
+            "_renderObjectDirect deps/three_webgpu.js?v=700a000b:43281",
+            3136.7
+          ],
+          [
+            "renderObject deps/three_webgpu.js?v=700a000b:43199",
+            3136.7
+          ],
+          [
+            "_renderObjects deps/three_webgpu.js?v=700a000b:43091",
+            3136.7
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:38823",
+            3126
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:27881",
+            3045.3
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:31060",
+            1204
+          ],
+          [
+            "updateShadow deps/three_webgpu.js?v=700a000b:30984",
+            1199.9
+          ],
+          [
+            "renderShadow deps/three_webgpu.js?v=700a000b:30969",
+            1198.9
+          ],
+          [
+            "renderObjectFunction deps/three_webgpu.js?v=700a000b:30536",
+            804
+          ],
+          [
+            "onSnapshot src/main.ts?t=1796136666198:2321",
+            713.3
+          ],
+          [
+            "worker.onmessage src/main.ts?t=1796136666198:2877",
+            713.3
+          ],
+          [
+            "_projectObject deps/three_webgpu.js?v=700a000b:42992",
+            557
+          ],
+          [
+            "_update deps/three_webgpu.js?v=700a000b:22245",
+            458.8
+          ],
+          [
+            "draw deps/three_webgpu.js?v=700a000b:57606",
+            458.3
+          ],
+          [
+            "_draw deps/three_webgpu.js?v=700a000b:57530",
+            439
+          ],
+          [
+            "updateForRender deps/three_webgpu.js?v=700a000b:38854",
+            321.2
+          ],
+          [
+            "updateMatrixWorld deps/three.core-BSRHhj7W.js?v=700a000b:9908",
+            315.5
+          ],
+          [
+            "roadTiles app/clientgrid.ts?t=1796136666198:860",
+            296.2
+          ],
+          [
+            "drawnProfileAt app/clientgrid.ts?t=1796136666198:455",
+            295.4
+          ],
+          [
+            "roadDegree shared/approachzone.ts:161",
+            264.1
+          ],
+          [
+            "intersectsObject deps/three.core-BSRHhj7W.js?v=700a000b:18495",
+            245.3
+          ],
+          [
+            "narrowingAhead shared/approachzone.ts:439",
+            244.2
+          ],
+          [
+            "GPUQueue.writeBuffer :45",
+            243.2
+          ],
+          [
+            "rebuildChunk render/roadsmesh.ts:6677",
+            228.9
+          ],
+          [
+            "updateAttributes deps/three_webgpu.js?v=700a000b:21124",
+            222.9
+          ],
+          [
+            "writeBuffer :-1",
+            216.2
+          ],
+          [
+            "isSeparateRoad shared/approachzone.ts:181",
+            204.5
+          ],
+          [
+            "dispose deps/three.core-BSRHhj7W.js?v=700a000b:14451",
+            202.8
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:20744",
+            185
+          ],
+          [
+            "updateAttribute deps/three_webgpu.js?v=700a000b:21139",
+            174.4
+          ],
+          [
+            "updateBinding deps/three_webgpu.js?v=700a000b:55289",
+            170.2
+          ],
+          [
+            "setVertexBuffer :-1",
+            158.2
+          ],
+          [
+            "apply render/roadsmesh.ts:5691",
+            153.3
+          ],
+          [
+            "roadTileVertices render/roadsmesh.ts:5386",
+            98.1
+          ],
+          [
+            "setBindGroup :-1",
+            97.3
+          ],
+          [
+            "sharedTurnLaneAt shared/approachzone.ts:88",
+            88.4
+          ],
+          [
+            "rebuildLamps src/main.ts?t=1796136666198:1361",
+            88.2
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:20935",
+            85.6
+          ],
+          [
+            "getForRender deps/three_webgpu.js?v=700a000b:21853",
+            83.5
+          ],
+          [
+            "updateAttribute deps/three_webgpu.js?v=700a000b:54971",
+            81.2
+          ],
+          [
+            "updateBefore deps/three_addons_tsl_display_BloomNode__js.js?v=700a000b:283",
+            79.1
+          ],
+          [
+            "render deps/three_webgpu.js?v=700a000b:41915",
+            77.1
+          ],
+          [
+            "render deps/three_webgpu.js?v=700a000b:25775",
+            77.1
+          ],
+          [
+            "invalidateHeights render/roadsmesh.ts:5813",
+            76.7
+          ],
+          [
+            "profileAt app/clientgrid.ts?t=1796136666198:486",
+            76.1
+          ],
+          [
+            "ownProfileAt app/clientgrid.ts?t=1796136666198:397",
+            67.3
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:10568",
+            62.4
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:11565",
+            60.9
+          ],
+          [
+            "multiplyMatrices deps/three.core-BSRHhj7W.js?v=700a000b:8119",
+            59.4
+          ],
+          [
+            "classifySign render/roadfurniture.ts?t=1796135735870:1053",
+            58.7
+          ],
+          [
+            "addKerbFaces render/roadsmesh.ts:5291",
+            58
+          ],
+          [
+            "rebuild render/roadfurniture.ts?t=1796135735870:2307",
+            55.1
+          ],
+          [
+            "(garbage collector) :-1",
+            54.6
+          ],
+          [
+            "laneDrop shared/taper.ts:87",
+            53.3
+          ],
+          [
+            "approachAhead shared/approachzone.ts:235",
+            52.4
+          ],
+          [
+            "_renderTransparents deps/three_webgpu.js?v=700a000b:43072",
+            49
+          ],
+          [
+            "needsRenderUpdate deps/three_webgpu.js?v=700a000b:57684",
+            47.3
+          ],
+          [
+            "computeSignPlacements render/roadfurniture.ts?t=1796135735870:1276",
+            42
+          ],
+          [
+            "get needsUpdate deps/three_webgpu.js?v=700a000b:20635",
+            41.3
+          ],
+          [
+            "relayBeside src/main.ts?t=1796136666198:2229",
+            40.5
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:46012",
+            40.4
+          ],
+          [
+            "paintedSectionAt shared/kerblayout.ts:113",
+            39.8
+          ],
+          [
+            "updateMatrix4 deps/three_webgpu.js?v=700a000b:43973",
+            39.4
+          ],
+          [
+            "updateNumber deps/three_webgpu.js?v=700a000b:43839",
+            39.1
+          ],
+          [
+            "armsAt render/freeroadmesh.ts?t=1796135735870:324",
+            38.8
+          ],
+          [
+            "layout render/freeroadmesh.ts?t=1796135735870:809",
+            38.8
+          ],
+          [
+            "roadTileSurfaces render/roadsmesh.ts:3621",
+            35.4
+          ],
+          [
+            "beginRender deps/three_webgpu.js?v=700a000b:57016",
+            33.6
+          ],
+          [
+            "setIndexBuffer :-1",
+            32.7
+          ],
+          [
+            "drawnSectionAt render/roadsmesh.ts:6345",
+            31.9
+          ],
+          [
+            "finishRender deps/three_webgpu.js?v=700a000b:57217",
+            30.6
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:38639",
+            30.1
+          ],
+          [
+            "setPipeline :-1",
+            29.6
+          ],
+          [
+            "busiestNeighbour render/roadfurniture.ts?t=1796135735870:552",
+            28.3
+          ],
+          [
+            "submit :-1",
+            27.6
+          ],
+          [
+            "submit deps/three_webgpu.js?v=700a000b:50660",
+            27.6
+          ],
+          [
+            "pushQuad render/roadsmesh.ts:612",
+            27.4
+          ],
+          [
+            "computeBoxPlacements render/roadfurniture.ts?t=1796135735870:735",
+            26.8
+          ],
+          [
+            "rebuild render/freeroadmesh.ts?t=1796135735870:1149",
+            26.3
+          ],
+          [
+            "hasRoad app/clientgrid.ts?t=1796136666198:483",
+            25.5
+          ],
+          [
+            "updateColor deps/three_webgpu.js?v=700a000b:43925",
+            23.7
+          ],
+          [
+            "sampleCentreLine shared/roadgeom.ts:112",
+            23
+          ],
+          [
+            "corridorHalfAt app/clientgrid.ts?t=1796136666198:488",
+            22.5
+          ],
+          [
+            "inBounds app/clientgrid.ts?t=1796136666198:540",
+            22.5
+          ],
+          [
+            "push deps/three_webgpu.js?v=700a000b:22530",
+            22.4
+          ],
+          [
+            "pushConformingSubQuad render/roadsmesh.ts:535",
+            22
+          ],
+          [
+            "computeBoundingSphere deps/three.core-BSRHhj7W.js?v=700a000b:17989",
+            21.8
+          ],
+          [
+            "controlSignSpots render/roadfurniture.ts?t=1796135735870:1232",
+            21.4
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:1175",
+            21.2
+          ],
+          [
+            "islandAt render/roadsmesh.ts:6825",
+            21
+          ],
+          [
+            "neighborCount render/roadfurniture.ts?t=1796135735870:463",
+            20.3
+          ],
+          [
+            "update render/pedestrians.ts:529",
+            20.1
+          ],
+          [
+            "planAlong render/roadsmesh.ts:6208",
+            19.9
+          ],
+          [
+            "parkingBandOn shared/kerblayout.ts:401",
+            19.9
+          ],
+          [
+            "blockFaceAt shared/kerblayout.ts:444",
+            19.9
+          ],
+          [
+            "apply render/lots.ts:160",
+            19.7
+          ],
+          [
+            "flushDeferred src/main.ts?t=1796136666198:2281",
+            19.5
+          ],
+          [
+            "computeBoundingSphere deps/three.core-BSRHhj7W.js?v=700a000b:14089",
+            19.4
+          ],
+          [
+            "applyMatrix4 deps/three.core-BSRHhj7W.js?v=700a000b:13499",
+            18.5
+          ],
+          [
+            "hasRoad shared/kerblayout.ts:73",
+            18.2
+          ],
+          [
+            "drawnSectionAt shared/kerblayout.ts:103",
+            17.8
+          ],
+          [
+            "needsRefresh deps/three_webgpu.js?v=700a000b:38865",
+            17.4
+          ],
+          [
+            "overAxisAt app/clientgrid.ts?t=1796136666198:495",
+            17
+          ],
+          [
+            "profileAt shared/kerblayout.ts:77",
+            16.7
+          ],
+          [
+            "flowAt app/clientgrid.ts?t=1796136666198:487",
+            16.4
+          ],
+          [
+            "kerbFacesFor render/roadsmesh.ts:6386",
+            16.4
+          ],
+          [
+            "isRampNodeAt shared/approachzone.ts:206",
+            16.3
+          ],
+          [
+            "computeVertexNormals deps/three.core-BSRHhj7W.js?v=700a000b:14227",
+            15.9
+          ],
+          [
+            "overRoadAt app/clientgrid.ts?t=1796136666198:580",
+            15
+          ],
+          [
+            "overAxisAt app/clientgrid.ts?t=1796136666198:593",
+            15
+          ],
+          [
+            "now :-1",
+            14.9
+          ],
+          [
+            "place render/lots.ts:196",
+            14.7
+          ],
+          [
+            "heightAt render/terrain.ts:383",
+            14.5
+          ]
+        ],
+        "self": [
+          [
+            "_projectObject deps/three_webgpu.js?v=700a000b:42992",
+            289.3
+          ],
+          [
+            "_renderObjectDirect deps/three_webgpu.js?v=700a000b:43281",
+            258.7
+          ],
+          [
+            "updateMatrixWorld deps/three.core-BSRHhj7W.js?v=700a000b:9908",
+            256.2
+          ],
+          [
+            "writeBuffer :-1",
+            216.2
+          ],
+          [
+            "intersectsObject deps/three.core-BSRHhj7W.js?v=700a000b:18495",
+            185.5
+          ],
+          [
+            "_update deps/three_webgpu.js?v=700a000b:22245",
+            166.5
+          ],
+          [
+            "updateForRender deps/three_webgpu.js?v=700a000b:38854",
+            158.8
+          ],
+          [
+            "setVertexBuffer :-1",
+            158.2
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:20744",
+            143.7
+          ],
+          [
+            "setBindGroup :-1",
+            97.3
+          ],
+          [
+            "updateAttribute deps/three_webgpu.js?v=700a000b:21139",
+            86.8
+          ],
+          [
+            "_draw deps/three_webgpu.js?v=700a000b:57530",
+            76.8
+          ],
+          [
+            "ownProfileAt app/clientgrid.ts?t=1796136666198:397",
+            67.3
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:10568",
+            62.4
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:11565",
+            60.9
+          ],
+          [
+            "multiplyMatrices deps/three.core-BSRHhj7W.js?v=700a000b:8119",
+            59.4
+          ],
+          [
+            "(garbage collector) :-1",
+            54.6
+          ],
+          [
+            "_renderScene deps/three_webgpu.js?v=700a000b:42012",
+            50.9
+          ],
+          [
+            "roadDegree shared/approachzone.ts:161",
+            50.2
+          ],
+          [
+            "addKerbFaces render/roadsmesh.ts:5291",
+            49.8
+          ],
+          [
+            "updateAttributes deps/three_webgpu.js?v=700a000b:21124",
+            47.3
+          ],
+          [
+            "needsRenderUpdate deps/three_webgpu.js?v=700a000b:57684",
+            47.3
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:38823",
+            44.7
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:46012",
+            40.4
+          ],
+          [
+            "laneDrop shared/taper.ts:87",
+            39.7
+          ],
+          [
+            "updateMatrix4 deps/three_webgpu.js?v=700a000b:43973",
+            39.4
+          ],
+          [
+            "updateNumber deps/three_webgpu.js?v=700a000b:43839",
+            39.1
+          ],
+          [
+            "getForRender deps/three_webgpu.js?v=700a000b:21853",
+            36.2
+          ],
+          [
+            "setIndexBuffer :-1",
+            32.7
+          ],
+          [
+            "setPipeline :-1",
+            29.6
+          ],
+          [
+            "submit :-1",
+            27.6
+          ],
+          [
+            "isSeparateRoad shared/approachzone.ts:181",
+            27.5
+          ],
+          [
+            "updateColor deps/three_webgpu.js?v=700a000b:43925",
+            23.7
+          ],
+          [
+            "sampleCentreLine shared/roadgeom.ts:112",
+            23
+          ],
+          [
+            "inBounds app/clientgrid.ts?t=1796136666198:540",
+            22.5
+          ],
+          [
+            "push deps/three_webgpu.js?v=700a000b:22530",
+            22.4
+          ],
+          [
+            "draw deps/three_webgpu.js?v=700a000b:57606",
+            20.4
+          ],
+          [
+            "applyMatrix4 deps/three.core-BSRHhj7W.js?v=700a000b:13499",
+            18.5
+          ],
+          [
+            "hasRoad shared/kerblayout.ts:73",
+            18.2
+          ],
+          [
+            "narrowingAhead shared/approachzone.ts:439",
+            17.7
+          ],
+          [
+            "hasRoad app/clientgrid.ts?t=1796136666198:483",
+            17.3
+          ],
+          [
+            "pushConformingSubQuad render/roadsmesh.ts:535",
+            16.9
+          ],
+          [
+            "renderObject deps/three_webgpu.js?v=700a000b:43199",
+            16.8
+          ],
+          [
+            "profileAt shared/kerblayout.ts:77",
+            16.7
+          ],
+          [
+            "corridorHalfAt app/clientgrid.ts?t=1796136666198:488",
+            16.4
+          ],
+          [
+            "renderObjectFunction deps/three_webgpu.js?v=700a000b:30536",
+            14.9
+          ],
+          [
+            "now :-1",
+            14.9
+          ],
+          [
+            "_renderObjects deps/three_webgpu.js?v=700a000b:43091",
+            14.7
+          ],
+          [
+            "GPUQueue.writeBuffer :45",
+            14.4
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:3299",
+            14.3
+          ],
+          [
+            "updateReference deps/three_webgpu.js?v=700a000b:10549",
+            14.3
+          ],
+          [
+            "widthBySide shared/taper.ts:68",
+            13.6
+          ],
+          [
+            "overRoadAt app/clientgrid.ts?t=1796136666198:580",
+            13
+          ],
+          [
+            "(anonymous) :-1",
+            12.6
+          ],
+          [
+            "beginRenderPass :-1",
+            12.5
+          ],
+          [
+            "corridorHalfAt render/roadfurniture.ts?t=1796135735870:429",
+            12.4
+          ],
+          [
+            "deckSurfaceAt app/clientgrid.ts?t=1796136666198:657",
+            12
+          ],
+          [
+            "updateVector3 deps/three_webgpu.js?v=700a000b:43880",
+            11.7
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:1175",
+            11.7
+          ],
+          [
+            "setFromBufferAttribute deps/three.core-BSRHhj7W.js?v=700a000b:11967",
+            11.3
+          ],
+          [
+            "flowAt app/clientgrid.ts?t=1796136666198:487",
+            11.2
+          ],
+          [
+            "profileAt app/clientgrid.ts?t=1796136666198:486",
+            10.9
+          ],
+          [
+            "union deps/three.core-BSRHhj7W.js?v=700a000b:13542",
+            10.6
+          ],
+          [
+            "needsRefresh deps/three_webgpu.js?v=700a000b:38865",
+            10.6
+          ],
+          [
+            "neighborCount render/roadfurniture.ts?t=1796135735870:463",
+            10.1
+          ],
+          [
+            "profileIdAt app/clientgrid.ts?t=1796136666198:489",
+            9.5
+          ],
+          [
+            "getBindings deps/three_webgpu.js?v=700a000b:20379",
+            9.4
+          ],
+          [
+            "sort deps/three_webgpu.js?v=700a000b:22583",
+            9.3
+          ],
+          [
+            "get needsUpdate deps/three_webgpu.js?v=700a000b:20635",
+            9.2
+          ],
+          [
+            "apartAt render/roadfurniture.ts?t=1796135735870:431",
+            9.1
+          ],
+          [
+            "normalizeNormals deps/three.core-BSRHhj7W.js?v=700a000b:14278",
+            8.9
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:38639",
+            8.8
+          ],
+          [
+            "update render/pedestrians.ts:529",
+            8.6
+          ],
+          [
+            "profileAt render/roadfurniture.ts?t=1796135735870:424",
+            8.4
+          ],
+          [
+            "corridorHalfAt shared/kerblayout.ts:83",
+            8.3
+          ],
+          [
+            "beginRender deps/three_webgpu.js?v=700a000b:57016",
+            8.1
+          ],
+          [
+            "computeBoundingSphere deps/three.core-BSRHhj7W.js?v=700a000b:17989",
+            8.1
+          ],
+          [
+            "rebuildChunk render/roadsmesh.ts:6677",
+            8.1
+          ],
+          [
+            "computeBoundingSphere deps/three.core-BSRHhj7W.js?v=700a000b:14089",
+            8.1
+          ],
+          [
+            "heightAt render/terrain.ts:383",
+            7.4
+          ],
+          [
+            "(anonymous) deps/three_webgpu.js?v=700a000b:9752",
+            7.2
+          ],
+          [
+            "cornerHeight render/terrain.ts:362",
+            7.1
+          ],
+          [
+            "drawnProfileAt app/clientgrid.ts?t=1796136666198:455",
+            7
+          ],
+          [
+            "armsAt render/freeroadmesh.ts?t=1796135735870:324",
+            6.7
+          ],
+          [
+            "copyFramebufferToTexture deps/three_webgpu.js?v=700a000b:58167",
+            6.5
+          ],
+          [
+            "sharedTurnLaneAt shared/approachzone.ts:88",
+            6.5
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:20935",
+            6.4
+          ],
+          [
+            "_getChildren deps/three_webgpu.js?v=700a000b:1138",
+            6.1
+          ],
+          [
+            "profileIdAt render/roadfurniture.ts?t=1796135735870:430",
+            5.9
+          ],
+          [
+            "fromBufferAttribute deps/three.core-BSRHhj7W.js?v=700a000b:4905",
+            5.5
+          ],
+          [
+            "dispose deps/three.core-BSRHhj7W.js?v=700a000b:14451",
+            5.4
+          ],
+          [
+            "pushConformingQuad render/groundquad.ts:59",
+            5.3
+          ],
+          [
+            "clearBeside render/trees.ts:743",
+            5.2
+          ],
+          [
+            "createCommandEncoder :-1",
+            5.1
+          ],
+          [
+            "walkPosition render/pedestrians.ts:210",
+            5.1
+          ],
+          [
+            "busiestNeighbour render/roadfurniture.ts?t=1796135735870:552",
+            5.1
+          ],
+          [
+            "idx app/clientgrid.ts?t=1796136666198:537",
+            5
+          ],
+          [
+            "blocks render/roadsidespace.ts?t=1796135735870:173",
+            5
+          ],
+          [
+            "frameStep src/main.ts?t=1796136666198:3416",
+            5
+          ],
+          [
+            "getCurrentTexture :-1",
+            4.9
+          ],
+          [
+            "roadTileVertices render/roadsmesh.ts:5386",
+            4.7
+          ],
+          [
+            "updateBinding deps/three_webgpu.js?v=700a000b:55289",
+            4.1
+          ],
+          [
+            "applyFrame render/clouds.ts:308",
+            4.1
+          ],
+          [
+            "apartAt app/clientgrid.ts?t=1796136666198:496",
+            4.1
+          ],
+          [
+            "update render/servicevehicles.ts:440",
+            4.1
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:44250",
+            4.1
+          ],
+          [
+            "stations render/freeroadmesh.ts?t=1796135735870:78",
+            4
+          ],
+          [
+            "flowAt render/roadfurniture.ts?t=1796135735870:428",
+            4
+          ],
+          [
+            "profileIdAt shared/kerblayout.ts:84",
+            3.8
+          ],
+          [
+            "isRampNodeAt shared/approachzone.ts:206",
+            3.8
+          ],
+          [
+            "buildTileSet render/roadfurniture.ts?t=1796135735870:411",
+            3.7
+          ],
+          [
+            "flush render/lots.ts:545",
+            3.5
+          ],
+          [
+            "customCacheKey deps/three_webgpu.js?v=700a000b:2968",
+            3.5
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:9699",
+            3.2
+          ],
+          [
+            "draw :-1",
+            3.1
+          ],
+          [
+            "classifySign render/roadfurniture.ts?t=1796135735870:1053",
+            3.1
+          ],
+          [
+            "expandByPoint deps/three.core-BSRHhj7W.js?v=700a000b:13520",
+            3.1
+          ],
+          [
+            "drainQueued render/roadsmesh.ts:5786",
+            3.1
+          ],
+          [
+            "updateAfter deps/three_webgpu.js?v=700a000b:38833",
+            3.1
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:31060",
+            3.1
+          ]
+        ]
+      },
+      "tree": [
+        [
+          "onSnapshot src/main.ts?t=1796136666198:2321",
+          713.3,
+          [
+            [
+              "roadTiles app/clientgrid.ts?t=1796136666198:860",
+              296.2,
+              [
+                [
+                  "drawnProfileAt app/clientgrid.ts?t=1796136666198:455",
+                  293.4,
+                  [
+                    [
+                      "narrowingAhead shared/approachzone.ts:439",
+                      184.5,
+                      [
+                        [
+                          "roadDegree shared/approachzone.ts:161",
+                          128.2,
+                          [
+                            [
+                              "isSeparateRoad shared/approachzone.ts:181",
+                              65.7,
+                              []
+                            ],
+                            [
+                              "profileAt app/clientgrid.ts?t=1796136666198:486",
+                              21.9,
+                              []
+                            ]
+                          ]
+                        ],
+                        [
+                          "laneDrop shared/taper.ts:87",
+                          35.5,
+                          []
+                        ]
+                      ]
+                    ],
+                    [
+                      "sharedTurnLaneAt shared/approachzone.ts:88",
+                      68,
+                      [
+                        [
+                          "roadDegree shared/approachzone.ts:161",
+                          55.4,
+                          [
+                            [
+                              "isSeparateRoad shared/approachzone.ts:181",
+                              41,
+                              []
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "approachAhead shared/approachzone.ts:235",
+                      35.9,
+                      [
+                        [
+                          "roadDegree shared/approachzone.ts:161",
+                          18.6,
+                          []
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "apply render/roadsmesh.ts:5691",
+              153.3,
+              [
+                [
+                  "rebuildChunk render/roadsmesh.ts:6677",
+                  152.3,
+                  [
+                    [
+                      "dispose deps/three.core-BSRHhj7W.js?v=700a000b:14451",
+                      133.8,
+                      [
+                        [
+                          "roadTileVertices render/roadsmesh.ts:5386",
+                          63.3,
+                          [
+                            [
+                              "addKerbFaces render/roadsmesh.ts:5291",
+                              37.2,
+                              []
+                            ],
+                            [
+                              "roadTileSurfaces render/roadsmesh.ts:3621",
+                              24.6,
+                              []
+                            ]
+                          ]
+                        ],
+                        [
+                          "kerbFacesFor render/roadsmesh.ts:6386",
+                          16.4,
+                          []
+                        ],
+                        [
+                          "islandAt render/roadsmesh.ts:6825",
+                          15.7,
+                          [
+                            [
+                              "drawnSectionAt render/roadsmesh.ts:6345",
+                              15.7,
+                              []
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "rebuildLamps src/main.ts?t=1796136666198:1361",
+              88.2,
+              [
+                [
+                  "rebuild render/roadfurniture.ts?t=1796135735870:2307",
+                  55.1,
+                  [
+                    [
+                      "computeBoxPlacements render/roadfurniture.ts?t=1796135735870:735",
+                      26.8,
+                      [
+                        [
+                          "classifySign render/roadfurniture.ts?t=1796135735870:1053",
+                          18.8,
+                          []
+                        ]
+                      ]
+                    ],
+                    [
+                      "computeSignPlacements render/roadfurniture.ts?t=1796135735870:1276",
+                      20.6,
+                      [
+                        [
+                          "classifySign render/roadfurniture.ts?t=1796135735870:1053",
+                          19.5,
+                          []
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "controlSignSpots render/roadfurniture.ts?t=1796135735870:1232",
+                  21.4,
+                  [
+                    [
+                      "computeSignPlacements render/roadfurniture.ts?t=1796135735870:1276",
+                      21.4,
+                      [
+                        [
+                          "classifySign render/roadfurniture.ts?t=1796135735870:1053",
+                          20.4,
+                          []
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "invalidateHeights render/roadsmesh.ts:5813",
+              76.7,
+              [
+                [
+                  "rebuildChunk render/roadsmesh.ts:6677",
+                  76.7,
+                  [
+                    [
+                      "dispose deps/three.core-BSRHhj7W.js?v=700a000b:14451",
+                      69,
+                      [
+                        [
+                          "roadTileVertices render/roadsmesh.ts:5386",
+                          34.8,
+                          [
+                            [
+                              "addKerbFaces render/roadsmesh.ts:5291",
+                              20.8,
+                              []
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "relayBeside src/main.ts?t=1796136666198:2229",
+              39.5,
+              [
+                [
+                  "apply render/lots.ts:160",
+                  19.7,
+                  []
+                ]
+              ]
+            ],
+            [
+              "rebuild render/freeroadmesh.ts?t=1796135735870:1149",
+              26.3,
+              []
+            ]
+          ]
+        ],
+        [
+          "flushDeferred src/main.ts?t=1796136666198:2281",
+          19.5,
+          []
+        ]
+      ]
+    },
+    {
+      "action": "bulldoze",
+      "applied": true,
+      "settledBefore": true,
+      "frames": {
+        "frames": 212,
+        "mean": 25.50943396226415,
+        "p50": 25,
+        "p95": 25.10000000000582,
+        "max": 408.3999999999942,
+        "over33": 3,
+        "over100": 2
+      },
+      "over33": [
+        {
+          "dt": 374.7,
+          "snapshots": 0,
+          "restMs": 360.4,
+          "at": 380,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:render",
+              14.1
+            ]
+          ]
+        },
+        {
+          "dt": 408.4,
+          "snapshots": 1,
+          "restMs": 12.1,
+          "at": 854,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "snap:bld.driveways",
+              347.1
+            ],
+            [
+              "frame:render",
+              41.4
+            ],
+            [
+              "snap:yards",
+              3
+            ]
+          ]
+        },
+        {
+          "dt": 41.7,
+          "snapshots": 0,
+          "restMs": 6.4,
+          "at": 978,
+          "pipelines": 0,
+          "pipelineLabels": [],
+          "laps": [
+            [
+              "frame:defer.trees",
+              18.2
+            ],
+            [
+              "frame:render",
+              17
+            ]
+          ]
+        }
+      ],
+      "snapshots": [
+        {
+          "at": 451,
+          "added": 0,
+          "updated": 0,
+          "removed": 1,
+          "ms": 354,
+          "laps": [
+            [
+              "bld.driveways",
+              347.1
+            ],
+            [
+              "yards",
+              3
+            ],
+            [
+              "bld.lots",
+              0.6
+            ]
+          ]
+        }
+      ],
+      "gap": [
+        {
+          "n": 66,
+          "at": 1796137198876.9001,
+          "buildMs": 7.800000071525574,
+          "postMs": 0.10000002384185791,
+          "bytes": 87620,
+          "transferred": 20480,
+          "fields": {
+            "stats": 1,
+            "vehicles": 1,
+            "stops": 0,
+            "transit": 1,
+            "openSpace": 1,
+            "growthWaiting": 1,
+            "zonedUnserved": 1,
+            "deathCare": 1,
+            "buildings": 1,
+            "zones": 1,
+            "watered": 1
+          }
+        }
+      ],
+      "loaf": [
+        {
+          "at": 451,
+          "ms": 403,
+          "renderStart": 811,
+          "blocking": 353,
+          "scripts": [
+            "Worker.onmessage||src/main.ts?t=1796136666198:360",
+            "FrameRequestCallback|update|deps/three_webgpu.js?v=700a000b:42"
+          ]
+        }
+      ],
+      "profile": {
+        "total": [
+          [
+            "(root) :-1",
+            4078.1
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:19908",
+            3691.6
+          ],
+          [
+            "(anonymous) render/scene.ts:59",
+            3689.5
+          ],
+          [
+            "frameStep src/main.ts?t=1796136666198:3416",
+            3688.5
+          ],
+          [
+            "render render/bloom.ts:76",
+            3619.6
+          ],
+          [
+            "_renderScene deps/three_webgpu.js?v=700a000b:42012",
+            3618.5
+          ],
+          [
+            "render deps/three_webgpu.js?v=700a000b:58575",
+            3618.5
+          ],
+          [
+            "renderObject deps/three_webgpu.js?v=700a000b:43199",
+            3598.6
+          ],
+          [
+            "_renderObjectDirect deps/three_webgpu.js?v=700a000b:43281",
+            3597.6
+          ],
+          [
+            "_renderObjects deps/three_webgpu.js?v=700a000b:43091",
+            3597.6
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:38823",
+            3588.7
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:27881",
+            3470.5
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:31060",
+            1322.6
+          ],
+          [
+            "renderShadow deps/three_webgpu.js?v=700a000b:30969",
+            1320.5
+          ],
+          [
+            "updateShadow deps/three_webgpu.js?v=700a000b:30984",
+            1320.4
+          ],
+          [
+            "renderObjectFunction deps/three_webgpu.js?v=700a000b:30536",
+            855.1
+          ],
+          [
+            "_projectObject deps/three_webgpu.js?v=700a000b:42992",
+            606.4
+          ],
+          [
+            "_update deps/three_webgpu.js?v=700a000b:22245",
+            563
+          ],
+          [
+            "draw deps/three_webgpu.js?v=700a000b:57606",
+            538.5
+          ],
+          [
+            "_draw deps/three_webgpu.js?v=700a000b:57530",
+            511.2
+          ],
+          [
+            "updateMatrixWorld deps/three.core-BSRHhj7W.js?v=700a000b:9908",
+            365.9
+          ],
+          [
+            "worker.onmessage src/main.ts?t=1796136666198:2877",
+            334.4
+          ],
+          [
+            "onSnapshot src/main.ts?t=1796136666198:2321",
+            333.5
+          ],
+          [
+            "updateForRender deps/three_webgpu.js?v=700a000b:38854",
+            326.8
+          ],
+          [
+            "apply render/drivewaytiles.ts:14",
+            325.1
+          ],
+          [
+            "(anonymous) src/main.ts?t=1796136666198:2648",
+            321.9
+          ],
+          [
+            "intersectsObject deps/three.core-BSRHhj7W.js?v=700a000b:18495",
+            304.1
+          ],
+          [
+            "lotPlanAt render/lotplan.ts:54",
+            298.4
+          ],
+          [
+            "lotParkingAt shared/lotparking.ts:135",
+            297.4
+          ],
+          [
+            "lotPlanFor render/lotplan.ts:12",
+            297.4
+          ],
+          [
+            "parkingBandOn shared/kerblayout.ts:401",
+            293.3
+          ],
+          [
+            "blockFaceAt shared/kerblayout.ts:444",
+            293.3
+          ],
+          [
+            "paintedKerbStallsAlong shared/kerblayout.ts:581",
+            293.3
+          ],
+          [
+            "kerbCreditFor shared/kerblayout.ts:613",
+            293.3
+          ],
+          [
+            "paintedSectionAt shared/kerblayout.ts:113",
+            291.3
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:20744",
+            240.8
+          ],
+          [
+            "narrowingAhead shared/approachzone.ts:439",
+            198.9
+          ],
+          [
+            "updateBinding deps/three_webgpu.js?v=700a000b:55289",
+            197.4
+          ],
+          [
+            "GPUQueue.writeBuffer :45",
+            196.2
+          ],
+          [
+            "drivePlanFor render/parked.ts:108",
+            194
+          ],
+          [
+            "setVertexBuffer :-1",
+            187.1
+          ],
+          [
+            "roadDegree shared/approachzone.ts:161",
+            183.3
+          ],
+          [
+            "updateAttributes deps/three_webgpu.js?v=700a000b:21124",
+            183.3
+          ],
+          [
+            "writeBuffer :-1",
+            161.6
+          ],
+          [
+            "parkingPlanFor render/parked.ts:122",
+            156.1
+          ],
+          [
+            "updateAttribute deps/three_webgpu.js?v=700a000b:21139",
+            125.5
+          ],
+          [
+            "isSeparateRoad shared/approachzone.ts:181",
+            122.6
+          ],
+          [
+            "updateBefore deps/three_addons_tsl_display_BloomNode__js.js?v=700a000b:283",
+            118.2
+          ],
+          [
+            "render deps/three_webgpu.js?v=700a000b:41915",
+            116.2
+          ],
+          [
+            "render deps/three_webgpu.js?v=700a000b:25775",
+            116.2
+          ],
+          [
+            "setBindGroup :-1",
+            112.5
+          ],
+          [
+            "clearDiscs render/lotgrounds.ts:533",
+            108.4
+          ],
+          [
+            "curbCutsFor render/parked.ts:91",
+            103.9
+          ],
+          [
+            "getForRender deps/three_webgpu.js?v=700a000b:21853",
+            100.6
+          ],
+          [
+            "curbCutTileFor render/parked.ts:69",
+            91.1
+          ],
+          [
+            "multiplyMatrices deps/three.core-BSRHhj7W.js?v=700a000b:8119",
+            69.1
+          ],
+          [
+            "profileAt shared/kerblayout.ts:77",
+            62.9
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:11565",
+            62.1
+          ],
+          [
+            "get needsUpdate deps/three_webgpu.js?v=700a000b:20635",
+            57.3
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:10568",
+            55.5
+          ],
+          [
+            "sharedTurnLaneAt shared/approachzone.ts:88",
+            53.3
+          ],
+          [
+            "setIndexBuffer :-1",
+            52.3
+          ],
+          [
+            "beginRender deps/three_webgpu.js?v=700a000b:57016",
+            51.8
+          ],
+          [
+            "updateNumber deps/three_webgpu.js?v=700a000b:43839",
+            48.3
+          ],
+          [
+            "updateMatrix4 deps/three_webgpu.js?v=700a000b:43973",
+            47
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:46012",
+            45.3
+          ],
+          [
+            "laneDrop shared/taper.ts:87",
+            44.6
+          ],
+          [
+            "needsRenderUpdate deps/three_webgpu.js?v=700a000b:57684",
+            44.4
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:38639",
+            44
+          ],
+          [
+            "approachAhead shared/approachzone.ts:235",
+            38.1
+          ],
+          [
+            "updateColor deps/three_webgpu.js?v=700a000b:43925",
+            35.7
+          ],
+          [
+            "_renderTransparents deps/three_webgpu.js?v=700a000b:43072",
+            33.6
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:1175",
+            32.7
+          ],
+          [
+            "(garbage collector) :-1",
+            28.9
+          ],
+          [
+            "setPipeline :-1",
+            27.6
+          ],
+          [
+            "finishRender deps/three_webgpu.js?v=700a000b:57217",
+            27.6
+          ],
+          [
+            "hasRoad shared/kerblayout.ts:73",
+            25.7
+          ],
+          [
+            "submit :-1",
+            25
+          ],
+          [
+            "submit deps/three_webgpu.js?v=700a000b:50660",
+            25
+          ],
+          [
+            "updateVector3 deps/three_webgpu.js?v=700a000b:43880",
+            24.8
+          ],
+          [
+            "applyMatrix4 deps/three.core-BSRHhj7W.js?v=700a000b:13499",
+            24.6
+          ],
+          [
+            "widthBySide shared/taper.ts:68",
+            24.4
+          ],
+          [
+            "flushDeferred src/main.ts?t=1796136666198:2281",
+            22.7
+          ],
+          [
+            "flowAt shared/kerblayout.ts:82",
+            21.6
+          ],
+          [
+            "computeBoundingSphere deps/three.core-BSRHhj7W.js?v=700a000b:17989",
+            21.2
+          ],
+          [
+            "isRampNodeAt shared/approachzone.ts:206",
+            19.8
+          ],
+          [
+            "sort deps/three_webgpu.js?v=700a000b:22583",
+            18.5
+          ],
+          [
+            "(anonymous) deps/three_webgpu.js?v=700a000b:3457",
+            18.4
+          ],
+          [
+            "profileIdAt shared/kerblayout.ts:84",
+            17.7
+          ],
+          [
+            "keepTreesOffOccupied src/main.ts?t=1796136666198:2143",
+            17.6
+          ],
+          [
+            "push deps/three_webgpu.js?v=700a000b:22530",
+            16.5
+          ],
+          [
+            "corridorHalfAt shared/kerblayout.ts:83",
+            15.6
+          ],
+          [
+            "(anonymous) deps/three_webgpu.js?v=700a000b:9752",
+            15.2
+          ],
+          [
+            "beginRenderPass :-1",
+            14.3
+          ],
+          [
+            "now :-1",
+            13.6
+          ],
+          [
+            "(anonymous) :-1",
+            13.3
+          ],
+          [
+            "planHouseGround render/houselot.ts:1528",
+            12.3
+          ],
+          [
+            "updateReference deps/three_webgpu.js?v=700a000b:10549",
+            12.3
+          ],
+          [
+            "update render/pedestrians.ts:529",
+            12.1
+          ],
+          [
+            "_getDefaultRenderPassDescriptor deps/three_webgpu.js?v=700a000b:56805",
+            11.5
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:20935",
+            11.3
+          ],
+          [
+            "updateAttribute deps/three_webgpu.js?v=700a000b:54971",
+            11.2
+          ],
+          [
+            "union deps/three.core-BSRHhj7W.js?v=700a000b:13542",
+            11.1
+          ],
+          [
+            "getBindings deps/three_webgpu.js?v=700a000b:20379",
+            10.8
+          ],
+          [
+            "clearBeside render/trees.ts:743",
+            10.2
+          ],
+          [
+            "createCommandEncoder :-1",
+            10.1
+          ],
+          [
+            "getCurrentTexture :-1",
+            9.6
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:12966",
+            9.4
+          ],
+          [
+            "gridGround render/houselot.ts:390",
+            9.3
+          ],
+          [
+            "lap render/snapcostprobe.ts:19",
+            9.3
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:3299",
+            9.2
+          ],
+          [
+            "copyFramebufferToTexture deps/three_webgpu.js?v=700a000b:58167",
+            8.3
+          ],
+          [
+            "copyFramebufferToTexture deps/three_webgpu.js?v=700a000b:42926",
+            8.3
+          ],
+          [
+            "painterSortStable deps/three_webgpu.js?v=700a000b:22314",
+            8.2
+          ],
+          [
+            "updateMatrixWorld deps/three.core-BSRHhj7W.js?v=700a000b:32438",
+            8.1
+          ],
+          [
+            "needsRefresh deps/three_webgpu.js?v=700a000b:38865",
+            7.2
+          ],
+          [
+            "updateRenderTarget deps/three_webgpu.js?v=700a000b:23016",
+            7.1
+          ],
+          [
+            "updateMatrix3 deps/three_webgpu.js?v=700a000b:43946",
+            7.1
+          ],
+          [
+            "_updateCamera deps/three_webgpu.js?v=700a000b:43158",
+            7.1
+          ],
+          [
+            "apartAt shared/kerblayout.ts:89",
+            7
+          ]
+        ],
+        "self": [
+          [
+            "_renderObjectDirect deps/three_webgpu.js?v=700a000b:43281",
+            340.7
+          ],
+          [
+            "updateMatrixWorld deps/three.core-BSRHhj7W.js?v=700a000b:9908",
+            296.8
+          ],
+          [
+            "_projectObject deps/three_webgpu.js?v=700a000b:42992",
+            284.8
+          ],
+          [
+            "intersectsObject deps/three.core-BSRHhj7W.js?v=700a000b:18495",
+            257.2
+          ],
+          [
+            "_update deps/three_webgpu.js?v=700a000b:22245",
+            193.6
+          ],
+          [
+            "setVertexBuffer :-1",
+            187.1
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:20744",
+            184.5
+          ],
+          [
+            "updateForRender deps/three_webgpu.js?v=700a000b:38854",
+            164.2
+          ],
+          [
+            "writeBuffer :-1",
+            161.6
+          ],
+          [
+            "setBindGroup :-1",
+            112.5
+          ],
+          [
+            "updateAttribute deps/three_webgpu.js?v=700a000b:21139",
+            110.2
+          ],
+          [
+            "_draw deps/three_webgpu.js?v=700a000b:57530",
+            87.5
+          ],
+          [
+            "_renderScene deps/three_webgpu.js?v=700a000b:42012",
+            78.5
+          ],
+          [
+            "multiplyMatrices deps/three.core-BSRHhj7W.js?v=700a000b:8119",
+            69.1
+          ],
+          [
+            "profileAt shared/kerblayout.ts:77",
+            62.9
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:11565",
+            62.1
+          ],
+          [
+            "updateAttributes deps/three_webgpu.js?v=700a000b:21124",
+            57.9
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:10568",
+            55.5
+          ],
+          [
+            "getForRender deps/three_webgpu.js?v=700a000b:21853",
+            55
+          ],
+          [
+            "setIndexBuffer :-1",
+            52.3
+          ],
+          [
+            "updateNumber deps/three_webgpu.js?v=700a000b:43839",
+            48.3
+          ],
+          [
+            "updateMatrix4 deps/three_webgpu.js?v=700a000b:43973",
+            47
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:46012",
+            45.3
+          ],
+          [
+            "needsRenderUpdate deps/three_webgpu.js?v=700a000b:57684",
+            44.4
+          ],
+          [
+            "roadDegree shared/approachzone.ts:161",
+            43.7
+          ],
+          [
+            "updateColor deps/three_webgpu.js?v=700a000b:43925",
+            35.7
+          ],
+          [
+            "updateBefore deps/three_webgpu.js?v=700a000b:38823",
+            29.9
+          ],
+          [
+            "_renderObjects deps/three_webgpu.js?v=700a000b:43091",
+            29
+          ],
+          [
+            "(garbage collector) :-1",
+            28.9
+          ],
+          [
+            "setPipeline :-1",
+            27.6
+          ],
+          [
+            "draw deps/three_webgpu.js?v=700a000b:57606",
+            27.3
+          ],
+          [
+            "hasRoad shared/kerblayout.ts:73",
+            25.7
+          ],
+          [
+            "renderObject deps/three_webgpu.js?v=700a000b:43199",
+            25.4
+          ],
+          [
+            "submit :-1",
+            25
+          ],
+          [
+            "updateVector3 deps/three_webgpu.js?v=700a000b:43880",
+            24.8
+          ],
+          [
+            "applyMatrix4 deps/three.core-BSRHhj7W.js?v=700a000b:13499",
+            24.6
+          ],
+          [
+            "widthBySide shared/taper.ts:68",
+            24.4
+          ],
+          [
+            "isSeparateRoad shared/approachzone.ts:181",
+            21.8
+          ],
+          [
+            "renderObjectFunction deps/three_webgpu.js?v=700a000b:30536",
+            21.6
+          ],
+          [
+            "flowAt shared/kerblayout.ts:82",
+            21.6
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:1175",
+            21.4
+          ],
+          [
+            "GPUQueue.writeBuffer :45",
+            20.9
+          ],
+          [
+            "laneDrop shared/taper.ts:87",
+            20.2
+          ],
+          [
+            "profileIdAt shared/kerblayout.ts:84",
+            17.7
+          ],
+          [
+            "push deps/three_webgpu.js?v=700a000b:22530",
+            16.5
+          ],
+          [
+            "corridorHalfAt shared/kerblayout.ts:83",
+            15.6
+          ],
+          [
+            "(anonymous) deps/three_webgpu.js?v=700a000b:9752",
+            15.2
+          ],
+          [
+            "beginRenderPass :-1",
+            14.3
+          ],
+          [
+            "now :-1",
+            13.6
+          ],
+          [
+            "(anonymous) :-1",
+            13.3
+          ],
+          [
+            "updateReference deps/three_webgpu.js?v=700a000b:10549",
+            12.3
+          ],
+          [
+            "get needsUpdate deps/three_webgpu.js?v=700a000b:20635",
+            11.3
+          ],
+          [
+            "union deps/three.core-BSRHhj7W.js?v=700a000b:13542",
+            11.1
+          ],
+          [
+            "beginRender deps/three_webgpu.js?v=700a000b:57016",
+            11
+          ],
+          [
+            "getBindings deps/three_webgpu.js?v=700a000b:20379",
+            10.8
+          ],
+          [
+            "sort deps/three_webgpu.js?v=700a000b:22583",
+            10.2
+          ],
+          [
+            "getCacheKey deps/three_webgpu.js?v=700a000b:38639",
+            10.2
+          ],
+          [
+            "computeBoundingSphere deps/three.core-BSRHhj7W.js?v=700a000b:17989",
+            10.1
+          ],
+          [
+            "createCommandEncoder :-1",
+            10.1
+          ],
+          [
+            "sharedTurnLaneAt shared/approachzone.ts:88",
+            9.9
+          ],
+          [
+            "getCurrentTexture :-1",
+            9.6
+          ],
+          [
+            "lap render/snapcostprobe.ts:19",
+            9.3
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:3299",
+            9.2
+          ],
+          [
+            "painterSortStable deps/three_webgpu.js?v=700a000b:22314",
+            8.2
+          ],
+          [
+            "narrowingAhead shared/approachzone.ts:439",
+            8.2
+          ],
+          [
+            "updateBinding deps/three_webgpu.js?v=700a000b:55289",
+            8.1
+          ],
+          [
+            "needsRefresh deps/three_webgpu.js?v=700a000b:38865",
+            7.2
+          ],
+          [
+            "updateMatrix3 deps/three_webgpu.js?v=700a000b:43946",
+            7.1
+          ],
+          [
+            "clearBeside render/trees.ts:743",
+            7.1
+          ],
+          [
+            "apartAt shared/kerblayout.ts:89",
+            7
+          ],
+          [
+            "decompose deps/three.core-BSRHhj7W.js?v=700a000b:8473",
+            6.1
+          ],
+          [
+            "_getRenderPassDescriptor deps/three_webgpu.js?v=700a000b:56892",
+            5.9
+          ],
+          [
+            "_getChildren deps/three_webgpu.js?v=700a000b:1138",
+            5.2
+          ],
+          [
+            "frameStep src/main.ts?t=1796136666198:3416",
+            5.2
+          ],
+          [
+            "overAxisAt shared/kerblayout.ts:85",
+            5.2
+          ],
+          [
+            "update render/vehicles.ts:823",
+            5.2
+          ],
+          [
+            "customCacheKey deps/three_webgpu.js?v=700a000b:2968",
+            5.1
+          ],
+          [
+            "isRampNodeAt shared/approachzone.ts:206",
+            4.6
+          ],
+          [
+            "writePerson render/pedestrians.ts:653",
+            4.2
+          ],
+          [
+            "(anonymous) src/main.ts?t=1796136666198:2648",
+            4.1
+          ],
+          [
+            "updateReference deps/three_webgpu.js?v=700a000b:1086",
+            4.1
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:9699",
+            4.1
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:20935",
+            4.1
+          ],
+          [
+            "copyFramebufferToTexture deps/three_webgpu.js?v=700a000b:58167",
+            4.1
+          ],
+          [
+            "update render/pedestrians.ts:529",
+            3.9
+          ],
+          [
+            "clearAt render/trees.ts:810",
+            3.4
+          ],
+          [
+            "get buffer deps/three_webgpu.js?v=700a000b:43641",
+            3.3
+          ],
+          [
+            "apply render/drivewaytiles.ts:14",
+            3.2
+          ],
+          [
+            "update render/servicevehicles.ts:440",
+            3.1
+          ],
+          [
+            "get value deps/three_webgpu.js?v=700a000b:8251",
+            3.1
+          ],
+          [
+            "applyToCamera render/camera.ts:211",
+            3.1
+          ],
+          [
+            "(anonymous) render/frontage.ts:52",
+            3.1
+          ],
+          [
+            "updateRenderTarget deps/three_webgpu.js?v=700a000b:23016",
+            3
+          ],
+          [
+            "invert deps/three.core-BSRHhj7W.js?v=700a000b:8271",
+            3
+          ],
+          [
+            "layoutLot shared/lotlayout.ts:664",
+            3
+          ],
+          [
+            "updateAfter deps/three_webgpu.js?v=700a000b:38833",
+            3
+          ],
+          [
+            "updateVector2 deps/three_webgpu.js?v=700a000b:43859",
+            3
+          ],
+          [
+            "updateSampler deps/three_webgpu.js?v=700a000b:52042",
+            2.9
+          ],
+          [
+            "approachAhead shared/approachzone.ts:235",
+            2.3
+          ],
+          [
+            "copyTextureToTexture :-1",
+            2.2
+          ],
+          [
+            "setFromProjectionMatrix deps/three.core-BSRHhj7W.js?v=700a000b:18465",
+            2.2
+          ],
+          [
+            "flowAt render/roadfurniture.ts?t=1796135735870:428",
+            2.1
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:22649",
+            2.1
+          ],
+          [
+            "updateBefore deps/three_addons_tsl_display_BloomNode__js.js?v=700a000b:283",
+            2.1
+          ],
+          [
+            "getSize deps/three_webgpu.js?v=700a000b:23188",
+            2
+          ],
+          [
+            "finish :-1",
+            2
+          ],
+          [
+            "(anonymous) deps/three_webgpu.js?v=700a000b:3457",
+            2
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:44250",
+            2
+          ],
+          [
+            "parkingBandOn shared/kerblayout.ts:401",
+            2
+          ],
+          [
+            "setHex deps/three.core-BSRHhj7W.js?v=700a000b:10747",
+            2
+          ],
+          [
+            "hash$1 deps/three_webgpu.js?v=700a000b:581",
+            2
+          ],
+          [
+            "get deps/three_webgpu.js?v=700a000b:22939",
+            2
+          ],
+          [
+            "applyFrame render/clouds.ts:308",
+            2
+          ],
+          [
+            "exports.jsxDEV deps/react_jsx-dev-runtime.js?v=700a000b:189",
+            2
+          ],
+          [
+            "update deps/three_webgpu.js?v=700a000b:8997",
+            2
+          ],
+          [
+            "roadAt src/main.ts?t=1796136666198:165",
+            2
+          ],
+          [
+            "set texture deps/three_webgpu.js?v=700a000b:44119",
+            2
+          ],
+          [
+            "endCapsOf render/roadfurniture.ts?t=1796135735870:472",
+            1.3
+          ],
+          [
+            "drawnProfileAt app/clientgrid.ts?t=1796136666198:455",
+            1.2
+          ],
+          [
+            "setStrength render/bloom.ts:91",
+            1.2
+          ]
+        ]
+      },
+      "tree": [
+        [
+          "onSnapshot src/main.ts?t=1796136666198:2321",
+          333.5,
+          [
+            [
+              "apply render/drivewaytiles.ts:14",
+              325.1,
+              [
+                [
+                  "(anonymous) src/main.ts?t=1796136666198:2648",
+                  321.9,
+                  [
+                    [
+                      "clearDiscs render/lotgrounds.ts:533",
+                      108.4,
+                      [
+                        [
+                          "lotPlanAt render/lotplan.ts:54",
+                          104.4,
+                          [
+                            [
+                              "lotPlanFor render/lotplan.ts:12",
+                              103.4,
+                              []
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "curbCutsFor render/parked.ts:91",
+                      103.9,
+                      [
+                        [
+                          "drivePlanFor render/parked.ts:108",
+                          103.9,
+                          [
+                            [
+                              "parkingPlanFor render/parked.ts:122",
+                              86.4,
+                              []
+                            ],
+                            [
+                              "lotPlanAt render/lotplan.ts:54",
+                              17.5,
+                              []
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "curbCutTileFor render/parked.ts:69",
+                      91.1,
+                      [
+                        [
+                          "drivePlanFor render/parked.ts:108",
+                          90.1,
+                          [
+                            [
+                              "parkingPlanFor render/parked.ts:122",
+                              69.6,
+                              []
+                            ],
+                            [
+                              "lotPlanAt render/lotplan.ts:54",
+                              20.4,
+                              []
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "flushDeferred src/main.ts?t=1796136666198:2281",
+          22.7,
+          [
+            [
+              "keepTreesOffOccupied src/main.ts?t=1796136666198:2143",
+              17.6,
+              []
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "settleSeconds": 10.171,
+  "sites": {
+    "buildings": 50,
+    "streets": 30
+  },
+  "errors": [
+    "road network (command): 2 tile(s) derived differently — tile (30, 78) derived a different roadMask; tile (31, 78) derived a different roadMask",
+    "road network (command): 2 tile(s) derived differently — tile (54, 198) derived a different roadMask; tile (55, 198) derived a different roadMask"
+  ]
+}

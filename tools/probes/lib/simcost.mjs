@@ -329,6 +329,68 @@ export function summariseProfile(profile, rootName = 'onSnapshot', topSelf = 15,
 }
 
 /**
+ * A CPU profile as the functions with the most total (inclusive) time and the most self time, in
+ * ms, over every sample that is not idle; a function twice on one stack counts once.
+ */
+export function profileTotals(profile, top = 25) {
+  const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+  const parent = new Map();
+  for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+  const self = new Map();
+  const total = new Map();
+  profile.samples.forEach((id, i) => {
+    const us = profile.timeDeltas[i] ?? 0;
+    const key = keyOf(byId.get(id));
+    if (key.startsWith('(idle)') || key.startsWith('(program)')) return;
+    self.set(key, (self.get(key) ?? 0) + us);
+    const path = new Set();
+    for (let cur = id; cur !== undefined; cur = parent.get(cur)) path.add(keyOf(byId.get(cur)));
+    for (const k of path) total.set(k, (total.get(k) ?? 0) + us);
+  });
+  const rank = (map) =>
+    [...map.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, top)
+      .map(([k, us]) => [k, Math.round(us / 100) / 10]);
+  return { total: rank(total), self: rank(self) };
+}
+
+/**
+ * The call tree under every call of `rootName` in a CPU profile, merged by function: each node is
+ * `[function, ms, children]`, children with at least `minMs` kept, to `depth` levels. Shows which
+ * caller a hot function's time belongs to, which the flat totals of `profileTotals` cannot.
+ */
+export function profileTree(profile, rootName = 'onSnapshot', depth = 6, minMs = 15) {
+  const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+  const own = new Map();
+  profile.samples.forEach((id, i) =>
+    own.set(id, (own.get(id) ?? 0) + (profile.timeDeltas[i] ?? 0)),
+  );
+  const total = (id) =>
+    (own.get(id) ?? 0) + (byId.get(id).children ?? []).reduce((a, c) => a + total(c), 0);
+  const fold = (ids, level) => {
+    const by = new Map();
+    for (const id of ids) {
+      const key = keyOf(byId.get(id));
+      const entry = by.get(key) ?? { us: 0, kids: [] };
+      entry.us += total(id);
+      entry.kids.push(...(byId.get(id).children ?? []));
+      by.set(key, entry);
+    }
+    return [...by.entries()]
+      .filter(([, e]) => e.us / 1000 >= minMs)
+      .sort((a, b) => b[1].us - a[1].us)
+      .map(([key, e]) => [
+        key,
+        Math.round(e.us / 100) / 10,
+        level < depth ? fold(e.kids, level + 1) : [],
+      ]);
+  };
+  const roots = profile.nodes.filter((n) => n.callFrame.functionName === rootName).map((n) => n.id);
+  return fold(roots, 1);
+}
+
+/**
  * Counts what the page asks the GPU for: render pipelines made (with the material label three.js
  * gives each, and a signature of the descriptor), shader modules made, and buffer writes. Runs in
  * the page before the game loads (`page.addInitScript`); read and reset with `takeGpuLog`.
@@ -687,6 +749,51 @@ export function analyse(rec) {
       maxMs: Math.max(0, ...rec.gc.map((g) => g.ms)),
     },
   };
+}
+
+/**
+ * Every frame over `limit` ms in a recorded window, each with the stretches that ran in its window
+ * (the previous frame callback and the snapshot handlers that arrived in it), largest first, the
+ * ones under `minMs` dropped. The page's clock is the spans' own, so a stretch is one named lap.
+ */
+export function slowFrames(rec, limit = SLOW_MS, minMs = 2) {
+  const spans = rec.cost.spans.filter((s) => s.t0 >= rec.sync);
+  const frames = spans.filter((s) => s.kind === 'frame').sort((a, b) => a.t0 - b.t0);
+  const snaps = spans.filter((s) => s.kind === 'snapshot');
+  const rows = [];
+  for (let k = 1; k < frames.length; k++) {
+    const dt = frames[k].info?.dt ?? 0;
+    if (dt <= limit) continue;
+    const w0 = frames[k - 1].t0;
+    const w1 = frames[k].t0;
+    const laps = {};
+    // The frame's interval is timed from vsync stamps, so it can begin before the previous callback did.
+    const from = Math.min(w0, w1 - dt);
+    const here = snaps.filter((q) => q.t0 >= from && q.t0 < w1);
+    const owned = frames[k - 1].ms + here.reduce((a, s) => a + s.ms, 0);
+    for (const s of [frames[k - 1], ...here]) {
+      const prefix = s.kind === 'snapshot' ? 'snap:' : 'frame:';
+      for (const [name, ms] of Object.entries(s.laps))
+        laps[prefix + name] = (laps[prefix + name] ?? 0) + ms;
+    }
+    // A pipeline the page asks for is compiled by the GPU process, and the frames after wait on it.
+    const made = rec.gpu.pipelines.filter((p) => p.at >= w0 - dt && p.at < w1);
+    rows.push({
+      dt: Math.round(dt * 10) / 10,
+      snapshots: here.length,
+      /** The part of the interval no span of ours covers: the browser, the GPU queue, React. */
+      restMs: Math.round((dt - owned) * 10) / 10,
+      /** The frame's callback start, ms after the window's start. */
+      at: Math.round(w1 - rec.sync),
+      pipelines: made.length,
+      pipelineLabels: [...new Set(made.map((p) => labelStem(p.label)))].slice(0, 6),
+      laps: Object.entries(laps)
+        .filter(([, ms]) => ms >= minMs)
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, ms]) => [name, Math.round(ms * 10) / 10]),
+    });
+  }
+  return rows;
 }
 
 const f1 = (n) => (Number.isFinite(n) ? n.toFixed(1) : 'n/a');

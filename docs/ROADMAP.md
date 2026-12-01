@@ -25,7 +25,7 @@ current behavior only and carry no dates of their own._
 
 ## Status (2026-09-29)
 
-**Test suite:** 11,874 tests passing across 342 test files, run 2026-11-30.
+**Test suite:** 11,882 tests passing across 342 test files, run 2026-12-01.
 This is the only test count in the documentation set. When the suite changes
 again, update the figure here and nowhere else.
 
@@ -67,9 +67,10 @@ again, update the figure here and nowhere else.
 - On a laptop's integrated card, the one Chrome picks, a city of 5,000
   standing buildings draws at 46 to 56 frames a second up close and 24 in
   the overview, against a 60 fps target; slice 1 of three is built
-  ([spec](specs/frame-cost.md)). Placing one house in that city costs two
-  frames of about 340 ms, and its first minutes of sim frames of seconds;
-  no city of that size has been measured with traffic. A building's
+  ([spec](specs/frame-cost.md)). One placement there costs a frame of
+  133 to 575 ms against 33: a road chunk takes 35 to 45 ms to lay
+  ([spec](specs/change-cost.md)); none has been measured with traffic.
+  A building's
   material uses all 8 vertex buffers WebGPU allows `[R-render-055]`: one
   more instance attribute and buildings stop drawing.
 - A street laid in two drags down a hill can still be split by its own

@@ -17,4 +17,10 @@ Back to [the index](../GROUND-TRUTHS.md).
   it never takes them down and lays them again on each snapshot. Every mesh
   made again costs a new render pipeline, about 14.5 ms each in the GPU
   process: three renderers did so and that was 120 ms of a running town's
-  128 ms frame. — [frame-cost.md](../specs/frame-cost.md)
+  128 ms frame. — [change-cost.md](../specs/change-cost.md)
+- [R-render-059] The page's work for one change is sized by the change, never by the
+  city: it walks the tiles, the chunk or the map cell the change touches. A
+  value kept for each tile is dropped within its stated reach of a change,
+  and a layer that is hidden is marked stale and laid when it shows. One
+  house in a city of 5,023 cost frames of 359 to 1,250 ms.
+  — [change-cost.md](../specs/change-cost.md)
