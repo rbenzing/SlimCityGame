@@ -8485,6 +8485,8 @@ interface ChunkEntry {
   mesh: THREE.Mesh | null;
   /** The kerb ramps at the ends of the crossings the chunk's junctions paint. */
   ramps: KerbRamp[];
+  /** Whether the chunk's last lay drew the stalls of a parking lane. */
+  stalls: boolean;
 }
 
 function chunkKeyOf(x: number, z: number): number {
@@ -8682,14 +8684,31 @@ export class RoadMeshRenderer {
    * block face's stalls are laid along its whole run, and which end its
    * accessible stalls stand at is decided by the junctions at both. With
    * `turn` off the runs stop at that far junction: it is not itself changed.
+   * With `stallsOnly` a chunk along the run is added only if it drew stalls
+   * when last laid or its tile paints a parking lane now: nothing else along
+   * the run changes with the junctions at its ends.
    */
-  private dirtyRuns(x: number, z: number, dirty: Set<number>, turn = true): void {
+  private dirtyRuns(
+    x: number,
+    z: number,
+    dirty: Set<number>,
+    turn = true,
+    stallsOnly = false,
+  ): void {
     const walk = (sx: number, sz: number, dx: number, dz: number, turn: boolean): void => {
       for (let tx = sx + dx, tz = sz + dz; ; tx += dx, tz += dz) {
         if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) return;
         const tile = this.groundAt(tx, tz);
         if (!tile) return;
-        dirty.add(chunkKeyOf(tx, tz));
+        const chunkKey = chunkKeyOf(tx, tz);
+        if (
+          !stallsOnly ||
+          this.chunks.get(chunkKey)?.stalls ||
+          parkingStyleAt(tx, tz, 'low', this.surroundings) ||
+          parkingStyleAt(tx, tz, 'high', this.surroundings)
+        ) {
+          dirty.add(chunkKey);
+        }
         const onAxis = (tile.mask & (dx !== 0 ? EAST | WEST : NORTH | SOUTH)) !== 0;
         if (!isStraightRunMask(tile.mask) || !onAxis) {
           if (turn) {
@@ -8718,7 +8737,7 @@ export class RoadMeshRenderer {
       const key = chunkKeyOf(delta.x, delta.z);
       let chunk = this.chunks.get(key);
       if (!chunk) {
-        chunk = { tiles: new Map(), mesh: null, ramps: [] };
+        chunk = { tiles: new Map(), mesh: null, ramps: [], stalls: false };
         this.chunks.set(key, chunk);
       }
       const tileKey = localTileKeyOf(delta.x, delta.z);
@@ -8736,7 +8755,7 @@ export class RoadMeshRenderer {
     // Once every tile is in, so a run is walked as it now stands.
     for (const delta of deltas) {
       if (dirty.size >= this.chunks.size) break;
-      this.dirtyRuns(delta.x, delta.z, dirty);
+      this.dirtyRuns(delta.x, delta.z, dirty, true, true);
     }
 
     for (const key of dirty) this.rebuildChunk(key);
@@ -9872,6 +9891,7 @@ export class RoadMeshRenderer {
       chunk.mesh = null;
     }
     chunk.ramps = [];
+    chunk.stalls = false;
     if (chunk.tiles.size === 0) return;
 
     const positions: number[] = [];
@@ -10070,6 +10090,8 @@ export class RoadMeshRenderer {
               s: ends.hi?.laneReach ?? noLane,
             }
         : undefined;
+      const kerbFaces = this.kerbFacesFor(tile.x, tile.z);
+      if (kerbFaces?.low || kerbFaces?.high) chunk.stalls = true;
       const vertices = roadTileVertices(
         tile.x,
         tile.z,
@@ -10152,7 +10174,7 @@ export class RoadMeshRenderer {
         this.auxiliaryAt(tile.x, tile.z),
         this.sharedTurnAt(tile.x, tile.z),
         rampMouthAt(tile.x, tile.z, this.surroundings),
-        this.kerbFacesFor(tile.x, tile.z),
+        kerbFaces,
       );
       for (const n of vertices.positions) positions.push(n);
       for (const n of vertices.colors) colors.push(n);

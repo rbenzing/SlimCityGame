@@ -17,20 +17,26 @@ const PARKED = composeProfile(presetProfileForTier(RoadTier.TwoLane), {
 const PROFILES = new Map<number, RoadProfile>([[PARKED_ID, PARKED]]);
 
 /** An east-west street along z = 20 across three chunks, with the profile its tiles carry. */
-function street(profile: number): { renderer: RoadMeshRenderer; scene: THREE.Scene } {
-  const scene = new THREE.Scene();
-  const renderer = new RoadMeshRenderer(
-    scene,
-    () => 0,
-    (id) => PROFILES.get(id) ?? null,
-  );
+function street(
+  profile: number,
+  last = 49,
+  into?: { renderer: RoadMeshRenderer; scene: THREE.Scene },
+): { renderer: RoadMeshRenderer; scene: THREE.Scene } {
+  const scene = into?.scene ?? new THREE.Scene();
+  const renderer =
+    into?.renderer ??
+    new RoadMeshRenderer(
+      scene,
+      () => 0,
+      (id) => PROFILES.get(id) ?? null,
+    );
   const tiles = [];
-  for (let x = 2; x < 50; x++) {
+  for (let x = 2; x <= last; x++) {
     tiles.push({
       x,
       z: 20,
       tier: RoadTier.TwoLane,
-      mask: (x > 2 ? W : 0) | (x < 49 ? E : 0),
+      mask: (x > 2 ? W : 0) | (x < last ? E : 0),
       elevation: 0,
       profile,
       flow: RoadFlow.None,
@@ -68,5 +74,42 @@ describe('RoadMeshRenderer — a drive cut lays only the chunks it can change', 
   it('still lays the chunks along a street that paints parking', () => {
     const { renderer } = street(PARKED_ID);
     expect(renderer.setDriveCuts(cut).size).toBeGreaterThan(0);
+  });
+});
+
+describe('RoadMeshRenderer — extending a street lays only the chunks it can change', () => {
+  const chunkOf = (x: number): number => Math.floor(x / 16);
+
+  it('lays the far chunks of a street that paints no parking no more than its end asks', () => {
+    const live = street(RoadTier.TwoLane, 40);
+    const laid = live.renderer.apply([
+      {
+        x: 41,
+        z: 20,
+        tier: RoadTier.TwoLane,
+        mask: W,
+        elevation: 0,
+        profile: RoadTier.TwoLane,
+        flow: RoadFlow.None,
+      },
+      {
+        x: 40,
+        z: 20,
+        tier: RoadTier.TwoLane,
+        mask: W | E,
+        elevation: 0,
+        profile: RoadTier.TwoLane,
+        flow: RoadFlow.None,
+      },
+    ]);
+    expect([...laid].every((k) => k % 16 >= chunkOf(40) - 1)).toBe(true);
+    expect(laid.has(chunkOf(2) + Math.floor(20 / 16) * 16)).toBe(false);
+    expect(drawn(live.scene)).toEqual(drawn(street(RoadTier.TwoLane, 41).scene));
+  });
+
+  it('draws what a fresh renderer draws after a street with parking is extended', () => {
+    const live = street(PARKED_ID, 40);
+    street(PARKED_ID, 41, live);
+    expect(drawn(live.scene)).toEqual(drawn(street(PARKED_ID, 41).scene));
   });
 });
