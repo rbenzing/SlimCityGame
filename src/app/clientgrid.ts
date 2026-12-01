@@ -156,8 +156,10 @@ export class ClientGridMirror {
   private culDeSacs = new Map<number, CulDeSacMark>();
   /**
    * The cross-section each tile is drawn with, by tile index: a walk of the road
-   * round it, asked of the same tiles by many renderers. Cleared whenever a road,
-   * a profile, a junction control, a roundabout or a cul-de-sac moves.
+   * round it, asked of the same tiles by many renderers. A road tile or a junction
+   * control that moves drops the tiles within the walk's reach; the profile table,
+   * a roundabout or a cul-de-sac that moves drops them all. Roads off the grid are
+   * no input to it.
    */
   private readonly drawn = new Map<number, RoadProfile | null>();
 
@@ -192,7 +194,6 @@ export class ClientGridMirror {
    * from it.
    */
   applyRoadNetwork(bytes: Uint8Array): void {
-    this.drawn.clear();
     this.roads = decodeRoadNetwork(bytes);
     deriveRoadFootprint(this, this.roads, (id) => this.profileById(id));
   }
