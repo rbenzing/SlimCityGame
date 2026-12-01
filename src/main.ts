@@ -493,6 +493,19 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
 
   zoneGrid.rebuild(clientGrid); // primes its map size so zone patches apply
   /**
+   * The zonable grid is laid again from the mirror only while it shows; a change
+   * that lands while it is hidden is laid when it is next shown.
+   */
+  let zoneGridStale = false;
+  const rebuildZoneGrid = (): void => {
+    if (zoneGrid.isVisible()) {
+      zoneGrid.rebuild(clientGrid);
+      zoneGridStale = false;
+    } else {
+      zoneGridStale = true;
+    }
+  };
+  /**
    * The plat on the zone lens: every parcel of the zone in hand, cut by the
    * same function the spawner reads, so the lines show exactly what will
    * grow. The land value it cuts by is asked of the worker while a zone tool
@@ -2827,33 +2840,35 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     // clientGrid.height) conforms to the freshly flattened terrain. Rebuild
     // the zone grid here too, since a flatten can arrive in a snapshot with no
     // road/zone delta (e.g. a building footprint flatten).
-    if (snap.heightPatches && snap.heightPatches.length > 0) {
-      // Growth flattens a footprint under every new building, so this rides most
-      // snapshots. Only a kit that turns to the water beside it reads the ground
+    // Growth flattens a footprint under every new building, so patches ride most
+    // snapshots, and on ground already level they restate what is there: only the
+    // tiles that moved are worked on.
+    const groundMoved = snap.heightPatches ? clientGrid.applyHeightPatches(snap.heightPatches) : [];
+    if (groundMoved.length > 0) {
+      // Only a kit that turns to the water beside it reads the ground
       // for its drive; a walker's path reads the roads alone.
       drivewayCache.invalidateWhere((b) => {
         const entry = catalogById.get(b.catalogId);
         return entry !== undefined && civicAccessFor(entry)?.turn === 'water';
       });
       pedestrianRenderer.redraw();
-      terrain.applyHeightPatches(snap.heightPatches);
-      clientGrid.applyHeightPatches(snap.heightPatches);
+      terrain.applyHeightPatches(groundMoved);
       // The water mask just changed in place: the surface re-derives its depth and kinds.
-      water.markTerrainChanged(snap.heightPatches);
+      water.markTerrainChanged(groundMoved);
       // The trees were scattered on the seed map: a riverbed sunk since loses
       // them, and raised ground carries them up with it.
       trees.applyHeightPatches(
-        snap.heightPatches,
+        groundMoved,
         (x, z) => clientGrid.water[z * clientGrid.size + x] === 1,
       );
-      zoneGrid.rebuild(clientGrid);
+      rebuildZoneGrid();
       // The mirror regraded the soil the new heights reshaped.
       overlays.setSoil(clientGrid.soil);
       // Roads sample terrain height at build time: any height change under or
       // beside an existing road (terraform, building auto-flatten, a neighbor
       // run's grading) must rebuild the affected road chunks, or their
       // geometry keeps stale heights (buried edges / floating caps).
-      roadsMesh.invalidateHeights(snap.heightPatches);
+      roadsMesh.invalidateHeights(groundMoved);
       freeRoads.rebuild(clientGrid.roads);
       if (import.meta.env.DEV) costLap('heightPatches');
     }
@@ -2875,7 +2890,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       // changing, so the zoning grid and the lamps are rebuilt here when
       // nothing below will.
       if (!snap.roads) {
-        zoneGrid.rebuild(clientGrid);
+        rebuildZoneGrid();
         rebuildLamps();
       }
     }
@@ -2923,7 +2938,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       if (raised.length > 0)
         roadsMesh.invalidateHeights(raised.map((t) => ({ x: t.x, z: t.z, w: 1, h: 1 })));
       if (import.meta.env.DEV) costLap('roads.mesh');
-      zoneGrid.rebuild(clientGrid);
+      rebuildZoneGrid();
       if (import.meta.env.DEV) costLap('roads.zoneGrid');
       // A yard, depot or station lays itself against the track beside it, so a
       // changed tile lays again only the kits within its reach.
@@ -3457,6 +3472,10 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
           state.selectedTool === 'landfill.paint' ||
           (state.selectedTool.startsWith('plop.') && !isStopTool(state.selectedTool)),
       );
+      if (zoneGrid.isVisible() && zoneGridStale) {
+        zoneGrid.rebuild(clientGrid);
+        zoneGridStale = false;
+      }
       rebuildPlat();
       if (zoneGrid.isVisible()) requestField(FieldId.LandValue);
       // The dedicated overlays follow tool selection too.
