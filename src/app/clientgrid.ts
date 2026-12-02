@@ -92,6 +92,22 @@ function sameLaneTurns(
  */
 const JUNCTION_LEVEL_M = 4;
 
+/** The side of the coarse cells building rectangles are kept in, metres. */
+const RECT_CELL_M = 100;
+
+/** The keys of the coarse cells a circle of `radiusM` about (x, z) touches. */
+function rectCellsOf(x: number, z: number, radiusM: number): number[] {
+  const cells: number[] = [];
+  const x0 = Math.floor((x - radiusM) / RECT_CELL_M);
+  const x1 = Math.floor((x + radiusM) / RECT_CELL_M);
+  const z0 = Math.floor((z - radiusM) / RECT_CELL_M);
+  const z1 = Math.floor((z + radiusM) / RECT_CELL_M);
+  for (let cz = z0; cz <= z1; cz++) {
+    for (let cx = x0; cx <= x1; cx++) cells.push(cz * 4096 + cx);
+  }
+  return cells;
+}
+
 export class ClientGridMirror {
   readonly size: number;
   readonly height: Float32Array;
@@ -145,8 +161,10 @@ export class ClientGridMirror {
    */
   private readonly rects = new Map<
     number,
-    { corners: WorldPoint[]; cx: number; cz: number; r: number; framed: boolean }
+    { corners: WorldPoint[]; cx: number; cz: number; r: number; framed: boolean; cells: number[] }
   >();
+  /** Building ids by the coarse cell their rectangle's circle touches, so a query reads a few of them. */
+  private readonly rectCells = new Map<number, number[]>();
   /** The kerb source of the road network it was built for, so it is built once per road change. */
   private kerbCache: { net: RoadNet; kerbs: KerbSource } | null = null;
   /** The worker's table of player-composed profiles, by id. Presets are catalogue data. */
@@ -1128,9 +1146,15 @@ export class ClientGridMirror {
    */
   rectanglesNear(at: WorldPoint, reachM: number, framedOnly = false): WorldPoint[][] {
     const near: WorldPoint[][] = [];
-    for (const b of this.rects.values()) {
-      if (framedOnly && !b.framed) continue;
-      if (Math.hypot(b.cx - at.x, b.cz - at.z) <= b.r + reachM) near.push(b.corners);
+    const seen = new Set<number>();
+    for (const cell of rectCellsOf(at.x, at.z, reachM)) {
+      for (const id of this.rectCells.get(cell) ?? []) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const b = this.rects.get(id)!;
+        if (framedOnly && !b.framed) continue;
+        if (Math.hypot(b.cx - at.x, b.cz - at.z) <= b.r + reachM) near.push(b.corners);
+      }
     }
     return near;
   }
@@ -1277,12 +1301,26 @@ export class ClientGridMirror {
     const cx = corners.reduce((n, p) => n + p.x, 0) / corners.length;
     const cz = corners.reduce((n, p) => n + p.z, 0) / corners.length;
     const r = Math.max(...corners.map((p) => Math.hypot(p.x - cx, p.z - cz)));
-    this.rects.set(inst.id, { corners, cx, cz, r, framed: inst.frame !== undefined });
+    const cells = rectCellsOf(cx, cz, r);
+    this.rects.set(inst.id, { corners, cx, cz, r, framed: inst.frame !== undefined, cells });
+    for (const cell of cells) {
+      const ids = this.rectCells.get(cell);
+      if (ids) ids.push(inst.id);
+      else this.rectCells.set(cell, [inst.id]);
+    }
     return indices;
   }
 
   private clearFootprint(id: number): number[] {
-    this.rects.delete(id);
+    const rect = this.rects.get(id);
+    if (rect) {
+      for (const cell of rect.cells) {
+        const ids = this.rectCells.get(cell)!;
+        ids.splice(ids.indexOf(id), 1);
+        if (ids.length === 0) this.rectCells.delete(cell);
+      }
+      this.rects.delete(id);
+    }
     const indices = this.footprints.get(id);
     if (!indices) return [];
     for (const i of indices) {
