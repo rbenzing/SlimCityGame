@@ -8,7 +8,9 @@ import { segmentHalfWidthM } from '../../src/world/freeroads';
 import { isFreeSegment, segmentGeom } from '../../src/world/roadnet';
 import { lotPlanAt } from '../../src/render/lotplan';
 import { lotToWorld, planHouseLot } from '../../src/render/houselot';
-import { frameToWorld } from '../../src/render/frontage';
+import { NO_STREETS, edgeFrameOfParcel, frameToWorld } from '../../src/render/frontage';
+import { civicSiteFor } from '../../src/render/civiccrossing';
+import { civicAccessFor } from '../../src/shared/civicaccess';
 import type { Rig } from './angledrig';
 import { entryOf } from './sim';
 
@@ -246,4 +248,22 @@ export function measure(
     driveKerbGap,
     arc: [Math.min(nl.arc, nr.arc), Math.max(nl.arc, nr.arc)],
   };
+}
+
+/**
+ * Where a placed civic kit's crossings meet the kerb line: each crossing's
+ * middle on the front edge, as its distance from the nearest road's kerb
+ * (metres, signed). Empty for a kind with no walk or drive by design.
+ */
+export function civicCrossingGaps(b: BuildingInstance, lines: readonly RoadLine[]): number[] {
+  const entry = entryOf(b);
+  const access = civicAccessFor(entry);
+  if (!access || access.spans.length === 0 || !b.frame) return [];
+  const site = civicSiteFor(entry, b, NO_STREETS);
+  if (!site) return [];
+  const front = edgeFrameOfParcel(b.frame);
+  return site.crossings.map((crossing) => {
+    const end = frameToWorld(front, (crossing.u0 + crossing.u1) / 2, 0);
+    return Math.min(...lines.map((l) => nearest(end, l.samples).dist - l.half));
+  });
 }
