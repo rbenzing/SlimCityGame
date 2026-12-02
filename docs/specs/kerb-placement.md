@@ -51,7 +51,8 @@ A frame sent to the worker that fronts no kerb, or is turned off the road, is `n
 - `src/sim/worker.entry.ts` `cmdPlaceBuilding`: a placed building with a frame is checked by `kerbFrameRefusal` in place of `touchesStreet` and `frontTouchesStreet`.
 - `src/app/clientgrid.ts`: the mirror answers the same predicate for the ghost.
 - `src/shared/placement.ts` `PLACEMENT_REFUSALS`: the sentences.
-- `src/shared/lotframe.ts` `buildingCorners`; `src/sim/buildings.ts` `standingRectangles`: a standing building's own rectangle.
+- `src/shared/lotframe.ts` `buildingCorners`; `src/sim/buildings.ts` `standingRectangles`, `rectanglesNear`: a standing building's own rectangle, kept until a building changes.
+- `src/world/kerbframe.ts` `gridFootprintOverlapsFramed`; `src/world/plat.ts` `overlapsFramedBuilding`, `RectIndex`: a grid footprint or parcel against the turned buildings near it, found by cell.
 - `src/sim/worker.entry.ts` `highestRoadBandHeight`: the plot is levelled to the road it fronts; the road's own tiles keep their height.
 - `src/sim/depots.ts` `connectedDepots`, `src/sim/growth.ts` `flagUnservedUtilities`, `src/sim/buildings.ts` `restampShrunkPloppables`: a framed building is read by its claimed tiles and is never restamped.
 
@@ -67,6 +68,7 @@ A frame sent to the worker that fronts no kerb, or is turned off the road, is `n
 - A station, a tram depot and a shore kind stand beside a grid street only: track and shore are read from grid tiles.
 - A frontage never spans a node, so a road drawn in short pieces holds only what fits one piece.
 - On a bend the front line may stand up to 1 m off the kerb; the drive and footway are not stretched to close it.
+- A farm's field and a level-up that grows its footprint are not tested against a turned neighbour's rectangle `[R-world-071]`.
 
 ## Why the rules are what they are
 
