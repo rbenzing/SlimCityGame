@@ -9,8 +9,14 @@ import {
   type BuildingInstance,
   type ParcelFrame,
 } from '../shared/types';
+import { civicAccessFor } from '../shared/civicaccess';
+import { BuildingInstancer } from './buildings';
+import { airportLayout } from '../shared/airportlayout';
+import { civicSiteFor } from './civiccrossing';
+import { LandmarkRenderer, rotateLocalXZ as rotateLandmarkXZ } from './landmarks';
+import { NO_STREETS } from './frontage';
 import { placedPoseOf } from './placedpose';
-import { UtilityKitRenderer, type UtilityKitPartKind } from './utilitykits';
+import { rotateLocalXZ, UtilityKitRenderer, type UtilityKitPartKind } from './utilitykits';
 
 const catalog = (catalogData as { buildings: BuildingCatalogEntry[] }).buildings;
 const byId = (id: string): BuildingCatalogEntry => catalog.find((e) => e.id === id)!;
@@ -122,6 +128,47 @@ describe.each(HEADINGS)('a placed kit in a frame turned %i degrees', (heading) =
   });
 });
 
+/** How far the boxes the instancer draws for a building reach beyond its frame's rectangle, metres. */
+function bodyOverhang(
+  instancer: BuildingInstancer,
+  building: BuildingInstance,
+  entry: BuildingCatalogEntry,
+): number {
+  const wM = entry.footprint.w * TILE_METERS;
+  const dM = entry.footprint.d * TILE_METERS;
+  const m = new THREE.Matrix4();
+  const pos = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const scl = new THREE.Vector3();
+  const p = new THREE.Vector3();
+  let worst = 0;
+  for (const { catalogId, mesh } of instancer.getPickables()) {
+    if (catalogId !== building.catalogId) continue;
+    for (let slot = 0; slot < mesh.count; slot++) {
+      mesh.getMatrixAt(slot, m);
+      m.decompose(pos, quat, scl);
+      for (const sx of [-0.5, 0.5]) {
+        for (const sz of [-0.5, 0.5]) {
+          p.set(sx, 0, sz).applyMatrix4(m);
+          const { u, v } = toLocal(building.frame!, p.x, p.z);
+          worst = Math.max(worst, -u, u - wM, -v, v - dM);
+        }
+      }
+    }
+  }
+  return worst;
+}
+
+describe.each(HEADINGS)('the body of a placed building in a frame turned %i degrees', (heading) => {
+  it.each(KIT_IDS)('draws the %s slab inside its rectangle', (id) => {
+    const entry = byId(id);
+    const building = framedBuilding(id, heading);
+    const instancer = new BuildingInstancer(new THREE.Scene(), catalog, flat, new Set([id]));
+    instancer.apply({ added: [building], removed: [], updated: [] });
+    expect(bodyOverhang(instancer, building, entry)).toBeLessThan(0.05);
+  });
+});
+
 /** The mean (u, v) of every instance of a part, in the frame. */
 function meanOf(
   renderer: UtilityKitRenderer,
@@ -152,6 +199,84 @@ describe.each(HEADINGS)('the front of a placed kit in a frame turned %i degrees'
     const apparatus = meanOf(renderer, building, 'stationApparatus');
     expect(apparatus.v).toBeLessThan((entry.footprint.d * TILE_METERS) / 2);
   });
+});
+
+describe.each(HEADINGS)(
+  'the civic crossing of a placed kit in a frame turned %i degrees',
+  (heading) => {
+    it.each(['police-station', 'fire-station', 'clinic', 'school', 'bus-depot', 'library'])(
+      'the %s drive meets the kerb where its kit puts the drive',
+      (id) => {
+        const entry = byId(id);
+        const building = framedBuilding(id, heading);
+        const site = civicSiteFor(entry, building, NO_STREETS)!;
+        const access = civicAccessFor(entry)!;
+        const pose = placedPoseOf(building, entry);
+        const wM = entry.footprint.w * TILE_METERS;
+        const dM = entry.footprint.d * TILE_METERS;
+        access.spans.forEach((span, i) => {
+          const base = access.centred ? wM / 2 : 0;
+          const kitX = base + (span.u0 + span.u1) / 2 - wM / 2;
+          const turned = rotateLocalXZ(kitX, dM / 2, pose.turn);
+          const at = toLocal(building.frame!, pose.centerX + turned.x, pose.centerZ + turned.z);
+          const crossing = site.crossings[i]!;
+          expect(at.v).toBeCloseTo(0, 6);
+          expect(at.u).toBeGreaterThanOrEqual(crossing.u0 - 1e-6);
+          expect(at.u).toBeLessThanOrEqual(crossing.u1 + 1e-6);
+        });
+      },
+    );
+  },
+);
+
+describe.each(HEADINGS)('an airport in a frame turned %i degrees', (heading) => {
+  it.each(['airfield', 'regional-airport', 'international-airport'] as const)(
+    'stands the %s plate and buildings in its rectangle, the terminal on the street half',
+    (id) => {
+      const entry = byId(id);
+      const building = framedBuilding(id, heading);
+      const wM = entry.footprint.w * TILE_METERS;
+      const dM = entry.footprint.d * TILE_METERS;
+      const renderer = new LandmarkRenderer(new THREE.Scene(), flat, [entry]);
+      renderer.apply({ added: [building], removed: [], updated: [] });
+      const reach = (x: number, z: number): number => {
+        const { u, v } = toLocal(building.frame!, x, z);
+        return Math.max(-u, u - wM, -v, v - dM);
+      };
+      const plate = renderer.airportPlate(building.id)!;
+      plate.updateMatrixWorld(true);
+      plate.geometry.computeBoundingBox();
+      const box = plate.geometry.boundingBox!;
+      const p = new THREE.Vector3();
+      let worst = 0;
+      for (const x of [box.min.x, box.max.x]) {
+        for (const z of [box.min.z, box.max.z]) {
+          p.set(x, 0, z).applyMatrix4(plate.matrixWorld);
+          worst = Math.max(worst, reach(p.x, p.z));
+        }
+      }
+      for (const kind of ['body', 'roof'] as const) {
+        for (const m of renderer.airportPartMatrices(building.id, kind)) {
+          p.setFromMatrixPosition(m);
+          worst = Math.max(worst, reach(p.x, p.z));
+        }
+      }
+      expect(worst).toBeLessThan(0.5);
+
+      const layout = airportLayout(id);
+      const pose = placedPoseOf(building, entry);
+      const frameV = (x: number, z: number): number => {
+        const local = rotateLandmarkXZ(x - layout.plot.w / 2, z - layout.plot.d / 2, pose.turn);
+        return toLocal(building.frame!, pose.centerX + local.x, pose.centerZ + local.z).v;
+      };
+      // The drive meets the street edge; the terminal, where there is one, stands on the street half.
+      expect(frameV(layout.drive.x, layout.drive.z)).toBeCloseTo(0, 3);
+      if (layout.terminal) {
+        const t = layout.terminal;
+        expect(frameV(t.x + t.w / 2, t.z + t.d / 2)).toBeLessThan(dM / 2);
+      }
+    },
+  );
 });
 
 describe('the pose of a placed building', () => {

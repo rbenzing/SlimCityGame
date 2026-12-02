@@ -28,6 +28,7 @@ import {
   type RoadFacingEdge,
   type StreetLookup,
 } from './frontage';
+import { isPlacedEntry, placedYawIn } from './placedpose';
 import { RoadTier } from '../shared/types';
 import { bodyMetresFor, frontageSetbackFor, HOUSE_FRONT_YARD_M, tierHeightOf } from './massing';
 import { isHouseEntry } from './archetypes';
@@ -498,7 +499,8 @@ export function framedBodyPlacement(
 ): FramedBodyPlacement {
   const bodyM = bodyMetresFor(entry);
   const kerb = edgeFrameOfParcel(parcel);
-  const yaw = inwardYaw(kerb);
+  // A placed kit's street side is its own, not the north edge a grown lot's body fronts.
+  const yaw = isPlacedEntry(entry) ? placedYawIn(parcel, entry) : inwardYaw(kerb);
   const centre = isHouseEntry(entry)
     ? framedBodyCentre(parcel, entry, street)
     : framedLotBodyCentre(parcel, entry, kerbCreditOf);

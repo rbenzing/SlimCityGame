@@ -37,6 +37,11 @@ function turnOfYaw(yaw: number): number {
   return Math.abs(t - whole) < 1e-9 ? whole % 4 : t;
 }
 
+/** A building the player places: it has no zone and costs what a ploppable does, where a grown building costs nothing. */
+export function isPlacedEntry(entry: BuildingCatalogEntry): boolean {
+  return entry.zone === undefined && entry.cost > 0;
+}
+
 /**
  * The yaw a placed kit stands at in a parcel frame: the side its street edge
  * is on at rotation 0 (south for most kits, north for a back-edge kit such as

@@ -32,6 +32,8 @@ import {
 } from './massing';
 import { TILE_METERS } from '../shared/constants';
 import { footprintForRotation } from '../shared/footprint';
+import { frontSideOf, NO_SENSORS } from '../shared/kitfront';
+import { isPlacedEntry } from './placedpose';
 import { isModernTall } from '../shared/modernlook';
 import { REPAIR_OFFICE_M, WALL_LOCKER_ZONE_M, YARD_FENCE_HEIGHT_M } from '../shared/lotgrounds';
 import { carwashBays, lubeBays, REPAIR_BAY_M, repairBays } from '../shared/parkingcode';
@@ -6539,7 +6541,9 @@ function framedKitSite(
     corner(0, 0),
     corner(entry.footprint.w * TILE_METERS, entry.footprint.d * TILE_METERS),
   );
-  return { frontage: CENTRED_FRONTAGE, centre, yaw: seat.yaw, side: 'N', plan, tiles };
+  // A grown body's street side is the north edge of its lot; a placed kit's is its own.
+  const side = isPlacedEntry(entry) ? frontSideOf(entry, 0, 0, 0, NO_SENSORS) : 'N';
+  return { frontage: CENTRED_FRONTAGE, centre, yaw: seat.yaw, side, plan, tiles };
 }
 
 const _matrix = new THREE.Matrix4();
