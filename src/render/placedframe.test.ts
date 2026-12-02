@@ -15,6 +15,8 @@ import { airportLayout } from '../shared/airportlayout';
 import { civicSiteFor } from './civiccrossing';
 import { LandmarkRenderer, rotateLocalXZ as rotateLandmarkXZ } from './landmarks';
 import { NO_STREETS } from './frontage';
+import { FOOTWAY_WIDTH_M } from '../shared/roadprofile';
+import { computeWalkPath, walkSample, WALK_PERIOD_MS } from './pedestrians';
 import { placedPoseOf } from './placedpose';
 import { rotateLocalXZ, UtilityKitRenderer, type UtilityKitPartKind } from './utilitykits';
 
@@ -277,6 +279,19 @@ describe.each(HEADINGS)('an airport in a frame turned %i degrees', (heading) => 
       }
     },
   );
+});
+
+describe.each(HEADINGS)('a walker at a placed building in a frame turned %i degrees', (heading) => {
+  it('strolls the footway before the building, never over its lot', () => {
+    const building = framedBuilding('police-station', heading);
+    const plan = computeWalkPath(building, () => false);
+    for (let t = 0; t < WALK_PERIOD_MS; t += WALK_PERIOD_MS / 97) {
+      const at = walkSample(plan, building.id, t);
+      const { v } = toLocal(building.frame!, at.x, at.z);
+      expect(v).toBeLessThanOrEqual(0.1);
+      expect(v).toBeGreaterThanOrEqual(-FOOTWAY_WIDTH_M - 0.5);
+    }
+  });
 });
 
 describe('the pose of a placed building', () => {
