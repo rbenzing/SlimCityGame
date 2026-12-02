@@ -1152,7 +1152,11 @@ export class GrowthSystem {
       if (!entry?.utility) continue;
 
       const { w, d } = footprintForRotation(entry, inst.rotation);
-      const delivers = utilityCanDeliver(g, entry.utility, lotTiles(inst.x, inst.z, w, d));
+      const lot =
+        inst.frame === undefined
+          ? lotTiles(inst.x, inst.z, w, d)
+          : standingTiles(g.size, inst.x, inst.z, w, d, inst.frame).map((t) => tileIndex(t.x, t.z));
+      const delivers = utilityCanDeliver(g, entry.utility, lot);
       const problems = delivers ? inst.problems & ~Problem.NoRoad : inst.problems | Problem.NoRoad;
       if (problems === inst.problems) continue;
       inst.problems = problems;

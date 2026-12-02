@@ -22,7 +22,10 @@ import {
   type TransitMode,
 } from '../shared/types';
 import { hasAdjacentRoad } from '../world/grid';
+import { tileIndex } from '../shared/constants';
+import { standingTiles } from './buildings';
 import { footprintServed } from './growth';
+import { nearestRoadTile } from './services';
 
 export interface ConnectedDepot {
   id: number;
@@ -67,13 +70,20 @@ export function connectedDepots(
     if (!entry || !depot) continue;
     if (b.state !== BuildingState.Active) continue;
     const { w, d } = footprintForRotation(entry, b.rotation);
-    const tiles: TilePoint[] = [];
-    for (let dz = 0; dz < d; dz++) {
-      for (let dx = 0; dx < w; dx++) tiles.push({ x: b.x + dx, z: b.z + dz });
-    }
+    const tiles = standingTiles(g.size, b.x, b.z, w, d, b.frame);
     // Powered as growth judges it: the power layer reaches a tile of the lot.
     if (!footprintServed(g.power, tiles)) continue;
-    if (!hasAdjacentRoad(g, b.x, b.z, w, d, (i) => onNetworkOf(depot.mode, g, i, custom))) continue;
+    // A lot in a kerb frame stands beside a road off the grid, which writes no
+    // road tile: only a bus depot is ever framed, and it is on the network when
+    // a street, on the grid or off it, lies within the reach a facility serves from.
+    const connected = b.frame
+      ? depot.mode === 'bus' &&
+        nearestRoadTile(
+          g,
+          tiles.map((t) => tileIndex(t.x, t.z)),
+        ) !== null
+      : hasAdjacentRoad(g, b.x, b.z, w, d, (i) => onNetworkOf(depot.mode, g, i, custom));
+    if (!connected) continue;
     depots.push({
       id: b.id,
       mode: depot.mode,

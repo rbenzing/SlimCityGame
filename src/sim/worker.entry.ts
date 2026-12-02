@@ -245,6 +245,8 @@ import { FieldSim } from './fields';
 import { footprintForRotation } from '../shared/footprint';
 import { PLACEMENT_REFUSALS } from '../shared/placement';
 import { BuildingRegistry, settleBuildingDelta, standingTiles } from './buildings';
+import { kerbFrameRefusal } from '../world/kerbframe';
+import { platSourceOf } from '../world/plat';
 import { computeDemand, housingRoom, jobRoom } from './demand';
 import { GrowthSystem, levelReadTile, schoolsMissingAt, type GrowthSupply } from './growth';
 import { gridKerbSurroundings } from './kerbsurroundings';
@@ -321,14 +323,6 @@ const ROAD_SPECS = (roadsData as { specs: RoadSpec[] }).specs;
 /** The road tool's refusal when its path crosses a standing building. */
 export const ROAD_THROUGH_BUILDING = 'A building stands in the way. Bulldoze it first.';
 
-/** Every tile of a w×d footprint whose origin is (x, z), row by row. */
-function footprintTiles(x: number, z: number, w: number, d: number): TilePoint[] {
-  const tiles: TilePoint[] = [];
-  for (let dz = 0; dz < d; dz++) {
-    for (let dx = 0; dx < w; dx++) tiles.push({ x: x + dx, z: z + dz });
-  }
-  return tiles;
-}
 /** The zone brush's refusal when every tile under it already holds a building. */
 export const ZONE_UNDER_BUILDINGS =
   'Buildings stand on every tile. A zone changes only empty land; bulldoze first.';
@@ -1419,11 +1413,14 @@ class SimWorld implements WorkerSim {
   /** The street tile a facility's vehicles leave by, or null when no road is near its lot. */
   private depotStreet(inst: BuildingInstance, entry: BuildingCatalogEntry): TilePoint | null {
     // Any tile of the lot may be the one beside the street: a depot turned
-    // to face a road has its origin corner a lot-depth away from it.
+    // to face a road has its origin corner a lot-depth away from it, and one
+    // in a kerb frame stands on the tiles its frame claims.
     const lot = footprintForRotation(entry, inst.rotation);
     const road = nearestRoadTile(
       this.grid,
-      footprintTiles(inst.x, inst.z, lot.w, lot.d).map((p) => tileIndex(p.x, p.z)),
+      standingTiles(this.grid.size, inst.x, inst.z, lot.w, lot.d, inst.frame).map((p) =>
+        tileIndex(p.x, p.z),
+      ),
     );
     return road === null ? null : { x: road % MAP_SIZE, z: Math.floor(road / MAP_SIZE) };
   }
@@ -4303,6 +4300,25 @@ class SimWorld implements WorkerSim {
     const price = entry.cost - restored * EXHUMATION_FEE_PER_INTERMENT;
     if (this.cannotPay(price)) return { ok: false, cost: 0, inverse: [], reason: 'funds' };
 
+    // A placed building sent with a frame stands in a kerb frame beside a road
+    // off the grid, and the frame has to front a kerb as the ghost found it,
+    // upright in its frame. A demolition's undo stands back what stood, and a
+    // zoned kind keeps its own frontage rule.
+    const kerbFramed = frame !== undefined && !restore && entry.zone === undefined;
+    if (kerbFramed) {
+      if (rotation !== 0) return refused(PLACEMENT_REFUSALS.blocked);
+      const kerbs = platSourceOf(this.grid, null, undefined, (id) => this.profileForId(id)).kerbs;
+      const refusal = kerbs
+        ? kerbFrameRefusal(
+            { grid: this.grid, kerbs },
+            entry,
+            frame,
+            this.registry.standingRectangles(),
+          )
+        : 'needsStreet';
+      if (refusal !== null) return refused(PLACEMENT_REFUSALS[refusal]);
+    }
+
     const { w, d } = footprintForRotation(entry, rotation);
     // A building put back on its curved parcel claims the tiles its frame
     // overlaps; everything else stands on its rectangle.
@@ -4312,7 +4328,7 @@ class SimWorld implements WorkerSim {
     // A building stands beside a street; only a kind marked off-street, which
     // a power line or a pipe reaches instead, goes without. A demolition's undo
     // stands back what stood, street or none.
-    if (!restore && !entry.offStreet && !touchesStreet(this.grid, footprint)) {
+    if (!kerbFramed && !restore && !entry.offStreet && !touchesStreet(this.grid, footprint)) {
       return refused(PLACEMENT_REFUSALS.needsStreet);
     }
     // A station has to touch the track it serves, on top of the street.
@@ -4336,7 +4352,7 @@ class SimWorld implements WorkerSim {
     }
     // Its door, drive and car park open on the edge that touches the street. A
     // kit turned to its track or its water has the side it was just given.
-    if (!restore && !frontTouchesStreet(this.grid, entry, x, z, rotation)) {
+    if (!kerbFramed && !restore && !frontTouchesStreet(this.grid, entry, x, z, rotation)) {
       return refused(PLACEMENT_REFUSALS.frontsAway);
     }
     // A turbine keeps its rotor out of its neighbour's: nothing of the same
@@ -4460,14 +4476,21 @@ class SimWorld implements WorkerSim {
     let sum = 0;
     for (const idx of covered.keys()) sum += g.height[idx]!;
     let target = sum / covered.size;
+    // A placed building in a kerb frame claims the kerb tile of a road off the
+    // grid: that ground is the road's, so the plot is levelled to it and the
+    // tile itself is left as it is.
+    const roadGround = new Set<number>();
     if (toStreet) {
       const street = this.highestStreetEdgeHeight(covered);
-      if (street !== null) target = street;
+      const verge = this.highestRoadBandHeight(covered, roadGround);
+      if (street !== null || verge !== null)
+        target = Math.max(street ?? -Infinity, verge ?? -Infinity);
     }
 
     const footprint = growRect(null, Array.from(covered.values()));
     if (!footprint) return null;
     const levelled = new Set<number>(covered.keys());
+    for (const idx of roadGround) levelled.delete(idx);
     const ownedByOpenGround = (x: number, z: number): boolean => {
       if (!inBounds(x, z)) return false;
       const i = tileIndex(x, z);
@@ -4511,6 +4534,33 @@ class SimWorld implements WorkerSim {
     if (!changed) return null;
 
     return { x: rect.minX, z: rect.minZ, w, h, heights };
+  }
+
+  /**
+   * The highest current height among the tiles a road off the grid covers, in
+   * the footprint or orthogonally beside it, or null when none does. The
+   * footprint's own such tiles are added to `own`: they are the road's ground.
+   */
+  private highestRoadBandHeight(covered: Map<number, TilePoint>, own: Set<number>): number | null {
+    const g = this.grid;
+    const bandAt = (i: number): boolean =>
+      g.roadFootprint[i] === 1 && g.roadTier[i] === RoadTier.None;
+    let best = -Infinity;
+    for (const i of covered.keys()) {
+      if (!bandAt(i)) continue;
+      own.add(i);
+      best = Math.max(best, g.height[i]!);
+    }
+    for (const t of covered.values()) {
+      for (const [dx, dz] of FOOTPRINT_EDGE_STEPS) {
+        const nx = t.x + dx;
+        const nz = t.z + dz;
+        if (!inBounds(nx, nz)) continue;
+        const n = tileIndex(nx, nz);
+        if (!covered.has(n) && bandAt(n)) best = Math.max(best, g.height[n]!);
+      }
+    }
+    return best === -Infinity ? null : best;
   }
 
   /**

@@ -9,7 +9,7 @@
  */
 
 import { TILE_METERS } from './constants';
-import type { ParcelFrame, TilePoint } from './types';
+import type { BuildingInstance, ParcelFrame, TilePoint } from './types';
 
 export interface WorldPoint {
   x: number;
@@ -77,6 +77,27 @@ export function frameCorners(frame: ParcelFrame, wM: number, dM: number): WorldP
     toWorld(frame, wM, 0),
     toWorld(frame, wM, dM),
     toWorld(frame, 0, dM),
+  ];
+}
+
+/**
+ * The four world corners of a standing building's rectangle, in metres: a
+ * framed building's frame rectangle, a grid building's tiles. `w` and `d` are
+ * the footprint it stands on, in tiles.
+ */
+export function buildingCorners(
+  b: Pick<BuildingInstance, 'x' | 'z' | 'frame'> & { w: number; d: number },
+): WorldPoint[] {
+  if (b.frame !== undefined) return frameCorners(b.frame, b.w * TILE_METERS, b.d * TILE_METERS);
+  const west = b.x * TILE_METERS;
+  const north = b.z * TILE_METERS;
+  const east = (b.x + b.w) * TILE_METERS;
+  const south = (b.z + b.d) * TILE_METERS;
+  return [
+    { x: west, z: north },
+    { x: east, z: north },
+    { x: east, z: south },
+    { x: west, z: south },
   ];
 }
 
