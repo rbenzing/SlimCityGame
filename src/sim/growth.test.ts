@@ -3738,8 +3738,11 @@ describe('farmKindFor', () => {
 });
 
 /** A served block of `zone` with one road off the grid, at `degrees` (30 by default), laid across it. */
-function zonedAlongACurve(zone: ZoneType = ZoneType.ResLow, degrees = 30): GridState {
-  const turn = (degrees * Math.PI) / 180;
+function zonedAlongACurve(
+  zone: ZoneType = ZoneType.ResLow,
+  degrees: number | 'bend' = 30,
+): GridState {
+  const turn = ((degrees === 'bend' ? 30 : degrees) * Math.PI) / 180;
   const g = makeGrid();
   for (let z = 0; z < 20; z++) {
     for (let x = 0; x < 20; x++) {
@@ -3760,7 +3763,15 @@ function zonedAlongACurve(zone: ZoneType = ZoneType.ResLow, degrees = 30): GridS
     z: Math.round(16000 + 20000 * Math.sin(turn)),
     height: 0,
   });
-  addSegment(net, { ...facts, a, b, h0: 0, h1: 0, control: null });
+  if (degrees === 'bend') {
+    // An S-bend: a straight arm, then an arc that turns away from it.
+    const mid = addNode(net, { ...facts, x: 14000, z: 19000, height: 0 });
+    const far = addNode(net, { ...facts, x: 21000, z: 28000, height: 0 });
+    addSegment(net, { ...facts, a, b: mid, h0: 0, h1: 0, control: null });
+    addSegment(net, { ...facts, a: mid, b: far, h0: 0, h1: 0, control: { x: 18500, z: 19500 } });
+  } else {
+    addSegment(net, { ...facts, a, b, h0: 0, h1: 0, control: null });
+  }
   g.roads = net;
   deriveRoadFootprint(g, net, () => null);
   return g;
@@ -4006,5 +4017,41 @@ describe('a grid street beside a framed building', () => {
     for (const x of [14, 16]) expect(g.buildingId[tileIndex(x, 12)]).toBe(0);
     expect(g.buildingId[tileIndex(10, 12)]).not.toBe(0);
     expect(g.buildingId[tileIndex(20, 12)]).not.toBe(0);
+  });
+});
+
+describe('every kind that takes a run of parcels or no lot grows beside a road off the grid', () => {
+  const shipped = (catalogData as { buildings: BuildingCatalogEntry[] }).buildings;
+  // One kind of each zone the kerb plat cuts, by its level-1 entries and the larger lots of the same building.
+  const kinds = new Map<string, BuildingCatalogEntry[]>();
+  for (const e of shipped) {
+    if (![2, 3, 4, 5, 6, 7, 8, 10].includes(e.zone as number)) continue;
+    const key = `${e.zone}:${e.kind}`;
+    const list = kinds.get(key) ?? [];
+    list.push(e);
+    kinds.set(key, list);
+  }
+
+  // A run wider than three lots lies on a kerb that bends at most MAX_RUN_BEND_RAD end to end, which
+  // an S-bend does not, so only the narrower kinds are asked of it.
+  const widest = (key: string): number => Math.max(...kinds.get(key)!.map((e) => e.footprint.w));
+  it.each(
+    [...kinds.keys()].flatMap((k) =>
+      [20, 45, 'bend']
+        .filter((shape) => shape !== 'bend' || widest(k) <= 3)
+        .map((shape) => [k, shape] as const),
+    ),
+  )('%s at %s grows in a frame', (key, shape) => {
+    const entries = kinds.get(key)!;
+    const zone = entries[0]!.zone as ZoneType;
+    const g = zonedAlongACurve(zone, shape as number | 'bend');
+    const registry = new BuildingRegistry(entries);
+    const growth = new GrowthSystem(entries, constantRng(0), alwaysTrue);
+    for (let pass = 0; pass < 64; pass++) {
+      growth.tick(g, registry, { res: 1, com: 1, ind: 1 }, 99, pass * GROWTH_INTERVAL);
+    }
+    const grown = registry.all();
+    expect(grown.length, key).toBeGreaterThan(0);
+    for (const inst of grown) expect(inst.frame, `${inst.catalogId}`).toBeDefined();
   });
 });
