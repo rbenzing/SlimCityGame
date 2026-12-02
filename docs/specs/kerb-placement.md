@@ -24,6 +24,7 @@
 | Slide to claim a tile | 2 a step, up to 20 either way | m | `KERB_CUT_STEP_M`, the plat's cut step; one tile |
 | Heading a sent frame may be off the road's | 3 | degrees | dial: one kerb sample's bend on the tightest kerb |
 | Slack on a sent frame's kerb and clearances | 1 | m | `SAMPLE_STEP_M`, the kerb's sampling |
+| One cursor move with 5,000 buildings standing | 0.86 | ms | measured, unit timing, one 400 m road: the kerb's sampling, not the buildings |
 | Tightest kerb radius a 20 m front takes | 50 | m | geometry: `w² / 8R ≤ 1` |
 | The same for a 40 m front | 200 | m | geometry |
 | The same for a 60 m front | 450 | m | geometry |
@@ -47,9 +48,10 @@ A frame sent to the worker that fronts no kerb, or is turned off the road, is `n
 - `src/world/kerbframe.ts` `kerbFrameAt`, `kerbFrameRefusal`: the frame under a point for an entry, and why a frame cannot stand; the one predicate the ghost and the worker ask.
 - `src/world/plat.ts` `frameOnKerb`, `kerbChordM`, `polygonsOverlap`: the kerb frame and the rectangle test, shared with the plat.
 - `src/shared/lotframe.ts` `frameCorners`, `claimedTiles`: the rectangle and the tiles it claims.
-- `src/tools/tools.ts` `plopPose`: tries the grid pose first, then the kerb frame.
+- `src/tools/tools.ts` `plopPose`, `gridPose`, `ToolPreview.frame`: tries the grid pose first, then the kerb frame; the command carries the frame and rotation 0.
+- `src/render/ghosts.ts` `setPreview` (`opts.frame`): the ghost's ground is the turned rectangle and its box is turned to the frame.
 - `src/sim/worker.entry.ts` `cmdPlaceBuilding`: a placed building with a frame is checked by `kerbFrameRefusal` in place of `touchesStreet` and `frontTouchesStreet`.
-- `src/app/clientgrid.ts`: the mirror answers the same predicate for the ghost.
+- `src/app/clientgrid.ts` `kerbFrameAt`, `canPlop`, `plopRefusal`, `rectanglesNear`: the mirror answers the same predicate for the ghost, its kerb source kept per road network and its rectangles in 100 m cells.
 - `src/shared/placement.ts` `PLACEMENT_REFUSALS`: the sentences.
 - `src/render/placedpose.ts` `placedPoseOf`, `placedYawIn`: the one pose every placed kit is drawn by: the frame's middle, turned so the kit's street side lies on the frame's street edge. A kit's turn is a real number of quarter turns.
 - `src/render/utilitykits.ts`, `landmarks.ts`, `airportkit.ts`, `houselot.ts` `framedBodyPlacement`, `buildingkit.ts` `framedKitSite`, `parked.ts`, `pedestrians.ts`, `outline.ts`: the kits, plates, kerbside cars, walkers and the selection outline in the frame.
@@ -63,6 +65,7 @@ A frame sent to the worker that fronts no kerb, or is turned off the road, is `n
 - `tests/interaction/angledlots.test.ts` — beside roads at 30° and 45°: a building of every civic family is accepted where the ghost shows it valid, faces the road, stands clear of the footway, and its drive joins the carriageway; the ghost never asks for a street with one a few metres away.
 - `src/world/kerbframe.test.ts` — the frame at 10° to 75° on either side; the junction slide; each refusal by its code; a frame the tool would never send is refused by the worker.
 - `tests/interaction/kerbplace.test.ts` — at 30° and 45° a framed plant, tower, police and fire station, clinic, school, park and bus depot stand and serve the road; bulldoze, undo, redo and a save keep the frame; the plot is levelled to the road on a slope.
+- `tests/interaction/plopghost.test.ts` — the ghost on both sides of a 30° road; a click stands what the ghost showed and undo clears it; the junction slide; the grid street winning; each refusal's sentence at the cursor.
 - `src/render/placedframe.test.ts` — thirty kits at 20°, 30°, 45° and 60°: every part inside the frame's rectangle, the front parts on the street half, the civic crossing, the airport's plate and terminal, the walker's band, the outline.
 - `tests/interaction/plopdraw.test.ts` — eight civic kinds at 30° and 45° face the road within 5°, stand clear of the footway, and their crossing meets the kerb within 1.3 m.
 - The `lots` shot series — nine placed kinds on both sides of roads at 20°, 45° and 60°, from above and oblique.
