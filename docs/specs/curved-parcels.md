@@ -31,6 +31,8 @@
 | Minimum side line | at right angles or radial to the street | — | [Corry PA, Dunes City OR](../sources/curved-parcels.md) |
 | Frontage floor in the codes | 35 ft outer curve or bulb; 50 ft minimum width at the building line | ft | [Fowler MI, Salina KS](../sources/curved-parcels.md) |
 | Cut advance when a cut does not fit | 2 m | m | dial: `SAMPLE_STEP_M` cut step |
+| Half lots cut in 200 m of straight kerb | 9 or 10 at 10°, 20°, 30°, 60°, 75°; 7 at 45°; 10 on the grid | lots | measured: `platRun` in `tests/support/angledgrow.ts` |
+| Grid street that lets a grid lot stand in a free road's reach | within 3 tiles (`ROAD_CHECK_RADIUS`) | tiles | `[R-world-072]` |
 | `MAX_RUN_GAP_M` | 4 (two cut steps) | m | dial: the gap an inner bend leaves |
 | `MAX_RUN_BEND_RAD` | 8° | degrees | dial: a 60 m frontage leaves its parcels by 1 m at most |
 | Chord sagitta | 1.25 at a 40 m radius for a 20 m frontage | m | geometry |
@@ -79,7 +81,7 @@
 
 **Open:**
 
-- Beside a curve an industrial box can still grow on verge tiles outside any framed parcel, since industry has no frontage rule on the grid.
+- A parcel needs a tile centre, so a street near 45° holds 7 one-tile-deep lots in 200 m of kerb where a grid street holds 10: one lot every 28 m, with 8 m of verge between.
 - A framed building never levels up into a larger footprint.
 - A framed lot that lays no car park still reads its kerbside allowance from grid edges.
 - A fence is cut against other homes only: a shop's or a civic plot's lot beside a turned home is not read.
@@ -107,7 +109,8 @@ When a free-form segment gains a zonable side, the plat walks that side's kerb f
 3. **Cutting.** At arc length `s` the size comes from the land value under the tile at the kerb point. The frame is the kerb point with the heading at the frontage's middle; the rectangle is `[0, w] × [0, d]` in it.
 4. **Standing.** A parcel stands only if every claimed tile is zoned, free of buildings, grid roads, other free segments' footprints, water and another parcel's claim, and its kerb chord is at least 10.7 m. Its own segment's band always holds the kerb tile. Otherwise `s` advances 2 m and the cut is tried again; a stretch that never fits is verge.
 5. **Spacing.** After a parcel stands, the next cut begins at `s + w` and advances until its rectangle overlaps no standing parcel.
-6. **Order.** The grid plat runs first and `streetAt` no longer counts a free segment's cells as street, so a tile beside a curve gets a grid parcel only from a grid street. The curved plat skips every tile `parcelAt` already holds. The result is deterministic in segment id order, for every platted zone and both industrial zones, farmland aside.
+6. **Buildings.** A cut that holds a standing building's tile is that building's parcel and is stepped over. Any other cut keeps clear of every standing building's own rectangle, since a re-cut after the land value moves no longer falls where the building stands `[R-world-071]`.
+7. **Order.** No grid parcel is cut on a tile a free road covers. The grid plat runs first and `streetAt` no longer counts a free segment's cells as street, so a tile beside a curve gets a grid parcel only from a grid street. The curved plat skips every tile `parcelAt` already holds. The result is deterministic in segment id order, for every platted zone and both industrial zones, farmland aside.
 
 The grid `Plat` gains `framed` parcels (`frame`, `lot`, `w`, `d`, `tiles`), and `parcelAt` indexes them past the grid parcels, so the lens and the spawner read one plat. A parcel's frontage at the kerb is the chord between its two front corners; on an outer bend under 10.7 m it is widened along the kerb until it is.
 
