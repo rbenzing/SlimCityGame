@@ -507,25 +507,32 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     const zone = ZONE_TOOL_TO_TYPE[tool];
     return zone !== undefined && PLATTED_ZONES.includes(zone) ? [zone] : [];
   };
+  // Every standing building's rectangle, rebuilt only after a building is added, moved or removed.
+  let standingRects: { all: WorldPoint[][]; framed: WorldPoint[][] } | null = null;
   // The world as the plat and the yards behind its lots read it.
   const platSourceNow = (): PlatSource => {
     const net = clientGrid.roads;
     if (net && (platCells === null || platCells.version !== net.version)) {
       platCells = { version: net.version, cells: buildRoadCells(net, clientGrid.size) };
     }
-    const standing: WorldPoint[][] = [];
-    for (const b of knownBuildings.values()) {
-      const entry = catalogById.get(b.catalogId);
-      if (!entry) continue;
-      const { w, d } = footprintForRotation(entry, b.rotation);
-      standing.push(buildingCorners({ x: b.x, z: b.z, w, d, frame: b.frame }));
+    if (standingRects === null) {
+      standingRects = { all: [], framed: [] };
+      for (const b of knownBuildings.values()) {
+        const entry = catalogById.get(b.catalogId);
+        if (!entry) continue;
+        const { w, d } = footprintForRotation(entry, b.rotation);
+        const rect = buildingCorners({ x: b.x, z: b.z, w, d, frame: b.frame });
+        standingRects.all.push(rect);
+        if (b.frame !== undefined) standingRects.framed.push(rect);
+      }
     }
     return platSourceOf(
       clientGrid,
       net ? platCells!.cells : null,
       latestLandValue,
       (id) => clientGrid.profileById(id),
-      standing,
+      standingRects.all,
+      standingRects.framed,
     );
   };
   // The low-density plat the yards behind lots are read from, cut once until the world it reads changes.
@@ -3044,6 +3051,13 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       if (import.meta.env.DEV) costLap('bld.roadGround');
       for (const inst of snap.buildings.added) knownBuildings.set(inst.id, inst);
       for (const inst of snap.buildings.updated) knownBuildings.set(inst.id, inst);
+      if (
+        snap.buildings.added.length > 0 ||
+        snap.buildings.updated.length > 0 ||
+        snap.buildings.removed.length > 0
+      ) {
+        standingRects = null;
+      }
       // A strung line ends on a pole at the edge of the source it meets, so a
       // source coming or going lays the line again.
       const sourceMoved = (b: BuildingInstance | undefined): boolean =>

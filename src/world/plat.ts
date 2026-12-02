@@ -19,7 +19,13 @@
  * and roads off the grid front lots alike.
  */
 import { inBounds, TILE_METERS, tileIndex } from '../shared/constants';
-import { claimedTiles, frameCorners, toWorld, type WorldPoint } from '../shared/lotframe';
+import {
+  buildingCorners,
+  claimedTiles,
+  frameCorners,
+  toWorld,
+  type WorldPoint,
+} from '../shared/lotframe';
 import { LOT_EXTENT, LOT_SIZES, lotsOfZone, PLATTED_ZONES, warrantedLot } from '../shared/lots';
 import { footprintTiles, kerbLine, type KerbSample, type SegmentGeom } from '../shared/roadgeom';
 import {
@@ -65,6 +71,7 @@ export function platSourceOf(
   landValue: Uint8Array | undefined,
   profileOf: ProfileLookup = () => null,
   standing?: readonly (readonly WorldPoint[])[],
+  framedStanding?: readonly (readonly WorldPoint[])[],
 ): PlatSource {
   const gridStreetAt = (x: number, z: number): boolean => {
     if (!inBounds(x, z)) return false;
@@ -78,6 +85,7 @@ export function platSourceOf(
     buildingId: g.buildingId,
     landValue,
     standing,
+    framedStanding,
     streetAt: (x, z) => {
       if (gridStreetAt(x, z)) return true;
       if (!inBounds(x, z) || (g.roadElevation[tileIndex(x, z)] ?? 0) > 0) return false;
@@ -118,6 +126,8 @@ export interface PlatSource {
   kerbs?: KerbSource;
   /** The rectangle of every standing building, which no parcel cut along a kerb may overlap. */
   standing?: readonly (readonly WorldPoint[])[];
+  /** The rectangles of the framed standing buildings only, which no grid parcel is cut over. */
+  framedStanding?: readonly (readonly WorldPoint[])[];
 }
 
 /** What the plat along a kerb reads beyond the grid: the network and the ground a parcel may never claim. */
@@ -234,6 +244,77 @@ function runThrough(
   return tiles;
 }
 
+/** The side, metres, of the cells rectangles are bucketed in. */
+const RECT_CELL_M = 80;
+
+/** Rectangles bucketed by the coarse cells their bounding boxes cover, so a test meets only its neighbours. */
+export class RectIndex {
+  private readonly cells = new Map<number, (readonly WorldPoint[])[]>();
+
+  constructor(rects: readonly (readonly WorldPoint[])[] = []) {
+    for (const r of rects) this.add(r);
+  }
+
+  private cellsOf(rect: readonly WorldPoint[], visit: (key: number) => boolean): boolean {
+    let x0 = Infinity;
+    let z0 = Infinity;
+    let x1 = -Infinity;
+    let z1 = -Infinity;
+    for (const p of rect) {
+      x0 = Math.min(x0, p.x);
+      z0 = Math.min(z0, p.z);
+      x1 = Math.max(x1, p.x);
+      z1 = Math.max(z1, p.z);
+    }
+    for (let cz = Math.floor(z0 / RECT_CELL_M); cz <= Math.floor(z1 / RECT_CELL_M); cz++) {
+      for (let cx = Math.floor(x0 / RECT_CELL_M); cx <= Math.floor(x1 / RECT_CELL_M); cx++) {
+        if (visit(cz * 100003 + cx)) return true;
+      }
+    }
+    return false;
+  }
+
+  add(rect: readonly WorldPoint[]): void {
+    this.cellsOf(rect, (key) => {
+      const list = this.cells.get(key);
+      if (list) list.push(rect);
+      else this.cells.set(key, [rect]);
+      return false;
+    });
+  }
+
+  /** Whether `rect` overlaps any rectangle held, by more than a shared edge. */
+  overlaps(rect: readonly WorldPoint[]): boolean {
+    return this.cellsOf(rect, (key) =>
+      (this.cells.get(key) ?? []).some((q) => polygonsOverlap(rect, q)),
+    );
+  }
+}
+
+const indexed = new WeakMap<object, RectIndex>();
+
+/** The index of a list of rectangles, built once per list. */
+function indexOfRects(rects: readonly (readonly WorldPoint[])[] | undefined): RectIndex | null {
+  if (rects === undefined || rects.length === 0) return null;
+  let index = indexed.get(rects);
+  if (!index) {
+    index = new RectIndex(rects);
+    indexed.set(rects, index);
+  }
+  return index;
+}
+
+/** Whether the w by d tiles at (x, z) overlap the rectangle of a framed standing building, which overhangs tiles whose centres it does not hold. */
+export function overlapsFramedBuilding(
+  src: PlatSource,
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+): boolean {
+  return indexOfRects(src.framedStanding)?.overlaps(buildingCorners({ x, z, w, d })) ?? false;
+}
+
 /** Whether a lot of `lot` fits with its first frontage tile at `row[at]`, on ground no parcel has claimed. */
 function lotFits(
   src: PlatSource,
@@ -254,7 +335,10 @@ function lotFits(
       if (!freeZoned(src, zone, tx, tz) || claimed[tileIndex(tx, tz)] === 1) return false;
     }
   }
-  return true;
+  // A framed building overhangs tiles whose centres it does not hold.
+  const [rx, rz] = row[at]!;
+  const p = parcelOf(f, rx, rz, lot);
+  return !overlapsFramedBuilding(src, p.x, p.z, p.w, p.d);
 }
 
 /** A lot's min corner and footprint, from its first row tile and the side it fronts. */
@@ -563,12 +647,8 @@ export function platAlongKerbs(
   // of any road: a tile belongs to the parcel its centre lies in, so two
   // turned rectangles can overlap in area without sharing a tile, and only
   // the rectangles themselves say so.
-  const standing: WorldPoint[][] = plat.parcels.map((p) => [
-    { x: p.x * TILE_METERS, z: p.z * TILE_METERS },
-    { x: (p.x + p.w) * TILE_METERS, z: p.z * TILE_METERS },
-    { x: (p.x + p.w) * TILE_METERS, z: (p.z + p.d) * TILE_METERS },
-    { x: p.x * TILE_METERS, z: (p.z + p.d) * TILE_METERS },
-  ]);
+  const standing = new RectIndex(plat.parcels.map((p) => buildingCorners(p)));
+  const buildings = indexOfRects(src.standing);
   for (const seg of free) {
     const geom: SegmentGeom = segmentGeom(net, seg);
     const half = kerbs.halfWidthM(seg);
@@ -606,14 +686,14 @@ export function platAlongKerbs(
           const corners = frameCorners(frame, w, d);
           if (!corners.every(onMap)) continue;
           if (kerbChordM(kerb, frame, w) + 1e-9 < MIN_KERB_FRONTAGE_M) continue;
-          if (standing.some((q) => polygonsOverlap(corners, q))) continue;
+          if (standing.overlaps(corners)) continue;
           const tiles = claimedTiles(frame, w, d, src.size);
           if (tiles.length === 0 || !tiles.every((t) => freeFor(seg, t))) continue;
           // A cut holding a building's tile is that building's own parcel and
           // is stepped over; any other cut keeps clear of every standing
           // building's own rectangle, which a re-cut may no longer match.
           const holdsBuilding = tiles.some((t) => src.buildingId[tileIndex(t.x, t.z)] !== 0);
-          if (!holdsBuilding && (src.standing ?? []).some((q) => polygonsOverlap(corners, q))) {
+          if (!holdsBuilding && buildings?.overlaps(corners)) {
             continue;
           }
           cut = { frame, lot, w, d, tiles, seg, side, s };
@@ -630,7 +710,7 @@ export function platAlongKerbs(
           for (const t of cut.tiles) plat.parcelAt[tileIndex(t.x, t.z)] = index;
           plat.framed.push(cut);
         }
-        standing.push(frameCorners(cut.frame, cut.w, cut.d));
+        standing.add(frameCorners(cut.frame, cut.w, cut.d));
         s += cut.w;
         prevEnd = s;
       }
