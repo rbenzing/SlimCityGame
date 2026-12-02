@@ -28,7 +28,7 @@
 
 **Tests:** `src/render/framecostprobe.test.ts` — the census counts triangles, live instances and instances in view; a switch hides its group only.
 
-**Open:** slice 1 is built and the target is not yet met; slices 2 and 3 and the items under "Not known yet" are logged in [the roadmap](../ROADMAP.md). What a change costs the page is [change-cost.md](change-cost.md).
+**Open:** slice 1 is built and the target is not yet met; slice 2 is under way, and slice 3 and the items under "Not known yet" are logged in [the roadmap](../ROADMAP.md). What a change costs the page is [change-cost.md](change-cost.md).
 
 ## What a city of 5,000 costs today
 
@@ -119,6 +119,40 @@ Splitting a layer by cell adds draws, and each draw is a buffer write on the pag
 - **With traffic.** With all 1,024 vehicles standing on the roads, the integrated card's street frame falls from 31.9 to 19.6 ms and its overview from 47.7 to 39.2 ms.
 - **The page now sets the frame up close.** On the integrated card the street view's GPU time is 9.3 ms and its frame 19.4 ms: the render call takes 18.7 ms of it. Slice 2, fewer draws, is therefore next.
 - **The overview is still far over.** Most of the map is on screen there, so skipping cells gains little: 31.1 ms of GPU time remains.
+
+## Where the draws go
+
+Counted by renderer after slice 1: 5,023 standing, settled, sim paused, integrated card. A draw is a mesh that passed the view test (main pass) or the sun's (shadow pass). The other tables are in `tools/probes/framecost/README.md`.
+
+| What draws | Meshes | Materials | Shapes | Instances | Street, main / shadow | Overview, main / shadow |
+| ---------- | ------ | --------- | ------ | --------- | --------------------- | ----------------------- |
+| Building bodies | 117 | 117 | 1 | 5,365 | 56 / 60 | 105 / 80 |
+| Kit parts | 95 | 2 | 12 | 20,134 | 50 / 52 | 93 / 87 |
+| Massing | 17 | 15 | 8 | 156,129 | 15 / 16 | 17 / 17 |
+| Houses, built-ins, props, garages, lot furniture | 50 | — | — | 20,151 | 25 / 28 | 47 / 41 |
+| Trees | 300 | 7 | 6 | 63,476 | 36 / 30 | 166 / 18 |
+| Parked cars | 489 | 2 | — | 1,392 | 5 / 1 | 139 / 1 |
+| Lot grounds, roads, terrain | 742 | — | — | — | 68 / 0 | 327 / 0 |
+| The whole frame | 1,852 | — | — | — | 483 in all | 1,181 in all |
+
+- **A frame up close is 483 draws, and buildings are about 300 of them.** Hidden, they take 5.9 ms off the integrated card's street render call and 4.8 ms off the discrete card's: 11 to 19 µs a draw.
+- **The cost is by draw, not by material.** Bodies on 117 materials and parts on 2 cost the same range a draw.
+- **A third of the page's time is buffer writes:** 36% of the render call's sampled time is `writeBuffer`, from the uniforms every drawn object updates each pass. Bodies add about 1 MB a frame of their own, 117 writes; the cause is not confirmed.
+- **Ninety-five part pools draw twelve shapes on two materials.** A pool is made for each part's name, most of them the same unit box.
+- **Every body is the same box.** Its 117 materials differ in constants compiled into the graph (window grid, bands, tints) and in which of seven facades the graph builds.
+- **Massing is never tested against the view:** 156,129 instances in 17 meshes that span the map, 1.8 million triangles a pass.
+
+## Slice 2: how it is built
+
+Three steps, each kept only if the probe shows the frame fall on both cards at 5,023 standing with no pixel changed.
+
+1. **Part pools by what they draw** `[R-render-060]`. A pool is keyed by shape and material, never by the part's name: 95 pools become about 14. Whole or cut by map cell is set by measurement: a part layer is 0.28 million triangles, and cells add draws.
+2. **Bodies off the uniform path.** A body mesh starts at 64 slots, and three reads a mesh of 1,024 slots or fewer as a uniform array. If that is the megabyte a frame, bodies start at `CELL_MESH_FLOOR`.
+3. **Massing by map cell** `[R-render-057]`, on slice 1's pools, at the cell size the frame is lowest.
+
+Merging the 117 bodies into one mesh a facade is the larger cut, 56 draws to about 10 up close, and the next slice: it moves constants into instance data and has to be checked against GPU time first.
+
+BatchedMesh is ruled out: on WebGPU it issues one draw for each instance.
 
 ## What was measured wrong before
 
