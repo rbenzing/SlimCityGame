@@ -45,7 +45,7 @@ import {
   type LotRect,
 } from './houselot';
 import { housePaneMargins, windowGrid } from './facade';
-import { HOUSE_FRONT_YARD_M, frontageSetbackFor, tierHeightOf } from './massing';
+import { HOUSE_FRONT_YARD_M, frontageSetbackFor, tierHeightOf } from './frontagesetback';
 import { sidewalkDepthMeters, streetLookupOf, type StreetLookup } from './frontage';
 import {
   carriagewayHalfWidthOf,

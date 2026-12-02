@@ -5,7 +5,6 @@ import {
   bodyMetresFor,
   computeSetbacks,
   DEFAULT_BODY_M_PER_TILE,
-  frontageSetbackFor,
   frontWallSetbackM,
   InstancedSlotPool,
   massingLifecycleTint,
@@ -19,8 +18,8 @@ import {
   PODIUM_STOREYS,
   podiumHeightOf,
   RES_LOW_BODY_M_PER_TILE,
-  tierCountOf,
 } from './massing';
+import { frontageSetbackFor, tierCountOf } from './frontagesetback';
 import { lotPlanFor, lotPointToWorld } from './lotplan';
 import { bodyPlateM2 } from '../shared/floorarea';
 import { footprintForRotation } from '../shared/footprint';

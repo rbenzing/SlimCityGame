@@ -38,15 +38,8 @@ import { footprintForRotation } from '../shared/footprint';
 import { encodeId, buildIdColorArray } from './picking';
 import { lotBounds } from './lots';
 import type { SiteBody } from './sites';
-import {
-  bodyMetresFor,
-  computeSetbacks,
-  frontageSetbackFor,
-  massingLifecycleTint,
-  type FrontageSetback,
-  tierHeightOf,
-  type SetbackBox,
-} from './massing';
+import { bodyMetresFor, computeSetbacks, massingLifecycleTint, type SetbackBox } from './massing';
+import { frontageSetbackFor, tierHeightOf, type FrontageSetback } from './frontagesetback';
 import { NO_STREETS, type StreetLookup } from './frontage';
 import { framedBodyGround, framedBodyPlacement } from './houselot';
 import type { KerbCreditOf } from './lotplan';

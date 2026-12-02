@@ -23,13 +23,8 @@ import {
   BuildingState,
 } from '../shared/types';
 import { nightBodyMaterial } from './nightlook';
-import {
-  computeSetbacks,
-  frontageSetbackFor,
-  InstancedSlotPool,
-  type FrontageSetback,
-  type SetbackBox,
-} from './massing';
+import { computeSetbacks, InstancedSlotPool, type SetbackBox } from './massing';
+import { frontageSetbackFor, type FrontageSetback } from './frontagesetback';
 import { TILE_METERS } from '../shared/constants';
 import { footprintForRotation } from '../shared/footprint';
 import { frontSideOf, NO_SENSORS } from '../shared/kitfront';

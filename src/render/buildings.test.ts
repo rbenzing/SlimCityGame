@@ -28,12 +28,11 @@ import {
 } from './facade';
 import {
   computeSetbacks,
-  frontageSetbackFor,
   DEFAULT_BODY_M_PER_TILE,
   MASSING_FOOTPRINT_SHRINK,
   DETACHED_BODY_MIN_M,
-  tierCountOf,
 } from './massing';
+import { frontageSetbackFor, tierCountOf } from './frontagesetback';
 import {
   BuildingCatalogEntry,
   BuildingInstance,

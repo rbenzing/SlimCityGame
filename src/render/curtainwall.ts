@@ -8,7 +8,7 @@
  */
 import type { BuildingCatalogEntry } from '../shared/types';
 import { floorToFloorOf } from './facade';
-import { tierHeightOf } from './massing';
+import { tierHeightOf } from './frontagesetback';
 
 /** One unitized curtain-wall module across a face: 5 ft, on the 1.2 to 1.5 m units a tower is hung with. */
 export const CURTAIN_MODULE_M = 1.5;
