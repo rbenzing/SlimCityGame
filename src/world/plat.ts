@@ -404,7 +404,7 @@ export const DRIVE_CORNER_CLEARANCE_M = 6;
 /** The least frontage a parcel has at the kerb, metres: 35 ft. */
 export const MIN_KERB_FRONTAGE_M = 10.7;
 /** How far the cut advances along the kerb when no parcel stands, metres. */
-const KERB_CUT_STEP_M = 2;
+export const KERB_CUT_STEP_M = 2;
 /** The furthest a framed parcel reaches from a kerb, so the farthest a tile the curve plats lies from it. */
 const KERB_REACH_M = MAX_DEPTH * TILE_METERS;
 

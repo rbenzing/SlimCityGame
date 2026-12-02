@@ -16,7 +16,11 @@ import {
   type ParcelFrame,
   type TilePoint,
 } from '../../src/shared/types';
-import { kerbFrameAt, type KerbFrame } from '../../src/world/kerbframe';
+import {
+  gridFootprintOverlapsFramed,
+  kerbFrameAt,
+  type KerbFrame,
+} from '../../src/world/kerbframe';
 import { platSourceOf } from '../../src/world/plat';
 import { entryFor } from '../support/angledrig';
 import {
@@ -414,5 +418,51 @@ describe('the ground under a framed building', () => {
       if (f.tiles.some((t) => tileIndex(t.x, t.z) === i)) expect(after.height[i]).toBe(before[i]);
     }
     expect(toLocal(f.frame, f.frame.x, f.frame.z)).toEqual({ u: 0, v: 0 });
+  });
+});
+
+describe('a grid building beside a framed one', () => {
+  it('is refused where its tile overlaps the framed rectangle without sharing a tile, and accepted clear of it', () => {
+    const w = makeWorld();
+    expect(layAt(w, 45)).toBe(true);
+    const f = ghost(w, 'water-tower', 45, 200, HALF_M + 6);
+    expect(run(w.h, w.seq++, [placeCommand('water-tower', f)]).ok).toBe(true);
+    const rect = buildingCorners({ x: 0, z: 0, w: 1, d: 1, frame: f.frame });
+    const mine = new Set(f.tiles.map((t) => `${t.x},${t.z}`));
+    const around: TilePoint[] = [];
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++)
+        around.push({ x: f.tiles[0]!.x + dx, z: f.tiles[0]!.z + dz });
+    }
+    const overhung = around.find(
+      (t) =>
+        !mine.has(`${t.x},${t.z}`) &&
+        w.mirror.roadFootprint[tileIndex(t.x, t.z)] === 0 &&
+        gridFootprintOverlapsFramed(t.x, t.z, 1, 1, [rect]),
+    )!;
+    expect(overhung).toBeDefined();
+    const clear = around.find(
+      (t) =>
+        !mine.has(`${t.x},${t.z}`) &&
+        w.mirror.roadFootprint[tileIndex(t.x, t.z)] === 0 &&
+        !gridFootprintOverlapsFramed(t.x, t.z, 1, 1, [rect]),
+    )!;
+    const turbine = (t: TilePoint, restore = false): Command => ({
+      kind: 'placeBuilding',
+      catalogId: 'wind-turbine',
+      x: t.x,
+      z: t.z,
+      rotation: 0,
+      ...(restore ? { restore: true } : {}),
+    });
+    const refused = run(w.h, w.seq++, [turbine(overhung)]);
+    expect(refused.ok).toBe(false);
+    expect(refused.reason).toBe(PLACEMENT_REFUSALS.occupied);
+    const placed = run(w.h, w.seq++, [turbine(clear)]);
+    expect(placed.ok, placed.reason).toBe(true);
+    // Taken down again, so a turbine's spacing does not stand in the restore's way.
+    expect(run(w.h, w.seq++, placed.inverse).ok).toBe(true);
+    const restored = run(w.h, w.seq++, [turbine(overhung, true)]);
+    expect(restored.ok, restored.reason).toBe(true);
   });
 });
