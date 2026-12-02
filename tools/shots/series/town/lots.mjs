@@ -369,6 +369,19 @@ const plopBox = ({ deg, from }) => {
     z1: Math.ceil(far.z + pad),
   };
 };
+/** The tile box round the first stretch of one road, where the police station, clinic and school stand on one side and the fire station and library on the other. */
+const plopNear = ({ deg, from }) => {
+  const t = (deg * Math.PI) / 180;
+  const a = { x: from.x + (20 / TILE_M) * Math.cos(t), z: from.z + (20 / TILE_M) * Math.sin(t) };
+  const b = { x: from.x + (120 / TILE_M) * Math.cos(t), z: from.z + (120 / TILE_M) * Math.sin(t) };
+  const pad = 2;
+  return {
+    x0: Math.floor(Math.min(a.x, b.x) - pad),
+    z0: Math.floor(Math.min(a.z, b.z) - pad),
+    x1: Math.ceil(Math.max(a.x, b.x) + pad),
+    z1: Math.ceil(Math.max(a.z, b.z) + pad),
+  };
+};
 
 const homesIn = (b, min) => ({ ...b, prefix: 'res', state: ACTIVE, min });
 const views = ['above', 'oblique'];
@@ -419,6 +432,16 @@ async function lampBeside(town, homes) {
   return need('framed home with a lamp near its drive', closest);
 }
 
+const walkUpSubject = {
+  id: 'curve-walkup',
+  box: ({ tile }) =>
+    picked.walkUp
+      ? framedBox(picked.walkUp, catalogEntry(picked.walkUp.catalogId), tile)
+      : districtBox(0, 0, 1, 1, 5),
+  views: solid,
+  night: false,
+};
+
 export default defineSeries({
   name: 'lots',
   type: 'town',
@@ -445,7 +468,7 @@ export default defineSeries({
         step: 20,
         until: [
           { ...curveBox, prefix: 'com', state: ACTIVE, min: 2 },
-          { ...curveBox, prefix: 'res-m', state: ACTIVE, min: 1 },
+          { ...curveBox, prefix: 'res-m', state: ACTIVE, min: 0 },
         ],
       },
       {
@@ -501,10 +524,13 @@ export default defineSeries({
         T,
       ),
     );
-    picked.walkUp = need(
-      'framed walk-up on the bend',
-      nearestTo(framed.filter(isWalkUp), bendMid, T),
-    );
+    // Since the world keeps grid growth off framed parcels no walk-up grows on the bend: the
+    // frames of one are skipped, and said so, rather than the whole series failing.
+    picked.walkUp = nearestTo(framed.filter(isWalkUp), bendMid, T);
+    if (!picked.walkUp) {
+      console.log('no framed walk-up grew on the bend: curve-walkup frames skipped');
+      walkUpSubject.views = [];
+    }
     const lamp = await lampBeside(town, homes);
     picked.lamp = {
       x: (lamp.cut.x + lamp.pole.x) / 2 / T - 0.5,
@@ -614,12 +640,7 @@ export default defineSeries({
       views: solid,
       night: false,
     },
-    {
-      id: 'curve-walkup',
-      box: ({ tile }) => framedBox(picked.walkUp, catalogEntry(picked.walkUp.catalogId), tile),
-      views: solid,
-      night: false,
-    },
+    walkUpSubject,
     {
       // A street lamp beside a framed drive, standing clear of its mouth.
       id: 'curve-lamp',
@@ -650,9 +671,9 @@ export default defineSeries({
     },
     ...PLOP_ANGLES.flatMap((a) => [
       {
-        // Nine civic buildings in frames on both sides of a road laid off the grid.
+        // Five of the nine civic buildings in frames on both sides of a road laid off the grid.
         id: `plop-${a.deg}`,
-        box: () => ({ ...plopBox(a), h: 14 }),
+        box: () => ({ ...plopNear(a), h: 14 }),
         views,
         night: false,
       },
