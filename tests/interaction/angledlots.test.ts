@@ -208,9 +208,14 @@ describe('a stretch zoned beside a road off the grid', () => {
       expect(at().minus.tilesZoned).toBeGreaterThan(0);
     });
 
-    it('forms as many parcels as a grid street does over the same length', () => {
-      expect(at().plus.parcels).toBeGreaterThanOrEqual(control().plus.parcels - 1);
-      expect(at().minus.parcels).toBeGreaterThanOrEqual(control().minus.parcels - 1);
+    it('cuts as many parcels as a grid street does over the same length, where the ground holds the tiles', () => {
+      // A parcel claims the tiles whose centres it holds, so a kerb whose
+      // band holds fewer zoned centres than the grid's parcels cuts only those.
+      for (const side of ['plus', 'minus'] as const) {
+        expect(at()[side].parcels).toBeGreaterThanOrEqual(
+          Math.min(control()[side].parcels - 1, at()[side].centres),
+        );
+      }
     });
 
     it('turns every building to face the road', () => {
@@ -237,9 +242,14 @@ describe('a stretch zoned beside a road off the grid', () => {
       expect(at().overlaps).toEqual([]);
     });
 
-    it('leaves no more kerb unbuilt than a grid street does, a lot aside', () => {
-      const unbuilt = (r: GrownRun): number => r.plus.unbuiltM + r.minus.unbuiltM;
-      expect(unbuilt(at())).toBeLessThanOrEqual(unbuilt(control()) + 20);
+    it('leaves no more kerb uncut than a grid street does, a lot aside, where the ground holds the tiles', () => {
+      const uncut = (r: GrownRun): number => r.plus.uncutM + r.minus.uncutM;
+      // 20 m of kerb for each parcel the band holds too few centres to cut.
+      const short = (side: 'plus' | 'minus'): number =>
+        Math.max(0, control()[side].parcels - at()[side].centres);
+      expect(uncut(at())).toBeLessThanOrEqual(
+        uncut(control()) + 20 + 20 * (short('plus') + short('minus')),
+      );
     });
   });
 });

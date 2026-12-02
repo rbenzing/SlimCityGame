@@ -64,6 +64,7 @@ export function platSourceOf(
   cells: RoadCells | null,
   landValue: Uint8Array | undefined,
   profileOf: ProfileLookup = () => null,
+  standing?: readonly (readonly WorldPoint[])[],
 ): PlatSource {
   const gridStreetAt = (x: number, z: number): boolean => {
     if (!inBounds(x, z)) return false;
@@ -76,6 +77,7 @@ export function platSourceOf(
     zone: g.zone,
     buildingId: g.buildingId,
     landValue,
+    standing,
     streetAt: (x, z) => {
       if (gridStreetAt(x, z)) return true;
       if (!inBounds(x, z) || (g.roadElevation[tileIndex(x, z)] ?? 0) > 0) return false;
@@ -110,8 +112,12 @@ export interface PlatSource {
   streetAt(x: number, z: number): boolean;
   /** `streetAt` counting only the roads on the grid, for a zone whose lots along a curve are framed. */
   gridStreetAt?(x: number, z: number): boolean;
+  /** Whether a street of any kind covers the tile, so no grid parcel is cut over it; `streetAt` where unset. */
+  coveredAt?(x: number, z: number): boolean;
   /** The roads off the grid and the ground beside them, for the plat along their kerbs. */
   kerbs?: KerbSource;
+  /** The rectangle of every standing building, which no parcel cut along a kerb may overlap. */
+  standing?: readonly (readonly WorldPoint[])[];
 }
 
 /** What the plat along a kerb reads beyond the grid: the network and the ground a parcel may never claim. */
@@ -200,7 +206,7 @@ function frontOf(src: PlatSource, x: number, z: number): FrontGeometry | null {
 function freeZoned(src: PlatSource, zone: ZoneType, x: number, z: number): boolean {
   if (!inBounds(x, z)) return false;
   const i = tileIndex(x, z);
-  return src.zone[i] === zone && src.buildingId[i] === 0 && !src.streetAt(x, z);
+  return src.zone[i] === zone && src.buildingId[i] === 0 && !(src.coveredAt ?? src.streetAt)(x, z);
 }
 
 /** The row tiles of the run through (x, z): the tiles along its street that front the same side. */
@@ -315,6 +321,8 @@ export interface Plat {
   byAnchor: Map<number, Parcel[]>;
   /** 1 where a run fronts the tile or lies within the lot depth behind it: the plat reaches it. */
   reached: Uint8Array;
+  /** 1 where a road off the grid lies within the lot depth: ground that grows only in a framed parcel. */
+  kerbReached: Uint8Array;
   /**
    * The parcel on each tile, -1 where none stands: an index into `parcels`,
    * or past its length an index into `framed`.
@@ -350,7 +358,7 @@ export function platOf(source: PlatSource, zone: ZoneType): Plat {
   const alongKerbs = KERB_PLATTED_ZONES.includes(zone) && source.kerbs !== undefined;
   const src =
     alongKerbs && source.gridStreetAt !== undefined
-      ? { ...source, streetAt: source.gridStreetAt }
+      ? { ...source, streetAt: source.gridStreetAt, coveredAt: source.streetAt }
       : source;
   const parcels: Parcel[] = [];
   const claimed = new Uint8Array(src.size * src.size);
@@ -387,7 +395,8 @@ export function platOf(source: PlatSource, zone: ZoneType): Plat {
       for (let dx = 0; dx < p.w; dx++) parcelAt[tileIndex(p.x + dx, p.z + dz)] = n;
     }
   });
-  const plat: Plat = { parcels, byAnchor, reached, parcelAt, framed: [] };
+  const kerbReached = new Uint8Array(src.size * src.size);
+  const plat: Plat = { parcels, byAnchor, reached, kerbReached, parcelAt, framed: [] };
   if (alongKerbs) platAlongKerbs(src.kerbs!, src, zone, plat);
   return plat;
 }
@@ -567,7 +576,10 @@ export function platAlongKerbs(
     const clearB = junctionHalfWidthM(kerbs, net.segB[seg]!) + DRIVE_CORNER_CLEARANCE_M;
     // The ground a framed parcel could reach is the curve's to plat: a lot
     // there grows only in a framed parcel, never wherever a box happens to fit.
-    for (const idx of footprintTiles(geom, half + KERB_REACH_M, src.size)) plat.reached[idx] = 1;
+    for (const idx of footprintTiles(geom, half + KERB_REACH_M, src.size)) {
+      plat.reached[idx] = 1;
+      plat.kerbReached[idx] = 1;
+    }
     for (const side of [1, -1] as const) {
       const kerb = kerbLine(geom, side, half);
       const end = kerb[kerb.length - 1]!.s - clearB;
@@ -597,6 +609,13 @@ export function platAlongKerbs(
           if (standing.some((q) => polygonsOverlap(corners, q))) continue;
           const tiles = claimedTiles(frame, w, d, src.size);
           if (tiles.length === 0 || !tiles.every((t) => freeFor(seg, t))) continue;
+          // A cut holding a building's tile is that building's own parcel and
+          // is stepped over; any other cut keeps clear of every standing
+          // building's own rectangle, which a re-cut may no longer match.
+          const holdsBuilding = tiles.some((t) => src.buildingId[tileIndex(t.x, t.z)] !== 0);
+          if (!holdsBuilding && (src.standing ?? []).some((q) => polygonsOverlap(corners, q))) {
+            continue;
+          }
           cut = { frame, lot, w, d, tiles, seg, side, s };
         }
         if (cut === null) {
@@ -717,6 +736,11 @@ function runOf(plat: Plat, parcels: readonly number[], wM: number): FramedRun | 
     d,
     tiles,
   };
+}
+
+/** Whether a road off the grid lies within the lot depth of the tile, so a lot there stands only in a parcel cut along its kerb. */
+export function platReachedByKerb(plat: Plat, x: number, z: number): boolean {
+  return inBounds(x, z) && plat.kerbReached[tileIndex(x, z)] === 1;
 }
 
 /** Whether the plat reaches the tile: a street within the lot depth fronts it. */

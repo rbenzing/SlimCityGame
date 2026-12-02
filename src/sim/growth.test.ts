@@ -3737,8 +3737,9 @@ describe('farmKindFor', () => {
   });
 });
 
-/** A served block of `zone` with one road off the grid, at 30 degrees, laid across it. */
-function zonedAlongACurve(zone: ZoneType = ZoneType.ResLow): GridState {
+/** A served block of `zone` with one road off the grid, at `degrees` (30 by default), laid across it. */
+function zonedAlongACurve(zone: ZoneType = ZoneType.ResLow, degrees = 30): GridState {
+  const turn = (degrees * Math.PI) / 180;
   const g = makeGrid();
   for (let z = 0; z < 20; z++) {
     for (let x = 0; x < 20; x++) {
@@ -3755,8 +3756,8 @@ function zonedAlongACurve(zone: ZoneType = ZoneType.ResLow): GridState {
   const a = addNode(net, { ...facts, x: 6000, z: 16000, height: 0 });
   const b = addNode(net, {
     ...facts,
-    x: Math.round(6000 + 20000 * Math.cos(Math.PI / 6)),
-    z: Math.round(16000 + 20000 * Math.sin(Math.PI / 6)),
+    x: Math.round(6000 + 20000 * Math.cos(turn)),
+    z: Math.round(16000 + 20000 * Math.sin(turn)),
     height: 0,
   });
   addSegment(net, { ...facts, a, b, h0: 0, h1: 0, control: null });
@@ -3945,3 +3946,31 @@ describe('the rest of the ladder on parcels cut along a curved street', () => {
     standOnRuns(g, registry, ['ind-1'], before);
   });
 });
+
+describe.each([ZoneType.Industrial, ZoneType.IndHeavy])(
+  'industry (zone %i) on ground beside a road off the grid',
+  (zone) => {
+    const shipped = (catalogData as { buildings: BuildingCatalogEntry[] }).buildings;
+    const works = shipped.filter((e) => e.zone === zone);
+
+    it.each([20, 45])(
+      'stands every building in a frame turned to the road, at %i degrees, or not at all',
+      (degrees) => {
+        const g = zonedAlongACurve(zone, degrees);
+        const registry = new BuildingRegistry(works);
+        const growth = new GrowthSystem(works, constantRng(0), alwaysTrue);
+        for (let pass = 0; pass < 64; pass++) {
+          growth.tick(g, registry, { res: 0, com: 0, ind: 1 }, 99, pass * GROWTH_INTERVAL);
+        }
+        const grown = registry.all();
+        expect(grown.length).toBeGreaterThan(0);
+        for (const inst of grown) {
+          expect(inst.frame, `${inst.catalogId} at ${inst.x},${inst.z}`).toBeDefined();
+          // The front runs along the road or against it, to within a degree.
+          const off = Math.abs(inst.frame!.heading - (degrees * Math.PI) / 180) % Math.PI;
+          expect(Math.min(off, Math.PI - off) * (180 / Math.PI)).toBeLessThanOrEqual(1);
+        }
+      },
+    );
+  },
+);
