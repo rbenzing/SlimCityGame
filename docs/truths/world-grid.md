@@ -175,7 +175,8 @@ Back to [the index](../GROUND-TRUTHS.md).
   reason, the ghost refuses it through the same predicate, and a building an
   older save holds off the street stays where it is; undoing its demolition
   puts it back. A zoned lot is grown, not placed, and keeps its own frontage
-  rule. — [municipal-services.md](../specs/municipal-services.md);
+  rule. A road off the grid writes no road tile: beside one a placed building
+  stands in a kerb frame instead `[R-world-070]`. — [municipal-services.md](../specs/municipal-services.md);
   `touchesStreet` in `src/world/grid.ts`, `PLACEMENT_REFUSALS` in
   `src/shared/placement.ts`, `cmdPlaceBuilding` in `src/sim/worker.entry.ts`
 - [R-world-050] A placed building fronts its street: the edge its door, drive and car

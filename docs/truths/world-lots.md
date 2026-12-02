@@ -124,3 +124,34 @@ Back to [the index](../GROUND-TRUTHS.md).
   [lots-and-land.md](../specs/lots-and-land.md#the-plat-is-cut-from-the-street);
   `yardRowsBehind` in `src/world/yard.ts`, `detachedYard` in
   `src/render/houselot.ts`
+
+- [R-world-070] Beside a road off the grid a placed building stands in a kerb frame, the
+  frame a parcel has `[R-world-040]`: its front line on the right-of-way
+  edge, turned to the road's heading at the middle of its frontage, on a
+  road that carries general traffic at grade. The ghost takes the nearest
+  kerb within the building's depth plus one tile of the cursor, centres the
+  frontage on the cursor and slides it clear of a junction's clearance; a
+  grid street it can front wins. The front line never lies inside the right
+  of way and never more than `MAX_FRONT_GAP_M` (1 m) from it. The worker
+  checks every frame it is sent by the predicate the ghost asks and refuses
+  with the same sentence. A kind that needs track or a shore, and the four
+  off-street kinds, are never framed. Every placed building was once refused
+  beside every road off the grid, at 10° as at 75°. —
+  [kerb-placement.md](../specs/kerb-placement.md); `kerbFrameAt`,
+  `kerbFrameRefusal` in `src/world/kerbframe.ts`, `plopPose` in
+  `src/tools/tools.ts`, `cmdPlaceBuilding` in `src/sim/worker.entry.ts`
+
+- [R-world-071] No building's rectangle overlaps another's. A standing building blocks a
+  placement and a plat cut by its own rectangle (a framed building's frame
+  rectangle, a grid building's tiles), never by a parcel re-cut where it
+  stands: two turned rectangles can overlap and share no tile centre, and a
+  re-cut after the land value moves no longer falls where the building is. —
+  [kerb-placement.md](../specs/kerb-placement.md#rectangles-not-only-tiles),
+  [curved-parcels.md](../specs/curved-parcels.md); `platAlongKerbs` in
+  `src/world/plat.ts`
+
+- [R-world-072] Where the only street in reach of zoned ground is a road off the grid, a
+  building grows there in a framed parcel on that road's kerb or not at all,
+  industry included: never a grid box turned away from the road it uses. —
+  [curved-parcels.md](../specs/curved-parcels.md); `platAlongKerbs` in
+  `src/world/plat.ts`, `src/sim/growth.ts`

@@ -1,0 +1,99 @@
+# A placed building follows the street
+
+- **Status:** Agreed
+
+**Owns:** how a building the player places stands beside a road off the grid: the kerb frame under the cursor, where it fits, what the worker checks and what each refusal says. A zoned parcel's frame is [curved-parcels.md](curved-parcels.md); a placed building beside a grid street is [municipal-services.md](municipal-services.md).
+
+**Rules:**
+
+- Beside a road off the grid a placed building stands in a kerb frame: its front line on the right-of-way edge, turned to the road's heading at the middle of its frontage. `[R-world-070]`
+- The ghost takes the nearest kerb within reach of the cursor, centres the frontage on the cursor and slides it along the kerb to clear a junction. A grid street it can front wins. `[R-world-070]`
+- The worker checks the frame by the predicate the ghost asks, and refuses with the same sentence. It never trusts a frame it is sent. `[R-world-070]`
+- The frame claims the tiles whose centres lie in its rectangle, and every reader of a framed building reads it as it reads a framed parcel. `[R-world-040]`
+- The front line never lies inside the right of way and never more than 1 m from it: a bend sharper than that refuses the building, with its reason. `[R-world-070]`
+- No building's rectangle overlaps another's, placed or grown, framed or on the grid. `[R-world-071]`
+- A kind that needs track or a shore, and the four off-street kinds, are never framed.
+
+**Numbers:**
+
+| Constant | Value | Unit | Source |
+| -------- | ----- | ---- | ------ |
+| `MAX_FRONT_GAP_M` | 1 | m | dial: the gap the 8° run bend was set from ([curved-parcels.md](curved-parcels.md)); under the 1.3 m drive bound |
+| `PLOP_KERB_REACH_M` | the building's depth plus 20 | m | dial: one tile, the distance a grid ghost slides to its street |
+| Junction clearance | 6 plus the junction's half width | m | `DRIVE_CORNER_CLEARANCE_M`, [Minneapolis](../sources/curved-parcels.md) |
+| Tightest kerb radius a 20 m front takes | 50 | m | geometry: `w² / 8R ≤ 1` |
+| The same for a 40 m front | 200 | m | geometry |
+| The same for a 60 m front | 450 | m | geometry |
+| Roads a frame fronts | every class but a motorway, a ramp, rail and a tram guideway, at grade | — | `[R-world-049]` |
+
+**Refusals** (`PLACEMENT_REFUSALS`, one table for the ghost and the worker):
+
+| Code | Sentence | When |
+| ---- | -------- | ---- |
+| `needsStreet` | It needs a street beside it. | No grid street fronts it and no kerb is in reach |
+| `kerbTooShort` | There is not enough kerb here between the junctions. | The frontage does not fit between the two clearances of one segment |
+| `roadBends` | The road bends too sharply for it here. | The front line would leave the kerb by more than 1 m |
+| `occupied` | Something already stands here. | A claimed tile or the rectangle meets a building or another road |
+| `water`, `steep`, `offMap` | as on the grid | A claimed tile is wet, too steep or off the map |
+
+**Code:**
+
+- `src/world/kerbframe.ts` `kerbFrameAt`, `kerbFrameRefusal`: the frame under a point for an entry, and why a frame cannot stand; the one predicate the ghost and the worker ask.
+- `src/world/plat.ts` `frameOnKerb`, `kerbChordM`, `polygonsOverlap`: the kerb frame and the rectangle test, shared with the plat.
+- `src/shared/lotframe.ts` `frameCorners`, `claimedTiles`: the rectangle and the tiles it claims.
+- `src/tools/tools.ts` `plopPose`: tries the grid pose first, then the kerb frame.
+- `src/sim/worker.entry.ts` `cmdPlaceBuilding`: a placed building with a frame is checked by `kerbFrameRefusal` in place of `touchesStreet` and `frontTouchesStreet`.
+- `src/app/clientgrid.ts`: the mirror answers the same predicate for the ghost.
+- `src/shared/placement.ts` `PLACEMENT_REFUSALS`: the sentences.
+
+**Tests:**
+
+- `tests/interaction/angledlots.test.ts` — beside roads at 30° and 45°: a building of every civic family is accepted where the ghost shows it valid, faces the road, stands clear of the footway, and its drive joins the carriageway; the ghost never asks for a street with one a few metres away.
+- `src/world/kerbframe.test.ts` — the frame at 10° to 75° on either side; the junction slide; each refusal by its code; a frame the tool would never send is refused by the worker.
+- The `lots` shot series — placed buildings beside roads at 20°, 45° and 60°, from above and oblique.
+
+**Open:**
+
+- A station, a tram depot and a shore kind stand beside a grid street only: track and shore are read from grid tiles.
+- A frontage never spans a node, so a road drawn in short pieces holds only what fits one piece.
+- On a bend the front line may stand up to 1 m off the kerb; the drive and footway are not stretched to close it.
+
+## Why the rules are what they are
+
+### What the player gets
+
+Lay a road at any angle, pick a police station, and move the cursor to either side of the road. The ghost turns square to the road, sits with its front on the back of the footway, and follows the cursor along the kerb. Click and it stands there, its door, drive and car-park entry on the road.
+
+Before this a placed building was a rectangle of whole tiles that needed a grid road tile beside it. A road off the grid writes no road tile `[R-roads-017]`, so every such building was refused at every angle, 10° as surely as 75°. The tiles under the road refused it as occupied and the tiles beyond said it had no street, with the street a few metres away.
+
+### The frame is the parcel's frame
+
+A zoned parcel beside such a road already stands in a frame, and placing, bulldozing, undo, saves, levelling, the service network and the kit renderers already read one. A placed building takes the same frame, so nothing downstream learns a second shape. Its width and depth are the catalog footprint with the front on the frame's street edge.
+
+### Where the frame goes
+
+1. **The kerb.** Of the roads off the grid that carry general traffic at grade, take the kerb whose line is nearest the cursor, on the cursor's side of the centre line, within the building's depth plus one tile.
+2. **Along it.** The frontage is centred on the cursor's foot on the kerb, then slid along the kerb until it lies between the two junction clearances. A frontage longer than that stretch is `kerbTooShort`.
+3. **Square to it.** The heading is the road's at the frontage's middle. The frame is then moved back until no kerb sample along the frontage lies inside the rectangle; if any sample is then more than 1 m in front of it, the road `roadBends`.
+4. **Clear.** Every claimed tile is on the map, dry, buildable, and free of buildings, grid roads and any other road's footprint; the rectangle overlaps no standing building's rectangle. The fronted road's own band always holds the kerb tile, as it does for a parcel.
+
+A grid street wins where both are in reach, as the grid plat runs before the kerb plat: a town laid on the grid places exactly as it did.
+
+### The worker decides
+
+Commands are the only way the world changes, so the worker runs the same predicate on the frame it is sent and refuses a frame that fronts no kerb, whatever sent it. A demolition's undo stands a building back in its frame unchecked, as it stands a grid building back off the street.
+
+### Bends
+
+A rectangle against a curve either pokes into the road or leaves a gap. The frame is moved back out of the right of way first, and the gap that leaves is capped at 1 m, which is the figure the plat's 8° run bend was set from and is inside the bound a drive's kerb end is tested to. A 20 m front therefore stands on a bend down to a 50 m radius and a 60 m front needs 450 m. Past that the building is refused with the reason, and a straight road at any angle takes every building.
+
+### Rectangles, not only tiles
+
+Two turned rectangles can overlap in area and share no tile centre, so the tile test alone lets a building stand on its neighbour's ground. Every placement and every plat cut tests rectangles against the buildings standing: a framed building's frame rectangle and a grid building's tiles `[R-world-071]`.
+
+## Decided
+
+- The frame under the cursor, over a lattice of civic plots drawn along the kerb: the player places anywhere the kerb allows, and no civic frontage standard is needed.
+- The frame, over counting a road off the grid as a street for a grid rectangle: that building would stand up to 45° off its road.
+- Refuse on a sharp bend with a reason, over bending the plot: every kit is a rectangle.
+- A grid street wins over a kerb in reach, so nothing on a grid town moves.
