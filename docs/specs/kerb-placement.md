@@ -1,6 +1,6 @@
 # A placed building follows the street
 
-- **Status:** Agreed
+- **Status:** Built
 
 **Owns:** how a building the player places stands beside a road off the grid: the kerb frame under the cursor, where it fits, what the worker checks and what each refusal says. A zoned parcel's frame is [curved-parcels.md](curved-parcels.md); a placed building beside a grid street is [municipal-services.md](municipal-services.md).
 
@@ -65,6 +65,7 @@ A frame sent to the worker that fronts no kerb, or is turned off the road, is `n
 - `tests/interaction/angledlots.test.ts` — beside roads at 30° and 45°: a building of every civic family is accepted where the ghost shows it valid, faces the road, stands clear of the footway, and its drive joins the carriageway; the ghost never asks for a street with one a few metres away.
 - `src/world/kerbframe.test.ts` — the frame at 10° to 75° on either side; the junction slide; each refusal by its code; a frame the tool would never send is refused by the worker.
 - `tests/interaction/kerbplace.test.ts` — at 30° and 45° a framed plant, tower, police and fire station, clinic, school, park and bus depot stand and serve the road; bulldoze, undo, redo and a save keep the frame; the plot is levelled to the road on a slope.
+- `tests/interaction/angledtown.test.ts` — one road at 20°, 45° or 60° and no grid street anywhere: a plant and a tower placed by the tool, low residential painted, and the houses grow in frames facing the road, powered and watered.
 - `tests/interaction/plopleveling.test.ts` — on a 30° road climbing 1 m in 20 m a station, a school and a park seat their body on their pad, and the pad never lies below the footway's highest front point.
 - `tests/interaction/plopghost.test.ts` — the ghost on both sides of a 30° road; a click stands what the ghost showed and undo clears it; the junction slide; the grid street winning; each refusal's sentence at the cursor.
 - `src/render/placedframe.test.ts` — thirty kits at 20°, 30°, 45° and 60°: every part inside the frame's rectangle, the front parts on the street half, the civic crossing, the airport's plate and terminal, the walker's band, the outline.

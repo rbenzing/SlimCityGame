@@ -88,5 +88,7 @@ The runner prints a `page:` block for each series: backend, graphics adapter, co
 - Copy the smallest series of the same type in `tools/shots/series/<type>/`.
 - Before cutting a frame, look for its citation: `grep -rn "<series>/<frame>" docs`.
 - Shared work belongs in `tools/shots/lib/`: opening the game, finding flat ground, laying a street, placing and checking subjects, the views. A series holds data and details, not setup.
+- A script that drives the real controls ends every drag above the dock (its top is about 708 px of an 800 px page): a pointer released over it never reaches the canvas, so a road shows as a preview and is never laid.
+- Check that a road off the grid exists from the road network, never from `roadTier`: it writes no road tile. `buildSite` lays a grid street, so a scene that must have none builds its own ground.
 
 **Code:** `tools/shots/run.mjs` the runner; `tools/shots/lib/series.mjs` the series and its runner, `views.mjs` the views, `site.mjs` the ground and the street, `session.mjs` the page, `camera.mjs` the camera and `cleanShot`, `sheet.mjs` the sheets, `tops.mjs` the drawn tops; `roads.mjs`, `civic.mjs` and `zoned.mjs` each type's scenes.
