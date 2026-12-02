@@ -38,7 +38,10 @@ import {
   InstancedSlotPool,
   massingLifecycleTint,
   SetbackBox,
+  ZERO_FRONTAGE_SETBACK,
 } from './massing';
+import { framedBodyPlacement } from './houselot';
+import type { KerbCreditOf } from './lotplan';
 import { materialHex } from './palette';
 import {
   isApartmentEntry,
@@ -172,7 +175,7 @@ export function computePropPlacement(
 export function rotateLocalOffset(
   x: number,
   z: number,
-  rotation: 0 | 1 | 2 | 3,
+  rotation: number,
 ): { x: number; z: number } {
   const theta = rotation * (Math.PI / 2);
   const cos = Math.cos(theta);
@@ -393,6 +396,8 @@ export class RoofPropRenderer {
   /** The stalls the streets paint, which a car park counts toward its code; null credits none. */
   private readonly kerb: KerbSurroundings | null;
   private readonly catalogById: Map<string, BuildingCatalogEntry>;
+  /** The kerb stalls a framed lot's frontage earns, which decide where its body stands. */
+  private readonly kerbCreditOf: KerbCreditOf | null;
   private readonly warningLightMaterial: THREE.MeshLambertMaterial;
   /** 0 (day) .. 1 (night): what the prop bodies shade by. */
   private readonly nightFactorUniform = uniform(0);
@@ -405,7 +410,9 @@ export class RoofPropRenderer {
     catalog: BuildingCatalogEntry[],
     roadAt?: (x: number, z: number) => boolean,
     kerb: KerbSurroundings | null = null,
+    kerbCreditOf: KerbCreditOf | null = null,
   ) {
+    this.kerbCreditOf = kerbCreditOf;
     this.heightAt = heightAt;
     this.roadAt = roadAt ?? ((): boolean => false);
     this.kerb = kerb;
@@ -485,7 +492,7 @@ export class RoofPropRenderer {
     worldX: number,
     worldY: number,
     worldZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
     size: PropSize,
     colorHex: number,
     tint: readonly [number, number, number],
@@ -541,15 +548,23 @@ export class RoofPropRenderer {
 
     // Same frontage setback as the body renderers so com/ind rooftop clutter
     // stays on the set-back roof instead of floating over the parking bays.
-    const frontage = frontageSetbackFor(
-      entry,
-      building.x,
-      building.z,
-      this.roadAt,
-      NO_STREETS,
-      building.rotation,
-      this.kerb,
-    );
+    // A building on a curve stands where its parcel's frame seats it, turned with it: its
+    // roof's props are laid in that turned frame, in quarter turns of a fraction.
+    const seat = building.frame
+      ? framedBodyPlacement(building.frame, entry, NO_STREETS, this.kerbCreditOf)
+      : null;
+    const turn = seat ? seat.yaw / (Math.PI / 2) : building.rotation;
+    const frontage = seat
+      ? ZERO_FRONTAGE_SETBACK
+      : frontageSetbackFor(
+          entry,
+          building.x,
+          building.z,
+          this.roadAt,
+          NO_STREETS,
+          building.rotation,
+          this.kerb,
+        );
     const { boxes } = computeSetbacks(entry, building.id, frontage);
     const topBox = boxes[boxes.length - 1]!;
     const { floors } = deriveFacadeParams(entry, building.id);
@@ -557,18 +572,20 @@ export class RoofPropRenderer {
     const tint = massingLifecycleTint(building.state);
 
     const lot = footprintForRotation(entry, building.rotation);
-    const centerX = (building.x + lot.w / 2) * TILE_METERS + frontage.centerXM;
-    const centerZ = (building.z + lot.d / 2) * TILE_METERS + frontage.centerZM;
+    const centerX = seat ? seat.x : (building.x + lot.w / 2) * TILE_METERS + frontage.centerXM;
+    const centerZ = seat ? seat.z : (building.z + lot.d / 2) * TILE_METERS + frontage.centerZM;
     // Match BuildingInstancer's seat — the highest ground under the base tier
     // itself — so roof props land on the actual roof plane on sloped lots.
-    const groundY = maxHeightUnderBody(
-      this.heightAt,
-      centerX,
-      centerZ,
-      boxes[0]!.w,
-      boxes[0]!.d,
-      building.rotation,
-    );
+    const groundY = seat
+      ? maxHeightUnderBody(this.heightAt, centerX, centerZ, seat.boundsW, seat.boundsD, 0)
+      : maxHeightUnderBody(
+          this.heightAt,
+          centerX,
+          centerZ,
+          boxes[0]!.w,
+          boxes[0]!.d,
+          building.rotation,
+        );
     const roofY = groundY + topBox.yOffset + topBox.h;
 
     const slots = emptySlots();
@@ -580,13 +597,13 @@ export class RoofPropRenderer {
     const color = kind === 'ac' ? AC_COLOR : VENT_COLOR;
     for (let i = 0; i < count; i++) {
       const local = computePropPlacement(topBox, building.id, i);
-      const rotated = rotateLocalOffset(local.x, local.z, building.rotation);
+      const rotated = rotateLocalOffset(local.x, local.z, turn);
       const slot = this.place(
         kind,
         centerX + rotated.x,
         roofY,
         centerZ + rotated.z,
-        building.rotation,
+        turn,
         size,
         color,
         tint,
@@ -597,21 +614,12 @@ export class RoofPropRenderer {
     // --- occasional antenna (2+ floors only), warning light at its tip -----------
     if (floors >= MIN_FLOORS_FOR_AC && hasAntenna(building.id)) {
       const local = computePropPlacement(topBox, building.id, ANTENNA_PLACEMENT_INDEX);
-      const rotated = rotateLocalOffset(local.x, local.z, building.rotation);
+      const rotated = rotateLocalOffset(local.x, local.z, turn);
       const worldX = centerX + rotated.x;
       const worldZ = centerZ + rotated.z;
 
       slots.antenna.push(
-        this.place(
-          'antenna',
-          worldX,
-          roofY,
-          worldZ,
-          building.rotation,
-          ANTENNA_SIZE,
-          ANTENNA_COLOR,
-          tint,
-        ),
+        this.place('antenna', worldX, roofY, worldZ, turn, ANTENNA_SIZE, ANTENNA_COLOR, tint),
       );
       slots.warningLight.push(this.placeWarningLight(worldX, roofY + ANTENNA_SIZE.h, worldZ));
     }
@@ -620,36 +628,27 @@ export class RoofPropRenderer {
     if (entry.category === 'ind') {
       if (hasSmokestack(entry)) {
         const local = computeCornerOffset(topBox, smokestackCorner(building.id));
-        const rotated = rotateLocalOffset(local.x, local.z, building.rotation);
+        const rotated = rotateLocalOffset(local.x, local.z, turn);
         const worldX = centerX + rotated.x;
         const worldZ = centerZ + rotated.z;
         const stack = smokestackSize(entry);
 
         slots.smokestack.push(
-          this.place(
-            'smokestack',
-            worldX,
-            roofY,
-            worldZ,
-            building.rotation,
-            stack,
-            SMOKESTACK_COLOR,
-            tint,
-          ),
+          this.place('smokestack', worldX, roofY, worldZ, turn, stack, SMOKESTACK_COLOR, tint),
         );
         slots.warningLight.push(this.placeWarningLight(worldX, roofY + stack.h, worldZ));
       }
 
       if (hasSiloCluster(entry)) {
         for (const local of computeSiloClusterPlacements(topBox, building.id)) {
-          const rotated = rotateLocalOffset(local.x, local.z, building.rotation);
+          const rotated = rotateLocalOffset(local.x, local.z, turn);
           slots.silo.push(
             this.place(
               'silo',
               centerX + rotated.x,
               roofY,
               centerZ + rotated.z,
-              building.rotation,
+              turn,
               SILO_SIZE,
               SILO_COLOR,
               tint,
