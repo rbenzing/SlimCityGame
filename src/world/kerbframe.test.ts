@@ -179,6 +179,30 @@ describe('the frame slides clear of a junction', () => {
   });
 });
 
+describe('a one-tile kind slides to a spot that holds a tile', () => {
+  const a = { x: 800, z: 800 };
+  describe.each([10, 20, 30, 45, 60, 75])('on a road laid at %i degrees', (deg) => {
+    const { source } = lay([[a, along(a, deg, 220)]]);
+    it.each(['water-tower', 'small-park'])(
+      'gives the %s a frame at every pointer position, both sides',
+      (id) => {
+        const entry = entryOf(id);
+        for (const side of [1, -1]) {
+          for (let s = CLEARANCE; s <= 220 - CLEARANCE; s += 5) {
+            const at = beside(along(a, deg, s), deg, side * (HALF + 8));
+            const r = kerbFrameAt(source, entry, at, []);
+            expect(r.ok, `${id} ${deg} deg side ${side} at ${s} m`).toBe(true);
+            if (r.ok) {
+              expect(r.tiles.length).toBeGreaterThan(0);
+              expect(kerbFrameRefusal(source, entry, r.frame, [])).toBeNull();
+            }
+          }
+        }
+      },
+    );
+  });
+});
+
 describe('each refusal says its own sentence', () => {
   const a = { x: 800, z: 800 };
   const b = along(a, 30, 200);

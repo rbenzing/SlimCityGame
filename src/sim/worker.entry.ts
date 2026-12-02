@@ -245,7 +245,7 @@ import { FieldSim } from './fields';
 import { footprintForRotation } from '../shared/footprint';
 import { PLACEMENT_REFUSALS } from '../shared/placement';
 import { BuildingRegistry, settleBuildingDelta, standingTiles } from './buildings';
-import { kerbFrameRefusal } from '../world/kerbframe';
+import { gridFootprintOverlapsFramed, kerbFrameRefusal } from '../world/kerbframe';
 import { platSourceOf } from '../world/plat';
 import { computeDemand, housingRoom, jobRoom } from './demand';
 import { GrowthSystem, levelReadTile, schoolsMissingAt, type GrowthSupply } from './growth';
@@ -4313,7 +4313,10 @@ class SimWorld implements WorkerSim {
             { grid: this.grid, kerbs },
             entry,
             frame,
-            this.registry.standingRectangles(),
+            this.registry.rectanglesNear(
+              frame,
+              Math.hypot(entry.footprint.w, entry.footprint.d) * TILE_METERS,
+            ),
           )
         : 'needsStreet';
       if (refusal !== null) return refused(PLACEMENT_REFUSALS[refusal]);
@@ -4325,6 +4328,19 @@ class SimWorld implements WorkerSim {
     const footprint = standingTiles(this.grid.size, x, z, w, d, frame);
     const blocker = footprintBlocker(this.grid, footprint, frame === undefined);
     if (blocker !== null) return refused(PLACEMENT_REFUSALS[blocker]);
+    // A rectangle of tiles can overlap a framed building's rectangle without
+    // sharing a tile with it. A demolition's undo stands back what stood.
+    if (frame === undefined && !restore) {
+      const middle = { x: (x + w / 2) * TILE_METERS, z: (z + d / 2) * TILE_METERS };
+      const framed = this.registry.rectanglesNear(
+        middle,
+        Math.hypot(w, d) * (TILE_METERS / 2),
+        true,
+      );
+      if (gridFootprintOverlapsFramed(x, z, w, d, framed)) {
+        return refused(PLACEMENT_REFUSALS.occupied);
+      }
+    }
     // A building stands beside a street; only a kind marked off-street, which
     // a power line or a pipe reaches instead, goes without. A demolition's undo
     // stands back what stood, street or none.

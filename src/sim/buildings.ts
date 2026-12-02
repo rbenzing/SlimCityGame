@@ -252,11 +252,21 @@ export class BuildingRegistry {
     return this.instances.get(id);
   }
 
-  /** The rectangle of every building standing, in metres: a framed building's frame, a grid building's tiles. */
-  standingRectangles(): WorldPoint[][] {
+  /**
+   * The rectangles, in metres, of the buildings standing within `reachM` of
+   * `at`: a framed building's frame, a grid building's tiles (only the framed
+   * ones when `framedOnly`). A building is skipped, before its corners are
+   * built, when its origin is further than its own diagonal plus `reachM`.
+   */
+  rectanglesNear(at: WorldPoint, reachM: number, framedOnly = false): WorldPoint[][] {
     const rects: WorldPoint[][] = [];
     for (const inst of this.instances.values()) {
+      if (framedOnly && inst.frame === undefined) continue;
       const { w, d } = this.footprints.get(inst.id) ?? { w: 1, d: 1 };
+      const origin = inst.frame ?? { x: inst.x * TILE_METERS, z: inst.z * TILE_METERS };
+      if (Math.hypot(origin.x - at.x, origin.z - at.z) > Math.hypot(w, d) * TILE_METERS + reachM) {
+        continue;
+      }
       rects.push(buildingCorners({ x: inst.x, z: inst.z, w, d, frame: inst.frame }));
     }
     return rects;

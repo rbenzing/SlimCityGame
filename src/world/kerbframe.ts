@@ -15,7 +15,14 @@
 import { TILE_METERS } from '../shared/constants';
 import { footprintForRotation } from '../shared/footprint';
 import { NO_SENSORS, frontSideOf } from '../shared/kitfront';
-import { claimedTiles, frameCorners, toLocal, toWorld, type WorldPoint } from '../shared/lotframe';
+import {
+  buildingCorners,
+  claimedTiles,
+  frameCorners,
+  toLocal,
+  toWorld,
+  type WorldPoint,
+} from '../shared/lotframe';
 import type { PlacementRefusal } from '../shared/placement';
 import {
   SAMPLE_STEP_M,
@@ -33,6 +40,7 @@ import {
 import { GROUND_HUGGING_LIFT_M, footprintBlocker, type PlaceGround } from './grid';
 import {
   DRIVE_CORNER_CLEARANCE_M,
+  KERB_CUT_STEP_M,
   frameOnKerb,
   junctionHalfWidthM,
   nearestKerb,
@@ -266,18 +274,57 @@ export function kerbFrameAt(
 
   const stretch = kerbStretch(source, c);
   if (stretch.to - stretch.from < lot.w) return { ok: false, refusal: 'kerbTooShort' };
-  const s = Math.max(stretch.from, Math.min(stretch.to - lot.w, c.near.s - lot.w / 2));
-  const front = frameOnKerb(c.kerb, c.side, s, lot.w);
+  const s0 = Math.max(stretch.from, Math.min(stretch.to - lot.w, c.near.s - lot.w / 2));
 
-  // Back out of the road: until no kerb sample along the frontage lies in the lot.
-  const fit = frontFit(c.kerb, front, lot.w);
+  // Under the pointer first; a rectangle that holds no tile centre slides along
+  // the kerb, nearest first and alternating sides, to the first spot that holds
+  // one. Every other refusal stands where it is found.
+  const reach = Math.floor(TILE_METERS / KERB_CUT_STEP_M);
+  for (let n = 0; n <= 2 * reach; n++) {
+    const offset = Math.ceil(n / 2) * KERB_CUT_STEP_M * (n % 2 === 1 ? 1 : -1);
+    const s = s0 + offset;
+    if (s < stretch.from || s > stretch.to - lot.w) continue;
+    const frame = frameAlong(c, lot.w, s);
+    if (frame === null) {
+      if (n === 0) return { ok: false, refusal: 'roadBends' };
+      continue;
+    }
+    if (claimedTiles(frame, lot.w, lot.d, source.grid.size).length === 0) continue;
+    const ground = groundOf(source, frame, lot, c.seg, standing);
+    if ('refusal' in ground) return { ok: false, refusal: ground.refusal };
+    return { ok: true, frame, w: lot.w, d: lot.d, tiles: ground.tiles, seg: c.seg, side: c.side };
+  }
+  return { ok: false, refusal: 'blocked' };
+}
+
+/**
+ * The frame of a frontage `wM` wide from arc length `s` along a kerb, moved
+ * back out of the right of way until no kerb sample along the frontage lies in
+ * the lot; null where the kerb then lies more than `MAX_FRONT_GAP_M` in front.
+ */
+function frameAlong(c: KerbCandidate, wM: number, s: number): ParcelFrame | null {
+  const front = frameOnKerb(c.kerb, c.side, s, wM);
+  const fit = frontFit(c.kerb, front, wM);
   const back = Math.max(0, fit.inside);
-  if (fit.gap + back > MAX_FRONT_GAP_M + LINE_SLACK_M) return { ok: false, refusal: 'roadBends' };
-  const frame = back === 0 ? front : toWorldFrame(front, back);
+  if (fit.gap + back > MAX_FRONT_GAP_M + LINE_SLACK_M) return null;
+  return back === 0 ? front : toWorldFrame(front, back);
+}
 
-  const ground = groundOf(source, frame, lot, c.seg, standing);
-  if ('refusal' in ground) return { ok: false, refusal: ground.refusal };
-  return { ok: true, frame, w: lot.w, d: lot.d, tiles: ground.tiles, seg: c.seg, side: c.side };
+/**
+ * Whether a rectangle of whole tiles, `w` by `d` from tile (x, z), overlaps
+ * the rectangle of a building in a kerb frame, by area: the framed one can
+ * overhang tiles whose centres it does not hold, so tiles alone miss it.
+ * `framed` are the rectangles of the framed buildings near it.
+ */
+export function gridFootprintOverlapsFramed(
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+  framed: readonly (readonly WorldPoint[])[],
+): boolean {
+  const corners = buildingCorners({ x, z, w, d });
+  return framed.some((q) => polygonsOverlap(corners, q));
 }
 
 /** The frame moved `by` metres into its lot. */
