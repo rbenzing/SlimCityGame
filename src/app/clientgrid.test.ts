@@ -564,6 +564,42 @@ describe('ClientGridMirror', () => {
     });
   });
 
+  describe('the rectangles of standing buildings', () => {
+    const framed = { ...instance(2, 30, 30), frame: { x: 610, z: 610, heading: 0.5 } };
+    beforeEach(() => {
+      mirror.applyBuildingDelta(
+        { added: [instance(1, 20, 20), framed], removed: [], updated: [] },
+        entryFor,
+      );
+    });
+
+    it('finds the ones within reach, and only those', () => {
+      const near = mirror.rectanglesNear({ x: 420, z: 410 }, 10);
+      expect(near).toHaveLength(1);
+      expect(near[0]![0]).toEqual({ x: 400, z: 400 });
+      expect(mirror.rectanglesNear({ x: 620, z: 620 }, 10)).toHaveLength(1);
+      expect(mirror.rectanglesNear({ x: 1500, z: 1500 }, 50)).toEqual([]);
+      expect(mirror.rectanglesNear({ x: 420, z: 410 }, 400)).toHaveLength(2);
+    });
+
+    it('finds only the framed ones when asked', () => {
+      expect(mirror.rectanglesNear({ x: 420, z: 410 }, 400, true)).toHaveLength(1);
+    });
+
+    it('forgets a building when it goes, and keeps the rest', () => {
+      mirror.applyBuildingDelta({ added: [], removed: [1], updated: [] }, entryFor);
+      expect(mirror.rectanglesNear({ x: 420, z: 410 }, 10)).toEqual([]);
+      expect(mirror.rectanglesNear({ x: 620, z: 620 }, 10)).toHaveLength(1);
+    });
+
+    it('refuses a grid footprint on a framed building, by area, and not one clear of it', () => {
+      expect(mirror.overlapsFramed([{ x: 30, z: 30 }])).toBe(true);
+      expect(mirror.overlapsFramed([{ x: 1, z: 1 }])).toBe(false);
+      // A grid building is no framed one.
+      expect(mirror.overlapsFramed([{ x: 20, z: 20 }])).toBe(false);
+    });
+  });
+
   describe('hasAdjacent', () => {
     const track = (x: number, z: number, tier: RoadTier) => ({
       x,

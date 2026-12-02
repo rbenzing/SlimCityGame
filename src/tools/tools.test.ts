@@ -8,6 +8,8 @@ import {
   ZoneType,
 } from '../shared/types';
 import type { BuildingCatalogEntry, Command, RoadSpec, TilePoint } from '../shared/types';
+import { PLACEMENT_REFUSALS } from '../shared/placement';
+import type { KerbFrameResult } from '../world/kerbframe';
 import {
   BRIDGE_COST_PER_METER_TILE,
   EXHUMATION_FEE_PER_INTERMENT,
@@ -920,6 +922,126 @@ describe('bulldoze tool', () => {
       tm.pointerUp(2, 1, 0);
       expect(sent).toHaveLength(0);
     });
+  });
+});
+
+describe('plop tool beside a road off the grid', () => {
+  const FRAME = { x: 410, z: 215, heading: 0.5 };
+  const framed = (): KerbFrameResult => ({
+    ok: true,
+    frame: FRAME,
+    w: 40,
+    d: 40,
+    tiles: [
+      { x: 21, z: 11 },
+      { x: 22, z: 11 },
+    ],
+    seg: 0,
+    side: 1,
+  });
+  /** An env where no grid street is in reach, and `kerb` is what the kerb predicate answers. */
+  function kerbEnv(kerb: KerbFrameResult | null): ReturnType<typeof makeEnv> & { asked: string[] } {
+    const made = makeEnv();
+    const asked: string[] = [];
+    made.env.frontingTurns = () => [];
+    made.env.kerbFrameAt = (id) => {
+      asked.push(id);
+      return kerb;
+    };
+    return { ...made, asked };
+  }
+
+  it('shows the frame the predicate found, on the tiles it claims', () => {
+    const { env, previews } = kerbEnv(framed());
+    const tm = new ToolManager(env);
+    tm.setTool('plop.police-station');
+    tm.pointerMove(20, 10, -1);
+    const p = previews.at(-1)!;
+    expect(p.valid).toBe(true);
+    expect(p.tiles).toEqual([
+      { x: 21, z: 11 },
+      { x: 22, z: 11 },
+    ]);
+    expect(p.frame).toEqual({ ...FRAME, w: 40, d: 40 });
+  });
+
+  it('sends the frame with its first tile, upright', () => {
+    const { env, sent } = kerbEnv(framed());
+    const tm = new ToolManager(env);
+    tm.setTool('plop.police-station');
+    tm.pointerDown(20, 10, 0);
+    tm.pointerUp(20, 10, 0);
+    expect(sent.at(-1)?.commands).toEqual([
+      {
+        kind: 'placeBuilding',
+        catalogId: 'police-station',
+        x: 21,
+        z: 11,
+        rotation: 0,
+        frame: FRAME,
+      },
+    ]);
+  });
+
+  it.each([
+    'kerbTooShort',
+    'roadBends',
+    'occupied',
+    'water',
+    'steep',
+    'offMap',
+    'blocked',
+  ] as const)('says the predicate\'s sentence for %s, never "Overlapping items"', (refusal) => {
+    const { env, previews } = kerbEnv({ ok: false, refusal });
+    const tm = new ToolManager(env);
+    tm.setTool('plop.police-station');
+    tm.pointerMove(20, 10, -1);
+    const p = previews.at(-1)!;
+    expect(p.valid).toBe(false);
+    expect(p.frame).toBeUndefined();
+    expect(p.invalidReason).toBe(PLACEMENT_REFUSALS[refusal]);
+  });
+
+  it('leaves the grid answer where no kerb is in reach', () => {
+    const { env, previews } = kerbEnv({ ok: false, refusal: 'needsStreet' });
+    env.canPlace = () => false;
+    env.placeRefusal = () => PLACEMENT_REFUSALS.needsStreet;
+    const tm = new ToolManager(env);
+    tm.setTool('plop.police-station');
+    tm.pointerMove(20, 10, -1);
+    expect(previews.at(-1)?.invalidReason).toBe(PLACEMENT_REFUSALS.needsStreet);
+  });
+
+  it('never asks the kerb where a grid street is fronted', () => {
+    const { env, previews, asked } = kerbEnv(framed());
+    env.frontingTurns = () => [{ rotation: 0, side: 'N' }];
+    const tm = new ToolManager(env);
+    tm.setTool('plop.police-station');
+    tm.pointerMove(20, 10, -1);
+    expect(asked).toEqual([]);
+    expect(previews.at(-1)?.frame).toBeUndefined();
+  });
+
+  it('never asks the kerb for a kind that needs track or a shore, or goes off-street', () => {
+    for (const extra of [{ requiresAdjacent: 'water' as const }, { offStreet: true as const }]) {
+      const { env, asked } = kerbEnv(framed());
+      env.entry = (id) => ({ ...CATALOG[id]!, ...extra });
+      const tm = new ToolManager(env);
+      tm.setTool('plop.police-station');
+      tm.pointerMove(20, 10, -1);
+      expect(asked).toEqual([]);
+    }
+  });
+
+  it('keeps Locked first and funds after the frame is found', () => {
+    const { env, previews } = kerbEnv(framed());
+    env.funds = () => 0;
+    const tm = new ToolManager(env);
+    tm.setTool('plop.police-station');
+    tm.pointerMove(20, 10, -1);
+    expect(previews.at(-1)?.valid).toBe(false);
+    expect(previews.at(-1)?.invalidReason).toBe('Insufficient funds');
+    expect(previews.at(-1)?.frame).toBeDefined();
   });
 });
 

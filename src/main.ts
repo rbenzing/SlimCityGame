@@ -2416,6 +2416,8 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
                 heightMeters: entry.height,
                 originTile: { x: minX, z: minZ },
               },
+              // Beside a road off the grid: the frame's own rectangle, not its tiles.
+              ...(preview.frame ? { frame: preview.frame } : {}),
             };
           }
         }
@@ -2450,20 +2452,19 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       // A stop stands on the street's side, never on a lot.
       if (isStopTool(tool)) return true;
       if (tool.startsWith('plop.')) {
-        return (
-          clientGrid.isFreeForPlop(tiles) &&
-          clientGrid.placeRefusal(catalogById.get(tool.slice('plop.'.length)), tiles, rotation) ===
-            null
-        );
+        return clientGrid.canPlop(catalogById.get(tool.slice('plop.'.length)), tiles, rotation);
       }
       if (tool in ROAD_TOOL_TO_TIER) return clientGrid.isClearOfBuildings(tiles);
       return true;
     },
     // The sentence the worker would refuse a plop with, for the cursor chip.
     placeRefusal: (catalogId, tiles, rotation) =>
-      clientGrid.isFreeForPlop(tiles)
-        ? clientGrid.placeRefusal(catalogById.get(catalogId), tiles, rotation)
-        : null,
+      clientGrid.plopRefusal(catalogById.get(catalogId), tiles, rotation),
+    // The frame a plop stands in beside a road off the grid, asked as the worker asks it.
+    kerbFrameAt: (catalogId, point) => {
+      const entry = catalogById.get(catalogId);
+      return entry ? clientGrid.kerbFrameAt(entry, point) : null;
+    },
     // The turns a plop fronts a street at, for the ghost to turn itself by.
     frontingTurns: (catalogId, x, z) => clientGrid.frontingTurns(catalogById.get(catalogId), x, z),
     // Terraform hooks: the Level tool's drag-start height sample (tile
