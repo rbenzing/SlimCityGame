@@ -1299,6 +1299,9 @@ export class ParkedCarRenderer {
    * and the road is already paved.
    */
   private applyRoadside(building: BuildingInstance, entry: BuildingCatalogEntry): void {
+    // A framed building fronts a free road, which has no grid kerb to read: the tiles
+    // its rectangle overhangs would name a grid road that is not its street.
+    if (building.frame) return;
     const allowance = roadsideAllowance(
       entry,
       building.x,
