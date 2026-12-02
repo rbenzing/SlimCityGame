@@ -64,6 +64,7 @@
 - `src/sim/network.ts` `standingTiles`: the tiles water, sewage and service readers use instead of `x, z, w, d`.
 - `kerblayout.ts` and `growth.ts`: the credit and the spawner named above.
 - `src/render/houselot.ts`, `buildingkit.ts`, `houses.ts`, `houseroofs.ts`, `roofprops.ts`: house parts, drive, walk, garage, yard, roof, car park and curb cut in the frame; `driveRoadTiles` keeps a lamp off the drive mouth.
+- `src/render/props.ts`, `massing.ts` `applyOne`: roof plant, stacks, silos and podiums seated through `framedBodyPlacement`; `src/shared/footprint.ts` `maxHeightOverTurnedRect`: the ground under the turned rectangle, not its bounding box.
 - `src/render/fencelines.ts` `trimFence`, `FenceBook`: a home's fence cut to its outline, its neighbours' lots, houses and drives, and roads; one fence on a shared line.
 - `src/render/parked.ts`, `pedestrians.ts`: the car on the drive and the walker's home anchor read the frame.
 - `src/render/zonegrid.ts`: the lens draws a framed parcel's outline turned.
@@ -76,6 +77,7 @@
 - `src/world/plat.kerbs.test.ts` — a 30° straight cut end to end with no shared claims; outer-bend chords above 10.7 m; inner-bend rectangles never overlap; nothing within the junction clearance; runs of two and three lots on a straight, none wider than one on a 40 m bend.
 - `src/sim/growth.test.ts` — a house spawns on a framed parcel with `frame` and rotation 0, claims its tiles and frees them on bulldoze; a save round-trips `frame`.
 - `src/render/frontage.test.ts`, `src/render/houselot.test.ts`, `src/shared/kerblayout.test.ts` — a framed building's body, drive kerb end and roof lie in the frame's rectangle; the kerb credit follows the parking lane.
+- `src/render/grownframe.test.ts` — twelve grown kinds at 20°, 45° and 60°: every roof prop and podium sits on its body in the frame (a stack once stood 12.5 m off a turned plant).
 - `src/render/fencelines.test.ts` — turned lots on an inner and an outer bend: no fence crosses a neighbour's outline, house, drive or fence; a shared line draws one run; arrival order changes nothing.
 - Browser check, the `lots` shot series — an S-bend zoned both sides from above and through the lens.
 

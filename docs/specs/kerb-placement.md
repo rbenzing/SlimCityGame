@@ -65,6 +65,7 @@ A frame sent to the worker that fronts no kerb, or is turned off the road, is `n
 - `tests/interaction/angledlots.test.ts` — beside roads at 30° and 45°: a building of every civic family is accepted where the ghost shows it valid, faces the road, stands clear of the footway, and its drive joins the carriageway; the ghost never asks for a street with one a few metres away.
 - `src/world/kerbframe.test.ts` — the frame at 10° to 75° on either side; the junction slide; each refusal by its code; a frame the tool would never send is refused by the worker.
 - `tests/interaction/kerbplace.test.ts` — at 30° and 45° a framed plant, tower, police and fire station, clinic, school, park and bus depot stand and serve the road; bulldoze, undo, redo and a save keep the frame; the plot is levelled to the road on a slope.
+- `tests/interaction/plopleveling.test.ts` — on a 30° road climbing 1 m in 20 m a station, a school and a park seat their body on their pad, and the pad never lies below the footway's highest front point.
 - `tests/interaction/plopghost.test.ts` — the ghost on both sides of a 30° road; a click stands what the ghost showed and undo clears it; the junction slide; the grid street winning; each refusal's sentence at the cursor.
 - `src/render/placedframe.test.ts` — thirty kits at 20°, 30°, 45° and 60°: every part inside the frame's rectangle, the front parts on the street half, the civic crossing, the airport's plate and terminal, the walker's band, the outline.
 - `tests/interaction/plopdraw.test.ts` — eight civic kinds at 30° and 45° face the road within 5°, stand clear of the footway, and their crossing meets the kerb within 1.3 m.
@@ -75,6 +76,7 @@ A frame sent to the worker that fronts no kerb, or is turned off the road, is `n
 - A station, a tram depot and a shore kind stand beside a grid street only: track and shore are read from grid tiles.
 - A frontage never spans a node, so a road drawn in short pieces holds only what fits one piece.
 - On a bend the front line may stand up to 1 m off the kerb; the drive and footway are not stretched to close it.
+- On a road climbing 1 m in 20 m the flat plot stands 0.01 to 0.32 m above the footway at its highest front corner and 1.3 to 2.9 m above it at the lowest, as a grid plot does by `[R-world-051]`; the drive meets the footway at the high corner only.
 - A farm's field and a level-up that grows its footprint are not tested against a turned neighbour's rectangle `[R-world-071]`.
 
 ## Why the rules are what they are
