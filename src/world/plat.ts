@@ -400,7 +400,7 @@ const KERB_PLATTED_ZONES: readonly ZoneType[] = [
 ];
 
 /** The corner clearance a drive keeps from a junction, metres. */
-const DRIVE_CORNER_CLEARANCE_M = 6;
+export const DRIVE_CORNER_CLEARANCE_M = 6;
 /** The least frontage a parcel has at the kerb, metres: 35 ft. */
 export const MIN_KERB_FRONTAGE_M = 10.7;
 /** How far the cut advances along the kerb when no parcel stands, metres. */
@@ -409,7 +409,7 @@ const KERB_CUT_STEP_M = 2;
 const KERB_REACH_M = MAX_DEPTH * TILE_METERS;
 
 /** The kerb at arc length `s`: the samples either side blended, with the nearer one's heading. */
-function kerbAt(kerb: readonly KerbSample[], s: number): KerbSample {
+export function kerbAt(kerb: readonly KerbSample[], s: number): KerbSample {
   let hi = 1;
   while (hi < kerb.length - 1 && kerb[hi]!.s < s) hi++;
   const a = kerb[hi - 1]!;
@@ -425,7 +425,7 @@ function kerbAt(kerb: readonly KerbSample[], s: number): KerbSample {
 }
 
 /** The kerb sample nearest a world point. */
-function nearestKerb(kerb: readonly KerbSample[], p: WorldPoint): KerbSample {
+export function nearestKerb(kerb: readonly KerbSample[], p: WorldPoint): KerbSample {
   let best = kerb[0]!;
   let bestD = Infinity;
   for (const k of kerb) {
@@ -446,7 +446,7 @@ export function kerbChordM(kerb: readonly KerbSample[], frame: ParcelFrame, w: n
 }
 
 /** Whether two convex polygons overlap by more than a shared edge: the separating axis test. */
-function polygonsOverlap(p: readonly WorldPoint[], q: readonly WorldPoint[]): boolean {
+export function polygonsOverlap(p: readonly WorldPoint[], q: readonly WorldPoint[]): boolean {
   const axes: WorldPoint[] = [];
   for (const shape of [p, q]) {
     for (let i = 0; i < shape.length; i++) {
@@ -476,7 +476,7 @@ function polygonsOverlap(p: readonly WorldPoint[], q: readonly WorldPoint[]): bo
 }
 
 /** The half width of the widest road at a node: how far its junction reaches along each arm. */
-function junctionHalfWidthM(kerbs: KerbSource, node: number): number {
+export function junctionHalfWidthM(kerbs: KerbSource, node: number): number {
   let half = 0;
   for (const seg of segmentsAt(kerbs.net, node)) half = Math.max(half, kerbs.halfWidthM(seg));
   return half;
@@ -487,7 +487,12 @@ function junctionHalfWidthM(kerbs: KerbSource, node: number): number {
  * front-left corner as seen from the street, turned to the road's heading at
  * the frontage's middle and facing away from the road.
  */
-function frameOnKerb(kerb: readonly KerbSample[], side: 1 | -1, s: number, w: number): ParcelFrame {
+export function frameOnKerb(
+  kerb: readonly KerbSample[],
+  side: 1 | -1,
+  s: number,
+  w: number,
+): ParcelFrame {
   const heading = kerbAt(kerb, s + w / 2).heading;
   const from = kerbAt(kerb, s);
   // Local v runs to the left of the heading, which on the left kerb is away

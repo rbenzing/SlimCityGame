@@ -5,7 +5,7 @@
  */
 import { inBounds, TILE_METERS, tileIndex } from '../shared/constants';
 import { footprintForRotation, type Footprint } from '../shared/footprint';
-import { claimedTiles, frameCorners } from '../shared/lotframe';
+import { buildingCorners, claimedTiles, frameCorners, type WorldPoint } from '../shared/lotframe';
 import { clampedVacancies, occupiedResidents } from '../shared/occupancy';
 import { BuildingState } from '../shared/types';
 import type {
@@ -252,6 +252,16 @@ export class BuildingRegistry {
     return this.instances.get(id);
   }
 
+  /** The rectangle of every building standing, in metres: a framed building's frame, a grid building's tiles. */
+  standingRectangles(): WorldPoint[][] {
+    const rects: WorldPoint[][] = [];
+    for (const inst of this.instances.values()) {
+      const { w, d } = this.footprints.get(inst.id) ?? { w: 1, d: 1 };
+      rects.push(buildingCorners({ x: inst.x, z: inst.z, w, d, frame: inst.frame }));
+    }
+    return rects;
+  }
+
   all(): BuildingInstance[] {
     return Array.from(this.instances.values());
   }
@@ -343,6 +353,9 @@ export class BuildingRegistry {
       const entry = this.catalogIndex.get(inst.catalogId);
       const stored = this.footprints.get(id);
       if (!entry || entry.zone !== undefined || !stored) continue;
+      // A framed building stands on the tiles its frame claims, not on a
+      // rectangle from its origin, so there is no rectangle to cut back.
+      if (inst.frame !== undefined) continue;
       const now = footprintForRotation(entry, inst.rotation);
       if (now.w === stored.w && now.d === stored.d) continue;
       if (now.w > stored.w || now.d > stored.d) continue;

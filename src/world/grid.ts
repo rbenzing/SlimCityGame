@@ -576,7 +576,7 @@ function buildableWithSlope(g: SlopeGround, x: number, z: number, maxSlope: numb
  * (edge/corner tiles simply have fewer of them) is within MAX_BUILD_SLOPE.
  * Does not consider roads/buildings — see canPlaceFootprint for that.
  */
-export function isBuildable(g: GridState, x: number, z: number): boolean {
+export function isBuildable(g: SlopeGround, x: number, z: number): boolean {
   return buildableWithSlope(g, x, z, MAX_BUILD_SLOPE);
 }
 
@@ -640,6 +640,12 @@ export function canPlaceTiles(g: GridState, tiles: readonly TilePoint[]): boolea
   return tiles.length > 0 && tiles.every((t) => tilePlaceable(g, t.x, t.z, false));
 }
 
+/** What the placement rules read of a grid: the client's mirror has it as well as the world. */
+export type PlaceGround = Pick<
+  GridState,
+  'size' | 'height' | 'water' | 'roadTier' | 'roadFootprint' | 'buildingId'
+>;
+
 /** Why a footprint cannot stand on the ground it covers; null when it can. */
 export type FootprintBlocker = 'offMap' | 'water' | 'steep' | 'occupied';
 
@@ -649,7 +655,7 @@ export type FootprintBlocker = 'offMap' | 'water' | 'steep' | 'occupied';
  * map's edge, water, a slope, then a road or building already there.
  */
 export function footprintBlocker(
-  g: GridState,
+  g: PlaceGround,
   tiles: readonly TilePoint[],
   offFreeRoads = true,
 ): FootprintBlocker | null {
@@ -661,7 +667,7 @@ export function footprintBlocker(
   return null;
 }
 
-function tilePlaceable(g: GridState, x: number, z: number, offFreeRoads = true): boolean {
+function tilePlaceable(g: PlaceGround, x: number, z: number, offFreeRoads = true): boolean {
   if (!isBuildable(g, x, z)) return false;
   const i = indexOf(g.size, x, z); // in bounds: isBuildable already confirmed it
   if (g.roadTier[i] !== RoadTier.None) return false;
