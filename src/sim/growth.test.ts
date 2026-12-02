@@ -3974,3 +3974,37 @@ describe.each([ZoneType.Industrial, ZoneType.IndHeavy])(
     );
   },
 );
+
+describe('a grid street beside a framed building', () => {
+  const cottage: BuildingCatalogEntry = { ...resL1, id: 'cottage', lot: 'half', share: 1 };
+
+  it('grows nothing on a tile the framed building overhangs, and grows on the clear tiles beside it', () => {
+    const g = makeGrid();
+    for (let x = 0; x < 30; x++) {
+      serviceTile(g, x, 11, ZoneType.ResLow);
+      for (const z of [12, 13]) {
+        const i = tileIndex(x, z);
+        g.zone[i] = ZoneType.ResLow;
+        g.power[i] = 1;
+        g.watered[i] = 1;
+        g.sewered[i] = 1;
+      }
+    }
+    const registry = new BuildingRegistry([cottage]);
+    // A 20 m square turned 45 degrees: it holds tile (15, 12)'s centre and
+    // overhangs (14, 12) and (16, 12), whose centres lie outside it.
+    const house = registry.place(g, cottage, 15, 12, 0, BuildingState.Active, {
+      x: 310,
+      z: 240,
+      heading: Math.PI / 4,
+    });
+    expect(house).not.toBeNull();
+    const growth = new GrowthSystem([cottage], constantRng(0), alwaysTrue);
+    for (let pass = 0; pass < 64; pass++) {
+      growth.tick(g, registry, { res: 1, com: 0, ind: 0 }, 0, pass * GROWTH_INTERVAL);
+    }
+    for (const x of [14, 16]) expect(g.buildingId[tileIndex(x, 12)]).toBe(0);
+    expect(g.buildingId[tileIndex(10, 12)]).not.toBe(0);
+    expect(g.buildingId[tileIndex(20, 12)]).not.toBe(0);
+  });
+});

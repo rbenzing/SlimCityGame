@@ -123,6 +123,8 @@ export class BuildingRegistry {
   /** Footprint each instance was stamped with, keyed by id (rotation already applied). */
   private readonly footprints = new Map<number, Footprint>();
   private nextId = 1;
+  /** `standingRectangles`, kept until a building is placed, removed or moved. */
+  private rectsCache: { all: WorldPoint[][]; framed: WorldPoint[][] } | null = null;
 
   constructor(catalog: BuildingCatalogEntry[]) {
     this.catalogIndex = new Map(catalog.map((entry) => [entry.id, entry]));
@@ -176,6 +178,7 @@ export class BuildingRegistry {
     };
     this.instances.set(id, instance);
     this.footprints.set(id, { w, d });
+    this.rectsCache = null;
     return instance;
   }
 
@@ -218,6 +221,7 @@ export class BuildingRegistry {
     };
     this.instances.set(id, instance);
     this.footprints.set(id, { w, d });
+    this.rectsCache = null;
     return instance;
   }
 
@@ -245,6 +249,7 @@ export class BuildingRegistry {
 
     this.instances.delete(id);
     this.footprints.delete(id);
+    this.rectsCache = null;
     return instance;
   }
 
@@ -270,6 +275,26 @@ export class BuildingRegistry {
       rects.push(buildingCorners({ x: inst.x, z: inst.z, w, d, frame: inst.frame }));
     }
     return rects;
+  }
+
+  /**
+   * The rectangle of every standing building, and of the framed ones alone.
+   * The same arrays come back until a building is placed, removed or moved,
+   * so what is built from them is built once.
+   */
+  standingRectangles(): { all: WorldPoint[][]; framed: WorldPoint[][] } {
+    if (this.rectsCache === null) {
+      const all: WorldPoint[][] = [];
+      const framed: WorldPoint[][] = [];
+      for (const inst of this.instances.values()) {
+        const { w, d } = this.footprints.get(inst.id) ?? { w: 1, d: 1 };
+        const rect = buildingCorners({ x: inst.x, z: inst.z, w, d, frame: inst.frame });
+        all.push(rect);
+        if (inst.frame !== undefined) framed.push(rect);
+      }
+      this.rectsCache = { all, framed };
+    }
+    return this.rectsCache;
   }
 
   all(): BuildingInstance[] {
@@ -397,6 +422,7 @@ export class BuildingRegistry {
       inst.x += offX;
       inst.z += offZ;
       this.footprints.set(id, now);
+      this.rectsCache = null;
     }
   }
 }

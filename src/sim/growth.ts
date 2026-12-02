@@ -28,7 +28,7 @@ import type { KerbSurroundings } from '../shared/kerblayout';
 import { pictureKey } from '../shared/constructionstages';
 import { FLOOR_HEIGHT_METERS } from '../shared/floorarea';
 import { kerbCreditAlongFrame } from '../world/kerbcredit';
-import { buildingCorners, claimedTiles, frameCorners, type WorldPoint } from '../shared/lotframe';
+import { claimedTiles, frameCorners, type WorldPoint } from '../shared/lotframe';
 import { holdsLotParkingAt, lotLayoutFor } from '../shared/lotparking';
 import { drawsLotParking, isDenseLotKind } from '../shared/parkingcode';
 import { roomyLotOf } from '../shared/roomylots';
@@ -68,6 +68,7 @@ import {
 import { freeCellsOn, roadCellsOf } from '../world/roadnet';
 import {
   platOf,
+  overlapsFramedBuilding,
   platReachedByKerb,
   platReaches,
   platSourceOf,
@@ -671,14 +672,15 @@ function desirabilityFor(g: GridState, x: number, z: number, sector: Sector): nu
 function platCutter(
   g: GridState,
   profileOf: ProfileLookup,
-  standing: readonly (readonly WorldPoint[])[],
+  standing: { all: readonly (readonly WorldPoint[])[]; framed: readonly (readonly WorldPoint[])[] },
 ): PlatPass {
   const source = platSourceOf(
     g,
     g.roads ? roadCellsOf(g) : null,
     g.fields[FieldId.LandValue],
     profileOf,
-    standing,
+    standing.all,
+    standing.framed,
   );
   const plats = new Map<ZoneType, Plat>();
   const runs = new Map<string, FramedRun[]>();
@@ -693,6 +695,7 @@ function platCutter(
   return {
     streetAt: source.streetAt,
     platFor,
+    overhangsFramed: (x, z, w, d) => overlapsFramedBuilding(source, x, z, w, d),
     runsFor: (zone, wM) => {
       const key = `${zone}:${wM}`;
       let found = runs.get(key);
@@ -708,6 +711,8 @@ function platCutter(
 /** The plat of the pass: a zone's cut, the runs of its framed parcels by frontage, and the streets it was cut from. */
 interface PlatPass {
   platFor: (zone: ZoneType) => Plat;
+  /** Whether the w by d tiles at (x, z) overlap a framed standing building's rectangle. */
+  overhangsFramed: (x: number, z: number, w: number, d: number) => boolean;
   runsFor: (zone: ZoneType, wM: number) => readonly FramedRun[];
   streetAt: (x: number, z: number) => boolean;
 }
@@ -865,7 +870,7 @@ export class GrowthSystem {
         updated,
       );
       this.flagUnservedUtilities(g, registry, updated);
-      const plats = platCutter(g, this.profileOf, this.standingRectangles(registry));
+      const plats = platCutter(g, this.profileOf, registry.standingRectangles());
       const parks = parkingCheckFor(g, kerb);
       this.runLevelUps(
         g,
@@ -1018,18 +1023,6 @@ export class GrowthSystem {
     if (lacksWater) this.waiting.water.set(key, { pass, use: water, tiles });
     if (lacksSewer) this.waiting.sewer.set(key, { pass, use: sewer, tiles });
     return !lacksPower && !lacksWater && !lacksSewer;
-  }
-
-  /** The rectangle of every standing building, which the plat along a kerb keeps its parcels clear of. */
-  private standingRectangles(registry: BuildingRegistry): WorldPoint[][] {
-    const rects: WorldPoint[][] = [];
-    for (const inst of registry.all()) {
-      const entry = this.catalogIndex.get(inst.catalogId);
-      if (!entry) continue;
-      const { w, d } = footprintForRotation(entry, inst.rotation);
-      rects.push(buildingCorners({ x: inst.x, z: inst.z, w, d, frame: inst.frame }));
-    }
-    return rects;
   }
 
   private advanceConstruction(registry: BuildingRegistry, updated: BuildingInstance[]): void {
@@ -1764,6 +1757,7 @@ export class GrowthSystem {
       const lotTilesAt = standingTiles(g.size, ax, az, w, d, undefined);
       // A lot is built only where the next pass will find a street within reach of it.
       if (!roadWithinReachOf(g, lotTilesAt)) continue;
+      if (plats.overhangsFramed(ax, az, w, d)) continue;
       // Ground a road off the grid reaches grows only in a parcel cut along its
       // kerb: a box here, turned to no street, stands only where a street on the
       // grid is also within reach of it.
