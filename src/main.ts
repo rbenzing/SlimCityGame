@@ -223,7 +223,7 @@ import {
   type RoadTileIndex,
 } from './render/roadfurniture';
 import { SoundWallRenderer } from './render/soundwalls';
-import { SelectionOutline } from './render/outline';
+import { outlineTargetOf, SelectionOutline } from './render/outline';
 import { MapPin } from './render/pin';
 import { CameraRig } from './render/camera';
 import { IdPicker } from './render/picking';
@@ -3436,16 +3436,9 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     if (!entry) return;
     // Same ground-center anchor BuildingInstancer computes per instance
     // (outline.ts documents this contract).
-    const lot = footprintForRotation(entry, building.rotation);
-    const centerX = (building.x + lot.w / 2) * TILE_METERS;
-    const centerZ = (building.z + lot.d / 2) * TILE_METERS;
-    const groundY = heightAt(centerX, centerZ);
-    selectionOutline.highlight({
-      position: { x: centerX, y: groundY, z: centerZ },
-      footprint: lot,
-      height: entry.height,
-    });
-    mapPin.showAt(centerX, groundY + entry.height, centerZ);
+    const target = outlineTargetOf(building, entry, heightAt);
+    selectionOutline.highlight(target);
+    mapPin.showAt(target.position.x, target.position.y + entry.height, target.position.z);
   };
 
   store.subscribe((state, prev) => {

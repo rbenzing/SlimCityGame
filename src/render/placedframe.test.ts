@@ -17,6 +17,7 @@ import { LandmarkRenderer, rotateLocalXZ as rotateLandmarkXZ } from './landmarks
 import { NO_STREETS } from './frontage';
 import { FOOTWAY_WIDTH_M } from '../shared/roadprofile';
 import { computeWalkPath, walkSample, WALK_PERIOD_MS } from './pedestrians';
+import { outlineTargetOf, SelectionOutline } from './outline';
 import { placedPoseOf } from './placedpose';
 import { rotateLocalXZ, UtilityKitRenderer, type UtilityKitPartKind } from './utilitykits';
 
@@ -293,6 +294,45 @@ describe.each(HEADINGS)('a walker at a placed building in a frame turned %i degr
     }
   });
 });
+
+describe.each(HEADINGS)(
+  'the selection outline of a placed building in a frame turned %i degrees',
+  (heading) => {
+    it('wraps the frame rectangle: its corners are the rectangle’s', () => {
+      const entry = byId('police-station');
+      const building = framedBuilding('police-station', heading);
+      const target = outlineTargetOf(building, entry, flat);
+      const wM = entry.footprint.w * TILE_METERS;
+      const dM = entry.footprint.d * TILE_METERS;
+      const shell = new SelectionOutline(new THREE.Scene());
+      shell.highlight(target);
+      const lines = (shell as unknown as { lines: THREE.LineSegments }).lines;
+      lines.updateMatrixWorld(true);
+      for (const sx of [-0.5, 0.5]) {
+        for (const sz of [-0.5, 0.5]) {
+          const p = new THREE.Vector3(sx, 0, sz).applyMatrix4(lines.matrixWorld);
+          const { u, v } = toLocal(building.frame!, p.x, p.z);
+          expect(Math.min(u, wM - u)).toBeLessThan(0.5);
+          expect(Math.min(v, dM - v)).toBeLessThan(0.5);
+        }
+      }
+    });
+
+    it('is the grid lot’s tile rectangle, unturned, on the grid', () => {
+      const entry = byId('police-station');
+      const building = {
+        ...framedBuilding('police-station', heading),
+        frame: undefined,
+        x: 4,
+        z: 6,
+      };
+      const target = outlineTargetOf(building, entry, flat);
+      expect(target.position.x).toBeCloseTo((4 + entry.footprint.w / 2) * TILE_METERS, 9);
+      expect(target.position.z).toBeCloseTo((6 + entry.footprint.d / 2) * TILE_METERS, 9);
+      expect(target.yaw).toBe(0);
+    });
+  },
+);
 
 describe('the pose of a placed building', () => {
   it('turns the kit front onto the street edge of its frame', () => {
