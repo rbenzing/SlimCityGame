@@ -176,8 +176,20 @@ const band = rect(SX + 10, SZ + 1, 25, 24)
   .map((t) => ({ t, n: nearest(t) }))
   .filter(({ n }) => n.d > ROAD_HALF && n.d <= REACH[n.arc]);
 const onWalkUps = ({ n }) => n.arc === 1 && n.side > 0 && n.step < STEPS * WALK_UP_SHARE;
-const onShops = ({ n }) => n.arc === 1 && n.side > 0 && n.step >= STEPS * WALK_UP_SHARE;
-const bendHomes = band.filter((c) => !onWalkUps(c) && !onShops(c)).map((c) => c.t);
+/**
+ * A strip of ground between the walk-ups and the shops stays unzoned: lots of two zones cut
+ * apart along one kerb meet at their own spacing, so where the zones touch a lot of one
+ * overlaps the last of the other, and whichever stands first keeps the ground.
+ */
+const SEAM_GAP = 0.15;
+const onSeam = ({ n }) =>
+  n.arc === 1 &&
+  n.side > 0 &&
+  n.step >= STEPS * WALK_UP_SHARE &&
+  n.step < STEPS * (WALK_UP_SHARE + SEAM_GAP);
+const onShops = ({ n }) =>
+  n.arc === 1 && n.side > 0 && n.step >= STEPS * (WALK_UP_SHARE + SEAM_GAP);
+const bendHomes = band.filter((c) => !onWalkUps(c) && !onSeam(c) && !onShops(c)).map((c) => c.t);
 const bendWalkUps = band.filter(onWalkUps).map((c) => c.t);
 const bendShops = band.filter(onShops).map((c) => c.t);
 // The grid street's south side and the works north of it: shops open only against the jobs of
@@ -468,7 +480,7 @@ export default defineSeries({
         step: 20,
         until: [
           { ...curveBox, prefix: 'com', state: ACTIVE, min: 2 },
-          { ...curveBox, prefix: 'res-m', state: ACTIVE, min: 0 },
+          { ...curveBox, prefix: 'res-m', state: ACTIVE, min: 1 },
         ],
       },
       {
@@ -524,13 +536,10 @@ export default defineSeries({
         T,
       ),
     );
-    // Since the world keeps grid growth off framed parcels no walk-up grows on the bend: the
-    // frames of one are skipped, and said so, rather than the whole series failing.
-    picked.walkUp = nearestTo(framed.filter(isWalkUp), bendMid, T);
-    if (!picked.walkUp) {
-      console.log('no framed walk-up grew on the bend: curve-walkup frames skipped');
-      walkUpSubject.views = [];
-    }
+    picked.walkUp = need(
+      'framed walk-up on the bend',
+      nearestTo(framed.filter(isWalkUp), bendMid, T),
+    );
     const lamp = await lampBeside(town, homes);
     picked.lamp = {
       x: (lamp.cut.x + lamp.pole.x) / 2 / T - 0.5,
