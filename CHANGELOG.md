@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.108.0](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.107.3...slimcity-v1.108.0) (2026-12-02)
+
+
+### Features
+
+* **render:** a placed utility or civic kit stands in its kerb frame ([c8c3636](https://github.com/rbenzing/SlimCityGame/commit/c8c363650e8ae73335d82848bdec2bbd765c9158))
+* **render:** a walker strolls the footway before a framed building ([84af237](https://github.com/rbenzing/SlimCityGame/commit/84af23746dc805559db3a6c61984394ec6491e5c))
+* **render:** an airport and a placed body stand in their kerb frame ([a4f65a0](https://github.com/rbenzing/SlimCityGame/commit/a4f65a0f9881a56f1b2e26c21b935597049075f5))
+* **render:** the lots series frames five placed buildings in its oblique shots, and skips a walk-up that no longer grows ([bfecf37](https://github.com/rbenzing/SlimCityGame/commit/bfecf37acbb0c8206ae890d9c6815882313c63c6))
+* **render:** the lots series places buildings beside roads at 20, 45 and 60 degrees ([d7c2549](https://github.com/rbenzing/SlimCityGame/commit/d7c2549673532243b9db8a32c073879796db9953))
+* **render:** the selection outline wraps a framed building turned with its frame ([77c296f](https://github.com/rbenzing/SlimCityGame/commit/77c296f91cedebee7aa8fc1bea8a4069e496a4a8))
+* **tools:** the plop ghost takes the kerb frame of a road off the grid ([50db02e](https://github.com/rbenzing/SlimCityGame/commit/50db02e69f2a5c4af3de163eac3be3e3646b71dc))
+* **world:** buildings stand beside a road at any angle ([039a14c](https://github.com/rbenzing/SlimCityGame/commit/039a14c6c4a754fc5807317610be7401a902694e))
+* **world:** slide a one-tile kind to a tile, and refuse a grid footprint on a framed rectangle ([8f78aa2](https://github.com/rbenzing/SlimCityGame/commit/8f78aa2b5bd40c191e64edd7d3c69d39111a6827))
+* **world:** the world accepts a placed building in a kerb frame ([c33b215](https://github.com/rbenzing/SlimCityGame/commit/c33b215de46538a95b98ea583d54e1a1356e8dce))
+
+
+### Bug Fixes
+
+* **render:** a framed body and kit stand on the ground under their own turned rectangle ([6f62b54](https://github.com/rbenzing/SlimCityGame/commit/6f62b545c66b288241efb559cfbe76044ab99e66))
+* **render:** a grown building's roof plant and podium stand in its parcel's frame ([8f35e82](https://github.com/rbenzing/SlimCityGame/commit/8f35e8227c4d907d7278330f13b26dd0cb50e834))
+* **world:** cut zoned land along a road off the grid and keep every parcel off a standing building ([e161c50](https://github.com/rbenzing/SlimCityGame/commit/e161c50c595998417024ee42ae73a646de401619))
+
+
+### Performance Improvements
+
+* **app:** keep the standing rectangles in coarse cells so a cursor move reads a few ([3ad3147](https://github.com/rbenzing/SlimCityGame/commit/3ad3147bf34858c1a173284332fb5bac1e42f185))
+* **world:** bucket standing rectangles; keep grid growth off framed buildings ([620dc7c](https://github.com/rbenzing/SlimCityGame/commit/620dc7cbe8951f57332d2ded48aca8e442931c59))
+
 ## [1.107.3](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.107.2...slimcity-v1.107.3) (2026-12-01)
 
 
