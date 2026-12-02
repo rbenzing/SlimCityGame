@@ -64,7 +64,7 @@
 - `src/sim/network.ts` `standingTiles`: the tiles water, sewage and service readers use instead of `x, z, w, d`.
 - `kerblayout.ts` and `growth.ts`: the credit and the spawner named above.
 - `src/render/houselot.ts`, `buildingkit.ts`, `houses.ts`, `houseroofs.ts`, `roofprops.ts`: house parts, drive, walk, garage, yard, roof, car park and curb cut in the frame; `driveRoadTiles` keeps a lamp off the drive mouth.
-- `src/render/props.ts`, `massing.ts` `applyOne`: roof plant, stacks, silos and podiums seated through `framedBodyPlacement`; `src/shared/footprint.ts` `maxHeightOverTurnedRect`: the ground under the turned rectangle, not its bounding box.
+- `src/render/props.ts`, `massing.ts` `applyOne`: roof plant, stacks, silos and podiums seated through `framedBodyPlacement`; `src/render/footprint.ts` `maxHeightOverTurnedRect`: the ground under the turned rectangle, not its bounding box.
 - `src/render/fencelines.ts` `trimFence`, `FenceBook`: a home's fence cut to its outline, its neighbours' lots, houses and drives, and roads; one fence on a shared line.
 - `src/render/parked.ts`, `pedestrians.ts`: the car on the drive and the walker's home anchor read the frame.
 - `src/render/zonegrid.ts`: the lens draws a framed parcel's outline turned.
