@@ -3,7 +3,8 @@ import catalogData from '../data/catalog.json';
 import { bodyMetresFor } from '../shared/floorarea';
 import type { BuildingCatalogEntry } from '../shared/types';
 import { windowGrid } from './facade';
-import { computeSetbacks, tierCountOf, tierHeightOf } from './massing';
+import { computeSetbacks } from './massing';
+import { tierCountOf, tierHeightOf } from './frontagesetback';
 
 const forms = (catalogData as { buildings: BuildingCatalogEntry[] }).buildings.filter(
   (e) => e.stacked !== undefined,

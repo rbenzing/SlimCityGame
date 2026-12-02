@@ -49,11 +49,20 @@ import {
 import { deriveFacadeParams, windowGrid } from './facade';
 import { materialUnit } from './palette';
 import { maxHeightUnderBody } from './footprint';
-import { findStreetFacingEdge, NO_STREETS, type StreetLookup } from './frontage';
-import { garagePlanAt, lotPlanFor, lotPointToWorld, type GaragePlan } from './lotplan';
+import { NO_STREETS, type StreetLookup } from './frontage';
+import type { KerbCreditOf } from './lotplan';
+import { framedBodyGround, framedBodyPlacement } from './houselot';
+import {
+  frontageSetbackFor,
+  ZERO_FRONTAGE_SETBACK,
+  tierCountOf,
+  tierHeightOf,
+  worldBodyFor,
+  type FrontageSetback,
+} from './frontagesetback';
 import { parksInGarage, PODIUM_OVERHANG_M } from '../shared/garage';
 import { isDenseLotEntry } from '../shared/parkingcode';
-import { isApartmentEntry, isFarmEntry, isHouseEntry } from './archetypes';
+import { isFarmEntry } from './archetypes';
 import type { KerbSurroundings } from '../shared/kerblayout';
 
 // ---------------------------------------------------------------------------
@@ -133,112 +142,6 @@ export function podiumHeightOf(entry: BuildingCatalogEntry): number | null {
   return null;
 }
 
-/** The kinds drawn as one volume at every level: a repair shop, a convenience store, a pharmacy, a machine shop, self-storage's rows, a bank, a medical office, a quick lube and a car wash. */
-const ONE_VOLUME_KINDS: ReadonlySet<string> = new Set([
-  'autorepair',
-  'convenience',
-  'pharmacy',
-  'machineshop',
-  'storage',
-  'bank',
-  'medicaloffice',
-  'quicklube',
-  'carwash',
-]);
-
-/**
- * How many stacked tiers a building's body is drawn as: its level, 1 to 3,
- * for a flat-roofed grown building; one for a ploppable, which has no level,
- * for a house, whose pitched roof has nowhere to step, for an apartment
- * block, which is one walk-up, one plate or one slab at every level, and for
- * a farm, whose buildings are its own kit.
- */
-export function tierCountOf(entry: BuildingCatalogEntry): number {
-  if (isHouseEntry(entry) || isFarmEntry(entry) || isApartmentEntry(entry)) return 1;
-  // These low kinds are one volume at every level: a wider plate, not a taller stack.
-  if (ONE_VOLUME_KINDS.has(entry.kind ?? '')) return 1;
-  // A shop or restaurant that has gone up is one straight-walled body of its working storeys.
-  if (entry.stacked && (entry.kind === 'shop' || entry.kind === 'restaurant')) return 1;
-  return Math.min(3, Math.max(1, Math.round(entry.level ?? 1)));
-}
-
-/** The height of one tier of the body, which is what its window rows and bands are cut to. */
-export function tierHeightOf(entry: BuildingCatalogEntry): number {
-  return entry.height / tierCountOf(entry);
-}
-
-/**
- * How far a home's front wall stands behind the sidewalk (behind the
- * carriageway, on a road with no sidewalk): a front yard the longest car, 4.6
- * m, stands in without blocking the footway.
- */
-export const HOUSE_FRONT_YARD_M = 5.5;
-
-/**
- * World-meter body adjustments on its lot: where a suburban car park laid to
- * code (lotplan.ts) or a home's front yard moves the body, as a centre shift,
- * and span reductions, which no rule now makes. All zero for a body centred
- * on its lot.
- */
-export interface FrontageSetback {
-  /** Meters removed from the body's X span (E/W frontage road). */
-  spanXM: number;
-  /** Meters removed from the body's Z span (N/S frontage road). */
-  spanZM: number;
-  /** Meters added to the body's center X (moves the body away from the road). */
-  centerXM: number;
-  /** Meters added to the body's center Z (moves the body away from the road). */
-  centerZM: number;
-}
-
-const ZERO_FRONTAGE_SETBACK: FrontageSetback = { spanXM: 0, spanZM: 0, centerXM: 0, centerZM: 0 };
-
-/**
- * Where a building's body stands on its lot, as a shift from the lot's
- * centre. A suburban commercial or industrial body stands where its car park,
- * laid to code, leaves it room (lotplan.ts) — slid back or aside, never cut,
- * so the floor it is drawn with is the floor its figures come from. A
- * downtown block, and anything else, stands centred.
- *
- * A home slides to its front yard: see houseFrontShift. Pure.
- */
-export function frontageSetbackFor(
-  entry: BuildingCatalogEntry,
-  x: number,
-  z: number,
-  roadAt: (tileX: number, tileZ: number) => boolean,
-  street: StreetLookup = NO_STREETS,
-  rotation: 0 | 1 | 2 | 3 = 0,
-  kerb: KerbSurroundings | null = null,
-): FrontageSetback {
-  if (isHouseEntry(entry)) return houseFrontShift(entry, x, z, street, rotation);
-  if (isFarmEntry(entry)) return ZERO_FRONTAGE_SETBACK;
-  const plan = lotPlanFor(entry, x, z, roadAt, rotation, kerb);
-  if (!plan) {
-    // A dense block slides to the street line and leaves the lot's rear to its garage.
-    const garage = garagePlanAt(entry, { x, z, rotation }, roadAt);
-    if (!garage) return ZERO_FRONTAGE_SETBACK;
-    const lot = footprintForRotation(entry, rotation);
-    const at = garageBodyCentre(garage);
-    return {
-      spanXM: 0,
-      spanZM: 0,
-      centerXM: at.x - (x + lot.w / 2) * TILE_METERS,
-      centerZM: at.z - (z + lot.d / 2) * TILE_METERS,
-    };
-  }
-
-  const { body } = plan.layout;
-  const centre = lotPointToWorld(plan.frame, (body.u0 + body.u1) / 2, (body.v0 + body.v1) / 2);
-  const lot = footprintForRotation(entry, rotation);
-  return {
-    spanXM: 0,
-    spanZM: 0,
-    centerXM: centre.x - (x + lot.w / 2) * TILE_METERS,
-    centerZM: centre.z - (z + lot.d / 2) * TILE_METERS,
-  };
-}
-
 /**
  * How far a building's front wall stands in from its lot's edge on `side`, the
  * street edge: the body's centred inset plus the slide its frontage setback
@@ -273,58 +176,6 @@ export function frontWallSetbackM(
   }
 }
 
-/** Where a dense block's body stands on its lot, in world metres: against the street line, its garage behind it. */
-export function garageBodyCentre(plan: GaragePlan): { x: number; z: number } {
-  const { body } = plan.garage;
-  return lotPointToWorld(plan.frame, (body.u0 + body.u1) / 2, (body.v0 + body.v1) / 2);
-}
-
-/** The body's size along the map's x and z axes once the building is turned. */
-function worldBodyFor(
-  entry: BuildingCatalogEntry,
-  rotation: 0 | 1 | 2 | 3,
-): { w: number; d: number } {
-  const body = bodyMetresFor(entry);
-  return rotation % 2 === 1 ? { w: body.d, d: body.w } : body;
-}
-
-/**
- * A home slides toward the street it fronts, whole, until its front wall
- * stands HOUSE_FRONT_YARD_M behind the sidewalk. The verge counts toward that
- * yard, since the home's lawn runs across it; where the verge alone is deeper,
- * the wall stops at the lot's edge, and it never passes the lot's back either.
- * A home fronting no street stays centred. Pure.
- */
-function houseFrontShift(
-  entry: BuildingCatalogEntry,
-  x: number,
-  z: number,
-  street: StreetLookup,
-  rotation: 0 | 1 | 2 | 3,
-): FrontageSetback {
-  const lot = footprintForRotation(entry, rotation);
-  const edge = findStreetFacingEdge(x, z, lot.w, lot.d, street);
-  const vergeM = edge ? street(edge.roadTileX, edge.roadTileZ)?.vergeM : undefined;
-  if (!edge || vergeM === undefined) return ZERO_FRONTAGE_SETBACK;
-
-  const alongDepth = edge.side === 'N' || edge.side === 'S';
-  const lotDepthM = (alongDepth ? lot.d : lot.w) * TILE_METERS;
-  const body = worldBodyFor(entry, rotation);
-  const bodyDepthM = alongDepth ? body.d : body.w;
-  const centredFrontM = (lotDepthM - bodyDepthM) / 2;
-  const frontM = Math.min(lotDepthM - bodyDepthM, Math.max(0, HOUSE_FRONT_YARD_M - vergeM));
-  const towardStreetM = centredFrontM - frontM;
-  switch (edge.side) {
-    case 'N':
-      return { spanXM: 0, spanZM: 0, centerXM: 0, centerZM: -towardStreetM };
-    case 'S':
-      return { spanXM: 0, spanZM: 0, centerXM: 0, centerZM: towardStreetM };
-    case 'E':
-      return { spanXM: 0, spanZM: 0, centerXM: towardStreetM, centerZM: 0 };
-    default: // 'W'
-      return { spanXM: 0, spanZM: 0, centerXM: -towardStreetM, centerZM: 0 };
-  }
-}
 /** "10-20% setbacks". */
 export const MIN_SETBACK_INSET = 0.1;
 export const MAX_SETBACK_INSET = 0.2;
@@ -582,6 +433,8 @@ export class MassingRenderer {
   private readonly roadAt: (x: number, z: number) => boolean;
   /** The streets a home's front yard is measured from, so the tiers follow the body. */
   private readonly street: StreetLookup;
+  /** The kerb stalls a framed lot's frontage earns, which decide where its body stands. */
+  private readonly kerbCreditOf: KerbCreditOf | null;
   private readonly catalogById: Map<string, BuildingCatalogEntry>;
   private readonly geometry = new THREE.BoxGeometry(1, 1, 1);
   private readonly material: MeshStandardNodeMaterial;
@@ -597,7 +450,9 @@ export class MassingRenderer {
     catalog: BuildingCatalogEntry[],
     roadAt?: (x: number, z: number) => boolean,
     street: StreetLookup = NO_STREETS,
+    kerbCreditOf: KerbCreditOf | null = null,
   ) {
+    this.kerbCreditOf = kerbCreditOf;
     this.heightAt = heightAt;
     this.roadAt = roadAt ?? ((): boolean => false);
     this.street = street;
@@ -665,14 +520,20 @@ export class MassingRenderer {
     // A farm's buildings are its own kit (farms.ts), never stacked tiers.
     if (!entry || isFarmEntry(entry)) return;
 
-    const frontage = frontageSetbackFor(
-      entry,
-      building.x,
-      building.z,
-      this.roadAt,
-      this.street,
-      building.rotation,
-    );
+    // A building on a curve stands where its parcel's frame seats it, turned with it.
+    const seat = building.frame
+      ? framedBodyPlacement(building.frame, entry, this.street, this.kerbCreditOf)
+      : null;
+    const frontage = seat
+      ? ZERO_FRONTAGE_SETBACK
+      : frontageSetbackFor(
+          entry,
+          building.x,
+          building.z,
+          this.roadAt,
+          this.street,
+          building.rotation,
+        );
     const { boxes, podium } = computeSetbacks(entry, building.id, frontage);
     // Every tier of the stack is BuildingInstancer's, drawn with the
     // building's own facade; only the podium is left to draw here.
@@ -687,25 +548,21 @@ export class MassingRenderer {
     const podiumColor = entry.kind === 'midrise' ? MIDRISE_PODIUM_COLOR : wallColor;
 
     const lot = footprintForRotation(entry, building.rotation);
-    const centerX = (building.x + lot.w / 2) * TILE_METERS + frontage.centerXM;
-    const centerZ = (building.z + lot.d / 2) * TILE_METERS + frontage.centerZM;
+    const centerX = seat ? seat.x : (building.x + lot.w / 2) * TILE_METERS + frontage.centerXM;
+    const centerZ = seat ? seat.z : (building.z + lot.d / 2) * TILE_METERS + frontage.centerZM;
     // Match BuildingInstancer's seat — the highest ground under the base tier
     // itself — so the podium stands on the same ground the body sits on.
-    const groundY = maxHeightUnderBody(
-      this.heightAt,
-      centerX,
-      centerZ,
-      base.w,
-      base.d,
-      building.rotation,
-    );
+    const groundY = seat
+      ? framedBodyGround(this.heightAt, seat)
+      : maxHeightUnderBody(this.heightAt, centerX, centerZ, base.w, base.d, building.rotation);
+    const yaw = seat ? seat.yaw : building.rotation * (Math.PI / 2);
 
     const slots: number[] = [];
     for (const box of tiers) {
       const slot = this.pool.allocate();
 
       _position.set(centerX, groundY + box.yOffset + box.h / 2, centerZ);
-      _quaternion.setFromAxisAngle(_yAxis, building.rotation * (Math.PI / 2));
+      _quaternion.setFromAxisAngle(_yAxis, yaw);
       _scale.set(box.w, box.h, box.d);
       _matrix.compose(_position, _quaternion, _scale);
       this.pool.setMatrixAt(slot, _matrix);

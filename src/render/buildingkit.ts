@@ -23,15 +23,12 @@ import {
   BuildingState,
 } from '../shared/types';
 import { nightBodyMaterial } from './nightlook';
-import {
-  computeSetbacks,
-  frontageSetbackFor,
-  InstancedSlotPool,
-  type FrontageSetback,
-  type SetbackBox,
-} from './massing';
+import { computeSetbacks, InstancedSlotPool, type SetbackBox } from './massing';
+import { frontageSetbackFor, type FrontageSetback } from './frontagesetback';
 import { TILE_METERS } from '../shared/constants';
 import { footprintForRotation } from '../shared/footprint';
+import { frontSideOf, NO_SENSORS } from '../shared/kitfront';
+import { isPlacedEntry } from './placedpose';
 import { isModernTall } from '../shared/modernlook';
 import { REPAIR_OFFICE_M, WALL_LOCKER_ZONE_M, YARD_FENCE_HEIGHT_M } from '../shared/lotgrounds';
 import { carwashBays, lubeBays, REPAIR_BAY_M, repairBays } from '../shared/parkingcode';
@@ -44,7 +41,7 @@ import {
   type Side,
 } from './frontage';
 import { garageFor, garageTopM } from '../shared/garage';
-import { framedBodyPlacement } from './houselot';
+import { framedBodyGround, framedBodyPlacement } from './houselot';
 import type { ParcelFrame } from '../shared/types';
 import {
   litHex,
@@ -6539,7 +6536,9 @@ function framedKitSite(
     corner(0, 0),
     corner(entry.footprint.w * TILE_METERS, entry.footprint.d * TILE_METERS),
   );
-  return { frontage: CENTRED_FRONTAGE, centre, yaw: seat.yaw, side: 'N', plan, tiles };
+  // A grown body's street side is the north edge of its lot; a placed kit's is its own.
+  const side = isPlacedEntry(entry) ? frontSideOf(entry, 0, 0, 0, NO_SENSORS) : 'N';
+  return { frontage: CENTRED_FRONTAGE, centre, yaw: seat.yaw, side, plan, tiles };
 }
 
 const _matrix = new THREE.Matrix4();
@@ -6690,14 +6689,7 @@ export class BuildingKitRenderer {
   ): { x: number; z: number; yaw: number; groundY: number } {
     if (building.frame) {
       const seat = framedBodyPlacement(building.frame, entry, NO_STREETS, this.kerbCreditOf);
-      const groundY = maxHeightUnderBody(
-        this.heightAt,
-        seat.x,
-        seat.z,
-        seat.boundsW,
-        seat.boundsD,
-        0,
-      );
+      const groundY = framedBodyGround(this.heightAt, seat);
       return { x: seat.x, z: seat.z, yaw: seat.yaw, groundY };
     }
     const lot = footprintForRotation(entry, building.rotation);

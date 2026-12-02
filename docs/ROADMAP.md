@@ -25,7 +25,7 @@ current behavior only and carry no dates of their own._
 
 ## Status (2026-09-29)
 
-**Test suite:** 11,895 tests passing across 345 test files, run 2026-12-01.
+**Test suite:** 12,509 tests passing across 354 test files, run 2026-12-02.
 This is the only test count in the documentation set. When the suite changes
 again, update the figure here and nowhere else.
 
@@ -129,10 +129,10 @@ again, update the figure here and nowhere else.
   lays furniture along a curve and is the frame to reuse.
 - A `Grid` rectangle, corridor or raised deck over a road off the
   grid is refused, not joined `[R-roads-100]`.
-- Curved-parcels follow-ups: beside a curve an industrial box still grows
-  on verge tiles outside any framed parcel (industry has no frontage rule on
-  the grid); a framed building never levels up into a larger footprint; a
-  framed lot with no car park reads its kerbside allowance from grid edges.
+- [Curved parcels](specs/curved-parcels.md) and
+  [kerb placement](specs/kerb-placement.md) `[R-world-070]` leave what their
+  Open lines say: seven one-tile lots in 200 m at 45°, no framed level-up,
+  and a station, a tram depot or a shore kind beside a grid street only.
 - The split-level's two-storey block is a wall-colour box: the facade's
   window grid covers the house body only, so the block's upper storey has no
   panes and reads blank up close and dark at night. Panes drawn by the house

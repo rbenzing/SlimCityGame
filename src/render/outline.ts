@@ -20,11 +20,34 @@
  */
 import * as THREE from 'three';
 import { TILE_METERS } from '../shared/constants';
+import { footprintForRotation } from '../shared/footprint';
+import type { BuildingCatalogEntry, BuildingInstance } from '../shared/types';
+import { placedPoseOf } from './placedpose';
 
 export interface OutlineTarget {
   position: { x: number; y: number; z: number };
   footprint: { w: number; d: number };
   height: number;
+  /** Radians about +Y the box is turned by: a building in a kerb frame is turned off the grid axes; absent, none. */
+  yaw?: number;
+}
+
+/**
+ * The shell target of a placed or grown building where it stands: its pose's
+ * centre and turn, its own unturned footprint and the terrain under the centre.
+ */
+export function outlineTargetOf(
+  building: BuildingInstance,
+  entry: BuildingCatalogEntry,
+  heightAt: (x: number, z: number) => number,
+): OutlineTarget {
+  const pose = placedPoseOf(building, entry);
+  return {
+    position: { x: pose.centerX, y: heightAt(pose.centerX, pose.centerZ), z: pose.centerZ },
+    footprint: footprintForRotation(entry, building.rotation),
+    height: entry.height,
+    yaw: building.frame ? pose.yaw : 0,
+  };
 }
 
 /** Edge-outline color: positive green for the building's selection wireframe. */
@@ -104,6 +127,7 @@ export class SelectionOutline {
       target.position.y + target.height / 2,
       target.position.z,
     );
+    this.lines.rotation.y = target.yaw ?? 0;
     this.lines.visible = true;
   }
 

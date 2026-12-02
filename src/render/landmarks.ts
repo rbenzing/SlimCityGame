@@ -51,9 +51,9 @@ import * as THREE from 'three';
 import { uniform } from 'three/tsl';
 import { BuildingCatalogEntry, BuildingDelta, BuildingInstance } from '../shared/types';
 import { nightBodyMaterial } from './nightlook';
+import { placedPoseOf } from './placedpose';
 import { TILE_METERS } from '../shared/constants';
 import { AIRPORT_IDS, AirportId, AirportLayout, airportLayout } from '../shared/airportlayout';
-import { footprintForRotation } from '../shared/footprint';
 import { InstancedSlotPool } from './massing';
 import { materialHex, materialUnit } from './palette';
 import {
@@ -132,7 +132,7 @@ function hash1(n: number): number {
  * so a kit part scattered in the footprint-local frame stays put on the
  * footprint regardless of the landmark instance's own rotation.
  */
-export function rotateLocalXZ(x: number, z: number, rotation: 0 | 1 | 2 | 3): Vec2 {
+export function rotateLocalXZ(x: number, z: number, rotation: number): Vec2 {
   const theta = rotation * (Math.PI / 2);
   const cos = Math.cos(theta);
   const sin = Math.sin(theta);
@@ -595,7 +595,7 @@ function pushLocalQuad(
   color: readonly [number, number, number],
   centerX: number,
   centerZ: number,
-  rotation: 0 | 1 | 2 | 3,
+  rotation: number,
   heightAt: (x: number, z: number) => number,
 ): void {
   const a = rotateLocalXZ(localX0, localZ0, rotation);
@@ -1045,7 +1045,7 @@ export class LandmarkRenderer {
     };
   }
 
-  private plateGeometry(id: AirportId, rotation: 0 | 1 | 2 | 3): THREE.BufferGeometry {
+  private plateGeometry(id: AirportId, rotation: number): THREE.BufferGeometry {
     const key = `${id}:${rotation}`;
     let geometry = this.plateGeometries.get(key);
     if (!geometry) {
@@ -1060,14 +1060,14 @@ export class LandmarkRenderer {
     const shared = this.airportPools;
     if (!entry || !shared) return;
     const layout: AirportLayout = airportLayout(id);
-    const rotation = building.rotation;
-    const lot = footprintForRotation(entry, rotation);
-    const centerX = (building.x + lot.w / 2) * TILE_METERS;
-    const centerZ = (building.z + lot.d / 2) * TILE_METERS;
+    // Beside a free-form road the plot stands in its kerb frame, its turn a fraction of a quarter.
+    const pose = placedPoseOf(building, entry);
+    const rotation = pose.turn;
+    const { centerX, centerZ } = pose;
     const groundY = this.heightAt(centerX, centerZ);
     const halfW = layout.plot.w / 2;
     const halfD = layout.plot.d / 2;
-    const quaternion = new THREE.Quaternion().setFromAxisAngle(_yAxis, rotation * (Math.PI / 2));
+    const quaternion = new THREE.Quaternion().setFromAxisAngle(_yAxis, pose.yaw);
     const slots: Record<AirportPartKind, number[]> = {
       body: [],
       roof: [],
@@ -1187,7 +1187,7 @@ export class LandmarkRenderer {
     x: number,
     y: number,
     z: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): number {
     const slot = pool.allocate();
     _position.set(x, y, z);
@@ -1209,10 +1209,9 @@ export class LandmarkRenderer {
     if (!kit) return; // registry says landmark, but no matching catalog entry was provided — nothing to build
 
     const entry = kit.entry;
-    const rotation = building.rotation;
-    const lot = footprintForRotation(entry, rotation);
-    const centerX = (building.x + lot.w / 2) * TILE_METERS;
-    const centerZ = (building.z + lot.d / 2) * TILE_METERS;
+    const pose = placedPoseOf(building, entry);
+    const rotation = pose.turn;
+    const { centerX, centerZ } = pose;
     const groundY = this.heightAt(centerX, centerZ);
 
     const roofMonitor = this.placeAt(

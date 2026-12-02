@@ -5,7 +5,7 @@
  */
 import { inBounds, TILE_METERS, tileIndex } from '../shared/constants';
 import { footprintForRotation, type Footprint } from '../shared/footprint';
-import { claimedTiles, frameCorners } from '../shared/lotframe';
+import { buildingCorners, claimedTiles, frameCorners, type WorldPoint } from '../shared/lotframe';
 import { clampedVacancies, occupiedResidents } from '../shared/occupancy';
 import { BuildingState } from '../shared/types';
 import type {
@@ -123,6 +123,8 @@ export class BuildingRegistry {
   /** Footprint each instance was stamped with, keyed by id (rotation already applied). */
   private readonly footprints = new Map<number, Footprint>();
   private nextId = 1;
+  /** `standingRectangles`, kept until a building is placed, removed or moved. */
+  private rectsCache: { all: WorldPoint[][]; framed: WorldPoint[][] } | null = null;
 
   constructor(catalog: BuildingCatalogEntry[]) {
     this.catalogIndex = new Map(catalog.map((entry) => [entry.id, entry]));
@@ -176,6 +178,7 @@ export class BuildingRegistry {
     };
     this.instances.set(id, instance);
     this.footprints.set(id, { w, d });
+    this.rectsCache = null;
     return instance;
   }
 
@@ -218,6 +221,7 @@ export class BuildingRegistry {
     };
     this.instances.set(id, instance);
     this.footprints.set(id, { w, d });
+    this.rectsCache = null;
     return instance;
   }
 
@@ -245,11 +249,52 @@ export class BuildingRegistry {
 
     this.instances.delete(id);
     this.footprints.delete(id);
+    this.rectsCache = null;
     return instance;
   }
 
   get(id: number): BuildingInstance | undefined {
     return this.instances.get(id);
+  }
+
+  /**
+   * The rectangles, in metres, of the buildings standing within `reachM` of
+   * `at`: a framed building's frame, a grid building's tiles (only the framed
+   * ones when `framedOnly`). A building is skipped, before its corners are
+   * built, when its origin is further than its own diagonal plus `reachM`.
+   */
+  rectanglesNear(at: WorldPoint, reachM: number, framedOnly = false): WorldPoint[][] {
+    const rects: WorldPoint[][] = [];
+    for (const inst of this.instances.values()) {
+      if (framedOnly && inst.frame === undefined) continue;
+      const { w, d } = this.footprints.get(inst.id) ?? { w: 1, d: 1 };
+      const origin = inst.frame ?? { x: inst.x * TILE_METERS, z: inst.z * TILE_METERS };
+      if (Math.hypot(origin.x - at.x, origin.z - at.z) > Math.hypot(w, d) * TILE_METERS + reachM) {
+        continue;
+      }
+      rects.push(buildingCorners({ x: inst.x, z: inst.z, w, d, frame: inst.frame }));
+    }
+    return rects;
+  }
+
+  /**
+   * The rectangle of every standing building, and of the framed ones alone.
+   * The same arrays come back until a building is placed, removed or moved,
+   * so what is built from them is built once.
+   */
+  standingRectangles(): { all: WorldPoint[][]; framed: WorldPoint[][] } {
+    if (this.rectsCache === null) {
+      const all: WorldPoint[][] = [];
+      const framed: WorldPoint[][] = [];
+      for (const inst of this.instances.values()) {
+        const { w, d } = this.footprints.get(inst.id) ?? { w: 1, d: 1 };
+        const rect = buildingCorners({ x: inst.x, z: inst.z, w, d, frame: inst.frame });
+        all.push(rect);
+        if (inst.frame !== undefined) framed.push(rect);
+      }
+      this.rectsCache = { all, framed };
+    }
+    return this.rectsCache;
   }
 
   all(): BuildingInstance[] {
@@ -343,6 +388,9 @@ export class BuildingRegistry {
       const entry = this.catalogIndex.get(inst.catalogId);
       const stored = this.footprints.get(id);
       if (!entry || entry.zone !== undefined || !stored) continue;
+      // A framed building stands on the tiles its frame claims, not on a
+      // rectangle from its origin, so there is no rectangle to cut back.
+      if (inst.frame !== undefined) continue;
       const now = footprintForRotation(entry, inst.rotation);
       if (now.w === stored.w && now.d === stored.d) continue;
       if (now.w > stored.w || now.d > stored.d) continue;
@@ -374,6 +422,7 @@ export class BuildingRegistry {
       inst.x += offX;
       inst.z += offZ;
       this.footprints.set(id, now);
+      this.rectsCache = null;
     }
   }
 }

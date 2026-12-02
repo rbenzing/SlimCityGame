@@ -38,20 +38,18 @@ import { footprintForRotation } from '../shared/footprint';
 import { encodeId, buildIdColorArray } from './picking';
 import { lotBounds } from './lots';
 import type { SiteBody } from './sites';
-import {
-  bodyMetresFor,
-  computeSetbacks,
-  frontageSetbackFor,
-  massingLifecycleTint,
-  type FrontageSetback,
-  tierHeightOf,
-  type SetbackBox,
-} from './massing';
+import { bodyMetresFor, computeSetbacks, massingLifecycleTint, type SetbackBox } from './massing';
+import { frontageSetbackFor, tierHeightOf, type FrontageSetback } from './frontagesetback';
 import { NO_STREETS, type StreetLookup } from './frontage';
-import { framedBodyPlacement } from './houselot';
+import { framedBodyGround, framedBodyPlacement } from './houselot';
 import type { KerbCreditOf } from './lotplan';
 import type { KerbSurroundings } from '../shared/kerblayout';
-import { maxHeightOverRect, maxHeightUnderBody, minHeightOverRect } from './footprint';
+import {
+  maxHeightOverRect,
+  maxHeightOverTurnedRect,
+  maxHeightUnderBody,
+  minHeightOverRect,
+} from './footprint';
 import { isModernTall } from '../shared/modernlook';
 import { isFarmEntry, isHouseEntry } from './archetypes';
 import { CURTAIN_MODULE_M, CURTAIN_MULLION_M, curtainBays, curtainWallCut } from './curtainwall';
@@ -1202,14 +1200,17 @@ export class BuildingInstancer {
     if (instance.frame) {
       // A body on a curve stands where its parcel's frame puts it, turned to its street.
       const seat = framedBodyPlacement(instance.frame, entry, this.street, this.kerbCreditOf);
-      const groundY = maxHeightUnderBody(
-        this.heightAt,
-        seat.x,
-        seat.z,
-        seat.boundsW,
-        seat.boundsD,
-        0,
-      );
+      // A kit's low pad stands on the ground its kit stands on: the whole turned footprint.
+      const groundY = this.plinthIds.has(entry.id)
+        ? maxHeightOverTurnedRect(
+            this.heightAt,
+            seat.x,
+            seat.z,
+            entry.footprint.w * TILE_METERS,
+            entry.footprint.d * TILE_METERS,
+            seat.yaw,
+          )
+        : framedBodyGround(this.heightAt, seat);
       return { centerX: seat.x, centerZ: seat.z, groundY, yaw: seat.yaw };
     }
     const frontage = this.frontageOf(entry, instance);

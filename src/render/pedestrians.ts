@@ -22,7 +22,14 @@
  * of apply(), mirroring transit.ts's buildBuses -> update(0) convention).
  */
 import * as THREE from 'three';
-import { BuildingDelta, BuildingInstance, BuildingState, TilePoint } from '../shared/types';
+import {
+  BuildingDelta,
+  BuildingInstance,
+  BuildingState,
+  type ParcelFrame,
+  TilePoint,
+} from '../shared/types';
+import { toLocal, toWorld } from '../shared/lotframe';
 import { TILE_METERS, tileToWorld } from '../shared/constants';
 import { FOOTWAY_WIDTH_M } from '../shared/roadprofile';
 import { NO_STREETS, type StreetLookup } from './frontage';
@@ -271,6 +278,8 @@ export interface WalkPlan {
   readonly anchor: WorldPoint;
   /** Which world axis the pavement runs along. */
   readonly alongX: boolean;
+  /** The pavement's direction, a unit vector, where it runs off the grid axes (a footway beside a free-form road); absent, `alongX` says. */
+  readonly along?: WorldPoint;
   /** The home's front door, world metres, or null for a building whose door nobody has drawn. */
   readonly door: DoorPoint | null;
 }
@@ -300,6 +309,12 @@ function walkPosition(plan: WalkPlan, buildingId: number, s: number): WorldPoint
     const u = s / strollShare;
     const along = Math.sin(u * Math.PI * 2) * rAlong;
     const across = Math.sin(u * Math.PI * 4) * rAcross;
+    if (plan.along) {
+      return {
+        x: plan.anchor.x + plan.along.x * along - plan.along.z * across,
+        z: plan.anchor.z + plan.along.z * along + plan.along.x * across,
+      };
+    }
     return plan.alongX
       ? { x: plan.anchor.x + along, z: plan.anchor.z + across }
       : { x: plan.anchor.x + across, z: plan.anchor.z + along };
@@ -316,10 +331,15 @@ function walkPosition(plan: WalkPlan, buildingId: number, s: number): WorldPoint
  * walk's foot, then up the walk. Without a walk's foot, the straight line.
  */
 function doorRoute(plan: WalkPlan, door: DoorPoint): WorldPoint[] {
-  const { anchor, alongX } = plan;
+  const { anchor, alongX, along } = plan;
   const { gate } = door;
   if (!gate) return [anchor, door];
-  const foot = alongX ? { x: gate.x, z: anchor.z } : { x: anchor.x, z: gate.z };
+  const reach = along ? (gate.x - anchor.x) * along.x + (gate.z - anchor.z) * along.z : 0;
+  const foot = along
+    ? { x: anchor.x + along.x * reach, z: anchor.z + along.z * reach }
+    : alongX
+      ? { x: gate.x, z: anchor.z }
+      : { x: anchor.x, z: gate.z };
   return [anchor, foot, gate, door];
 }
 
@@ -393,6 +413,25 @@ export function computeWalkAnchor(
   return computeWalkPath(building, roadAt, street).anchor;
 }
 
+/** A frontage's first tile is at least this far along: half the narrowest frontage, so a walker without a door stands before the building. */
+const FRAMED_WALK_ANCHOR_U_M = TILE_METERS / 2;
+
+/**
+ * The stroll of a building in a kerb frame: its front line is the back of the
+ * footway beside a free road, so the pavement runs along the frame's `u`, half
+ * a footway out from it, before the door's gate where there is one.
+ */
+function framedWalkPlan(frame: ParcelFrame, door: DoorPoint | null): WalkPlan {
+  const along = { x: Math.cos(frame.heading), z: Math.sin(frame.heading) };
+  const u = door?.gate ? toLocal(frame, door.gate.x, door.gate.z).u : FRAMED_WALK_ANCHOR_U_M;
+  return {
+    anchor: toWorld(frame, u, -DEFAULT_FOOTWAY_CENTRE_FROM_EDGE_M),
+    alongX: Math.abs(along.x) >= Math.abs(along.z),
+    along,
+    door,
+  };
+}
+
 /**
  * Where a walker strolls: the footway in front of the home, WHICH WAY that
  * pavement runs, and the door to go in by.
@@ -410,6 +449,7 @@ export function computeWalkPath(
   street: StreetLookup = NO_STREETS,
   door: DoorPoint | null = null,
 ): WalkPlan {
+  if (building.frame) return framedWalkPlan(building.frame, door);
   const bx = building.x;
   const bz = building.z;
   for (let r = 1; r <= WALK_ANCHOR_SEARCH_TILES; r += 1) {

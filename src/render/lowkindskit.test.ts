@@ -15,7 +15,7 @@ import {
   type LocalRect,
   type PartPlacement,
 } from './buildingkit';
-import { tierCountOf } from './massing';
+import { tierCountOf } from './frontagesetback';
 import { storefrontCut, windowlessBody } from './facade';
 
 const catalog = (catalogData as { buildings: BuildingCatalogEntry[] }).buildings;

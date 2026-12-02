@@ -103,7 +103,7 @@ The far side holds half the object free area and nothing else. On the two larger
 
 The marking circular ties paint to the approach a runway supports. A visual runway has numerals and a centreline. A non-precision runway adds threshold stripes and an aiming point. A precision runway adds touchdown zone bars and side stripes.
 
-Numerals come from the runway's heading on the map with north up: 9 and 27 east to west, 18 and 36 north to south.
+Numerals come from the runway's heading on the map with north up: 9 and 27 east to west, 18 and 36 north to south. On a plot turned to a road off the grid they are the true heading to the nearest 10°.
 
 ### Why the terminal and the car park are these sizes
 

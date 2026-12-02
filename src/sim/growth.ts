@@ -28,7 +28,7 @@ import type { KerbSurroundings } from '../shared/kerblayout';
 import { pictureKey } from '../shared/constructionstages';
 import { FLOOR_HEIGHT_METERS } from '../shared/floorarea';
 import { kerbCreditAlongFrame } from '../world/kerbcredit';
-import { claimedTiles, frameCorners } from '../shared/lotframe';
+import { claimedTiles, frameCorners, type WorldPoint } from '../shared/lotframe';
 import { holdsLotParkingAt, lotLayoutFor } from '../shared/lotparking';
 import { drawsLotParking, isDenseLotKind } from '../shared/parkingcode';
 import { roomyLotOf } from '../shared/roomylots';
@@ -68,6 +68,8 @@ import {
 import { freeCellsOn, roadCellsOf } from '../world/roadnet';
 import {
   platOf,
+  overlapsFramedBuilding,
+  platReachedByKerb,
   platReaches,
   platSourceOf,
   runsAlongKerbs,
@@ -239,9 +241,15 @@ function fieldAt(g: GridState, field: FieldId, idx: number): number {
   return readTile(arr, idx);
 }
 
-/** Any road tile within Manhattan distance `radius` of (x, z)? */
-function hasNearbyRoad(g: GridState, x: number, z: number, radius: number): boolean {
-  const cells = g.roads ? roadCellsOf(g) : null;
+/** Any road tile within Manhattan distance `radius` of (x, z), a road off the grid counting unless `offGridRoads` is false? */
+function hasNearbyRoad(
+  g: GridState,
+  x: number,
+  z: number,
+  radius: number,
+  offGridRoads = true,
+): boolean {
+  const cells = offGridRoads && g.roads ? roadCellsOf(g) : null;
   for (let dz = -radius; dz <= radius; dz++) {
     const spread = radius - Math.abs(dz);
     for (let dx = -spread; dx <= spread; dx++) {
@@ -661,12 +669,18 @@ function desirabilityFor(g: GridState, x: number, z: number, sector: Sector): nu
  * The plat of a zone, cut on first ask and kept for the pass, from the same
  * reading the lens draws.
  */
-function platCutter(g: GridState, profileOf: ProfileLookup): PlatPass {
+function platCutter(
+  g: GridState,
+  profileOf: ProfileLookup,
+  standing: { all: readonly (readonly WorldPoint[])[]; framed: readonly (readonly WorldPoint[])[] },
+): PlatPass {
   const source = platSourceOf(
     g,
     g.roads ? roadCellsOf(g) : null,
     g.fields[FieldId.LandValue],
     profileOf,
+    standing.all,
+    standing.framed,
   );
   const plats = new Map<ZoneType, Plat>();
   const runs = new Map<string, FramedRun[]>();
@@ -681,6 +695,7 @@ function platCutter(g: GridState, profileOf: ProfileLookup): PlatPass {
   return {
     streetAt: source.streetAt,
     platFor,
+    overhangsFramed: (x, z, w, d) => overlapsFramedBuilding(source, x, z, w, d),
     runsFor: (zone, wM) => {
       const key = `${zone}:${wM}`;
       let found = runs.get(key);
@@ -696,6 +711,8 @@ function platCutter(g: GridState, profileOf: ProfileLookup): PlatPass {
 /** The plat of the pass: a zone's cut, the runs of its framed parcels by frontage, and the streets it was cut from. */
 interface PlatPass {
   platFor: (zone: ZoneType) => Plat;
+  /** Whether the w by d tiles at (x, z) overlap a framed standing building's rectangle. */
+  overhangsFramed: (x: number, z: number, w: number, d: number) => boolean;
   runsFor: (zone: ZoneType, wM: number) => readonly FramedRun[];
   streetAt: (x: number, z: number) => boolean;
 }
@@ -853,7 +870,7 @@ export class GrowthSystem {
         updated,
       );
       this.flagUnservedUtilities(g, registry, updated);
-      const plats = platCutter(g, this.profileOf);
+      const plats = platCutter(g, this.profileOf, registry.standingRectangles());
       const parks = parkingCheckFor(g, kerb);
       this.runLevelUps(
         g,
@@ -1152,7 +1169,11 @@ export class GrowthSystem {
       if (!entry?.utility) continue;
 
       const { w, d } = footprintForRotation(entry, inst.rotation);
-      const delivers = utilityCanDeliver(g, entry.utility, lotTiles(inst.x, inst.z, w, d));
+      const lot =
+        inst.frame === undefined
+          ? lotTiles(inst.x, inst.z, w, d)
+          : standingTiles(g.size, inst.x, inst.z, w, d, inst.frame).map((t) => tileIndex(t.x, t.z));
+      const delivers = utilityCanDeliver(g, entry.utility, lot);
       const problems = delivers ? inst.problems & ~Problem.NoRoad : inst.problems | Problem.NoRoad;
       if (problems === inst.problems) continue;
       inst.problems = problems;
@@ -1736,6 +1757,16 @@ export class GrowthSystem {
       const lotTilesAt = standingTiles(g.size, ax, az, w, d, undefined);
       // A lot is built only where the next pass will find a street within reach of it.
       if (!roadWithinReachOf(g, lotTilesAt)) continue;
+      if (plats.overhangsFramed(ax, az, w, d)) continue;
+      // Ground a road off the grid reaches grows only in a parcel cut along its
+      // kerb: a box here, turned to no street, stands only where a street on the
+      // grid is also within reach of it.
+      if (
+        lotTilesAt.some((t) => platReachedByKerb(plat, t.x, t.z)) &&
+        !lotTilesAt.some((t) => hasNearbyRoad(g, t.x, t.z, ROAD_CHECK_RADIUS, false))
+      ) {
+        continue;
+      }
       if (!this.servedOn(g, entry, lotTilesAt, milestoneLevel)) {
         continue;
       }

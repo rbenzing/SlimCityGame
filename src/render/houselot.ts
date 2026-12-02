@@ -28,8 +28,11 @@ import {
   type RoadFacingEdge,
   type StreetLookup,
 } from './frontage';
+import { isPlacedEntry, placedYawIn } from './placedpose';
+import { maxHeightOverTurnedRect } from './footprint';
 import { RoadTier } from '../shared/types';
-import { bodyMetresFor, frontageSetbackFor, HOUSE_FRONT_YARD_M, tierHeightOf } from './massing';
+import { bodyMetresFor } from '../shared/floorarea';
+import { frontageSetbackFor, HOUSE_FRONT_YARD_M, tierHeightOf } from './frontagesetback';
 import { isHouseEntry } from './archetypes';
 import { framedLotPlanFor, type KerbCreditOf } from './lotplan';
 import { garageFor } from '../shared/garage';
@@ -480,6 +483,17 @@ export interface FramedBodyPlacement {
   /** The axis-aligned extents the turned body spans on the map. */
   boundsW: number;
   boundsD: number;
+  /** The body's own width and depth, metres, before it is turned. */
+  bodyW: number;
+  bodyD: number;
+}
+
+/** The highest ground under a framed body's own turned rectangle, which its base stands on. */
+export function framedBodyGround(
+  heightAt: (x: number, z: number) => number,
+  seat: FramedBodyPlacement,
+): number {
+  return maxHeightOverTurnedRect(heightAt, seat.x, seat.z, seat.bodyW, seat.bodyD, seat.yaw);
 }
 
 /**
@@ -498,7 +512,8 @@ export function framedBodyPlacement(
 ): FramedBodyPlacement {
   const bodyM = bodyMetresFor(entry);
   const kerb = edgeFrameOfParcel(parcel);
-  const yaw = inwardYaw(kerb);
+  // A placed kit's street side is its own, not the north edge a grown lot's body fronts.
+  const yaw = isPlacedEntry(entry) ? placedYawIn(parcel, entry) : inwardYaw(kerb);
   const centre = isHouseEntry(entry)
     ? framedBodyCentre(parcel, entry, street)
     : framedLotBodyCentre(parcel, entry, kerbCreditOf);
@@ -510,6 +525,8 @@ export function framedBodyPlacement(
     yaw,
     boundsW: bodyM.w * c + bodyM.d * s,
     boundsD: bodyM.w * s + bodyM.d * c,
+    bodyW: bodyM.w,
+    bodyD: bodyM.d,
   };
 }
 

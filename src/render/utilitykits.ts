@@ -171,7 +171,8 @@ export { depotFrame, railSideOf, waterSideOf, yardFrame };
 import { markingPlan } from './roadmarkings';
 import { presetProfileForTier } from '../shared/roadprofile';
 import { RoadTier, type RoadProfile } from '../shared/types';
-import { maxHeightOverRect } from './footprint';
+import { maxHeightOverRect, maxHeightOverTurnedRect } from './footprint';
+import { placedPoseOf } from './placedpose';
 import { PLOT_SURFACE_M, PLOT_YARD_TOP } from './plotground';
 import { InstancedSlotPool } from './massing';
 import { buildSubstationGeometry, type SubstationPart } from './substationkit';
@@ -461,7 +462,7 @@ function hash1(n: number): number {
  * a kit part scattered in the footprint-local frame stays put on the
  * footprint regardless of the ploppable's own rotation.
  */
-export function rotateLocalXZ(x: number, z: number, rotation: 0 | 1 | 2 | 3): Vec2 {
+export function rotateLocalXZ(x: number, z: number, rotation: number): Vec2 {
   const theta = rotation * (Math.PI / 2);
   const cos = Math.cos(theta);
   const sin = Math.sin(theta);
@@ -6246,7 +6247,7 @@ export interface SolarLayout {
  */
 export function computeSolarLayout(
   footprint: FootprintSize,
-  rotation: 0 | 1 | 2 | 3,
+  rotation: number,
   facing: Vec2 = SOLAR_NOON_FACING,
 ): SolarLayout {
   const turned = rotation % 2 === 1 ? { w: footprint.d, d: footprint.w } : footprint;
@@ -6916,7 +6917,7 @@ export function computeParkTreePlacements(buildingId: number, footprint: Footpri
 }
 
 export interface BenchPlacement extends Vec2 {
-  rotation: 0 | 1 | 2 | 3;
+  rotation: number;
 }
 
 /** Exactly PARK_BENCH_COUNT (2) benches along the path, facing each other. Pure; fixed (no per-instance variation is called for). */
@@ -8178,12 +8179,7 @@ function drapedSkirt(r: Rect, options: DrapeOptions): THREE.BufferGeometry[] {
 }
 
 /** A local rect carried into the world: turned with the park and moved to its centre. */
-export function worldRect(
-  r: Rect,
-  centerX: number,
-  centerZ: number,
-  rotation: 0 | 1 | 2 | 3,
-): Rect {
+export function worldRect(r: Rect, centerX: number, centerZ: number, rotation: number): Rect {
   const a = rotateLocalXZ(r.x0, r.z0, rotation);
   const b = rotateLocalXZ(r.x1, r.z1, rotation);
   return {
@@ -10975,7 +10971,7 @@ interface CemeteryPlacement {
   /** Ground level the lawn plate's top stands on. */
   floorY: number;
   centerZ: number;
-  rotation: 0 | 1 | 2 | 3;
+  rotation: number;
   graves: GraveSpace[];
 }
 
@@ -10984,7 +10980,7 @@ interface DepotPlacement {
   /** The yard slab's top, where the vehicles stand. */
   floorY: number;
   centerZ: number;
-  turn: 0 | 1 | 2 | 3;
+  turn: number;
   /** The pools the set's cars stand in; a bus depot has the one. */
   carKinds: UtilityKitPartKind[];
   /** The pool (an index into carKinds) each car of a set takes, in set order. */
@@ -11004,7 +11000,7 @@ interface TurbineAnim {
   hubX: number;
   hubY: number;
   hubZ: number;
-  rotation: 0 | 1 | 2 | 3;
+  rotation: number;
 }
 
 const INITIAL_KIT_CAPACITY = 4;
@@ -11486,7 +11482,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const { substationYard, substationEquipment, substationLit } = kit.pools;
     if (!substationYard || !substationEquipment || !substationLit) return;
@@ -12045,7 +12041,7 @@ export class UtilityKitRenderer {
     x: number,
     y: number,
     z: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
     scale: THREE.Vector3 = _unitScale,
   ): number {
     const slot = pool.allocate();
@@ -12077,18 +12073,28 @@ export class UtilityKitRenderer {
     if (['rail-yard', 'tram-depot', 'rail-station'].includes(entry.id)) {
       this.trackKits.set(building.id, building);
     }
-    const rotation = building.rotation;
-    const lot = footprintForRotation(entry, rotation);
-    const centerX = (building.x + lot.w / 2) * TILE_METERS;
-    const centerZ = (building.z + lot.d / 2) * TILE_METERS;
+    // A kit beside a free-form road stands in its kerb frame: its turn is then a
+    // fraction of a quarter turn and its centre the frame rectangle's.
+    const pose = placedPoseOf(building, entry);
+    const rotation = pose.turn;
+    const { centerX, centerZ } = pose;
     const groundY = kit.pavesLot
-      ? maxHeightOverRect(
-          this.heightAt,
-          building.x * TILE_METERS,
-          building.z * TILE_METERS,
-          (building.x + lot.w) * TILE_METERS,
-          (building.z + lot.d) * TILE_METERS,
-        )
+      ? building.frame
+        ? maxHeightOverTurnedRect(
+            this.heightAt,
+            centerX,
+            centerZ,
+            entry.footprint.w * TILE_METERS,
+            entry.footprint.d * TILE_METERS,
+            pose.yaw,
+          )
+        : maxHeightOverRect(
+            this.heightAt,
+            centerX - pose.boundsW / 2,
+            centerZ - pose.boundsD / 2,
+            centerX + pose.boundsW / 2,
+            centerZ + pose.boundsD / 2,
+          )
       : this.heightAt(centerX, centerZ);
 
     switch (entry.id) {
@@ -12165,7 +12171,7 @@ export class UtilityKitRenderer {
         this.applyClinic(kit, building, entry, centerX, groundY, centerZ, rotation);
         return;
       case 'rail-station':
-        this.applyDepot(kit, building, entry, centerX, groundY, centerZ, rotation);
+        this.applyDepot(kit, building, entry, centerX, groundY, centerZ, building.rotation);
         return;
       case 'bus-depot':
       case 'bus-garage':
@@ -12193,7 +12199,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const { busBaseYard, busBaseShop, busBaseLit, busBaseBus } = kit.pools;
     if (!busBaseYard || !busBaseShop || !busBaseLit || !busBaseBus) return;
@@ -12490,7 +12496,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const { clinicGrounds, clinicBuilding, clinicLit, clinicCar } = kit.pools;
     if (!clinicGrounds || !clinicBuilding || !clinicLit || !clinicCar) return;
@@ -12625,7 +12631,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const towerPool = kit.pools.turbineTower;
     const rotorPool = kit.pools.turbineRotor;
@@ -12670,7 +12676,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const steelPool = kit.pools.waterSteel;
     const tankPool = kit.pools.waterTank;
@@ -12729,7 +12735,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const { coalGrounds, coalPlant, coalSmokestack, coalHeap } = kit.pools;
     if (!coalGrounds || !coalPlant || !coalSmokestack || !coalHeap) return;
@@ -12759,7 +12765,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const { incineratorGrounds, incineratorPlant, incineratorStack } = kit.pools;
     if (!incineratorGrounds || !incineratorPlant || !incineratorStack) return;
@@ -12783,7 +12789,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const { recyclingYard, recyclingDepot, recyclingRollOff, recyclingTruck } = kit.pools;
     if (!recyclingYard || !recyclingDepot || !recyclingRollOff || !recyclingTruck) return;
@@ -12810,7 +12816,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const { mrfYard, mrfHall, mrfBales, mrfOffice, mrfScale, mrfTruck } = kit.pools;
     if (!mrfYard || !mrfHall || !mrfBales || !mrfOffice || !mrfScale || !mrfTruck) return;
@@ -12843,7 +12849,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const { transferYard, transferHall, transferScale, transferRig, transferPacker } = kit.pools;
     if (!transferYard || !transferHall || !transferScale || !transferRig || !transferPacker) return;
@@ -12875,7 +12881,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const {
       hospitalYard,
@@ -12899,12 +12905,7 @@ export class UtilityKitRenderer {
     }
 
     const layout = computeHospitalLayout(entry.footprint);
-    const placeLocal = (
-      pool: InstancedSlotPool,
-      local: Vec2,
-      y: number,
-      turn: 0 | 1 | 2 | 3,
-    ): number => {
+    const placeLocal = (pool: InstancedSlotPool, local: Vec2, y: number, turn: number): number => {
       const rotated = rotateLocalXZ(local.x, local.z, rotation);
       return this.placeAt(pool, centerX + rotated.x, y, centerZ + rotated.z, turn);
     };
@@ -12952,7 +12953,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const { crematoriumGrounds, crematoriumBuilding, crematoriumFlue } = kit.pools;
     if (!crematoriumGrounds || !crematoriumBuilding || !crematoriumFlue) return;
@@ -12986,7 +12987,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const { stationYard, stationBuilding, stationLit, stationMast, stationApparatus, stationCar } =
       kit.pools;
@@ -12994,14 +12995,14 @@ export class UtilityKitRenderer {
 
     const layout = computeStationLayout(entry);
     const floor = groundY + RECYCLING_YARD_HEIGHT;
-    const placeLocal = (pool: InstancedSlotPool, local: Vec2, turn: 0 | 1 | 2 | 3): number => {
+    const placeLocal = (pool: InstancedSlotPool, local: Vec2, turn: number): number => {
       const rotated = rotateLocalXZ(local.x, local.z, rotation);
       return this.placeAt(pool, centerX + rotated.x, floor, centerZ + rotated.z, turn);
     };
     const cars: number[] = [];
     layout.stalls.forEach((stall, i) => {
       if (!deckStallTaken(building.id, i)) return;
-      const slot = placeLocal(stationCar, stall, ((rotation + stall.turn) % 4) as 0 | 1 | 2 | 3);
+      const slot = placeLocal(stationCar, stall, (rotation + stall.turn) % 4);
       _carColor.setHex(
         VEHICLE_PALETTE_HEX[Math.floor(hash1(building.id * 31 + i) * VEHICLE_PALETTE_HEX.length)]!,
       );
@@ -13033,7 +13034,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const {
       schoolGrounds,
@@ -13049,12 +13050,7 @@ export class UtilityKitRenderer {
     const layout = computeEducationLayout(entry);
     const lawn = groundY + RECYCLING_YARD_HEIGHT;
     const paved = lawn + EDU_ASPHALT_M;
-    const placeLocal = (
-      pool: InstancedSlotPool,
-      local: Vec2,
-      y: number,
-      turn: 0 | 1 | 2 | 3,
-    ): number => {
+    const placeLocal = (pool: InstancedSlotPool, local: Vec2, y: number, turn: number): number => {
       const rotated = rotateLocalXZ(local.x, local.z, rotation);
       return this.placeAt(pool, centerX + rotated.x, y, centerZ + rotated.z, turn);
     };
@@ -13114,7 +13110,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const { cemeteryGrounds, cemeteryGatehouse, cemeteryFence, cemeteryTree, cemeteryStone } =
       kit.pools;
@@ -13203,7 +13199,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const slots: Partial<Record<UtilityKitPartKind, number[]>> = {};
     const plateY = groundY + GEN_PLATE_M;
@@ -13223,7 +13219,7 @@ export class UtilityKitRenderer {
     }
     const intakePool = kit.pools.nuclearIntake;
     if (intakePool) {
-      const lot = footprintForRotation(entry, rotation);
+      const lot = footprintForRotation(entry, building.rotation);
       const facing = waterSideOf(building.x, building.z, lot, this.waterAt);
       const edge = rotateLocalXZ(0, ((facing % 2 === 0 ? lot.d : lot.w) * TILE_METERS) / 2, facing);
       slots.nuclearIntake = [
@@ -13240,7 +13236,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const groundPool = kit.pools.parkGround;
     const treePool = kit.pools.parkTree;
@@ -13279,7 +13275,7 @@ export class UtilityKitRenderer {
     placements: readonly Vec2[],
     centerX: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
     yAt: (x: number, z: number) => number,
     scale: THREE.Vector3 = _unitScale,
   ): number[] {
@@ -13297,7 +13293,7 @@ export class UtilityKitRenderer {
     benches: readonly BenchPlacement[],
     centerX: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
     yAt: (x: number, z: number) => number,
   ): number[] {
     return benches.map((bench) => {
@@ -13315,7 +13311,7 @@ export class UtilityKitRenderer {
     block: PlacedBlock,
     centerX: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
     yAt: (x: number, z: number) => number,
     atRealSize = false,
   ): number {
@@ -13359,7 +13355,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const groundPool = kit.pools.plazaGround;
     const treePool = kit.pools.parkTree;
@@ -13408,7 +13404,7 @@ export class UtilityKitRenderer {
     entry: BuildingCatalogEntry,
     centerX: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const treePool = kit.pools.parkTree;
     const benchPool = kit.pools.parkBench;
@@ -13506,7 +13502,7 @@ export class UtilityKitRenderer {
     entry: BuildingCatalogEntry,
     centerX: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const treePool = kit.pools.parkTree;
     const benchPool = kit.pools.parkBench;
@@ -13611,7 +13607,7 @@ export class UtilityKitRenderer {
     centerX: number,
     groundY: number,
     centerZ: number,
-    rotation: 0 | 1 | 2 | 3,
+    rotation: number,
   ): void {
     const groundPool = kit.pools.sportsGround;
     const treePool = kit.pools.parkTree;

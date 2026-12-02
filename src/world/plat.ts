@@ -19,7 +19,13 @@
  * and roads off the grid front lots alike.
  */
 import { inBounds, TILE_METERS, tileIndex } from '../shared/constants';
-import { claimedTiles, frameCorners, toWorld, type WorldPoint } from '../shared/lotframe';
+import {
+  buildingCorners,
+  claimedTiles,
+  frameCorners,
+  toWorld,
+  type WorldPoint,
+} from '../shared/lotframe';
 import { LOT_EXTENT, LOT_SIZES, lotsOfZone, PLATTED_ZONES, warrantedLot } from '../shared/lots';
 import { footprintTiles, kerbLine, type KerbSample, type SegmentGeom } from '../shared/roadgeom';
 import {
@@ -64,6 +70,8 @@ export function platSourceOf(
   cells: RoadCells | null,
   landValue: Uint8Array | undefined,
   profileOf: ProfileLookup = () => null,
+  standing?: readonly (readonly WorldPoint[])[],
+  framedStanding?: readonly (readonly WorldPoint[])[],
 ): PlatSource {
   const gridStreetAt = (x: number, z: number): boolean => {
     if (!inBounds(x, z)) return false;
@@ -76,6 +84,8 @@ export function platSourceOf(
     zone: g.zone,
     buildingId: g.buildingId,
     landValue,
+    standing,
+    framedStanding,
     streetAt: (x, z) => {
       if (gridStreetAt(x, z)) return true;
       if (!inBounds(x, z) || (g.roadElevation[tileIndex(x, z)] ?? 0) > 0) return false;
@@ -110,8 +120,14 @@ export interface PlatSource {
   streetAt(x: number, z: number): boolean;
   /** `streetAt` counting only the roads on the grid, for a zone whose lots along a curve are framed. */
   gridStreetAt?(x: number, z: number): boolean;
+  /** Whether a street of any kind covers the tile, so no grid parcel is cut over it; `streetAt` where unset. */
+  coveredAt?(x: number, z: number): boolean;
   /** The roads off the grid and the ground beside them, for the plat along their kerbs. */
   kerbs?: KerbSource;
+  /** The rectangle of every standing building, which no parcel cut along a kerb may overlap. */
+  standing?: readonly (readonly WorldPoint[])[];
+  /** The rectangles of the framed standing buildings only, which no grid parcel is cut over. */
+  framedStanding?: readonly (readonly WorldPoint[])[];
 }
 
 /** What the plat along a kerb reads beyond the grid: the network and the ground a parcel may never claim. */
@@ -200,7 +216,7 @@ function frontOf(src: PlatSource, x: number, z: number): FrontGeometry | null {
 function freeZoned(src: PlatSource, zone: ZoneType, x: number, z: number): boolean {
   if (!inBounds(x, z)) return false;
   const i = tileIndex(x, z);
-  return src.zone[i] === zone && src.buildingId[i] === 0 && !src.streetAt(x, z);
+  return src.zone[i] === zone && src.buildingId[i] === 0 && !(src.coveredAt ?? src.streetAt)(x, z);
 }
 
 /** The row tiles of the run through (x, z): the tiles along its street that front the same side. */
@@ -228,6 +244,77 @@ function runThrough(
   return tiles;
 }
 
+/** The side, metres, of the cells rectangles are bucketed in. */
+const RECT_CELL_M = 80;
+
+/** Rectangles bucketed by the coarse cells their bounding boxes cover, so a test meets only its neighbours. */
+export class RectIndex {
+  private readonly cells = new Map<number, (readonly WorldPoint[])[]>();
+
+  constructor(rects: readonly (readonly WorldPoint[])[] = []) {
+    for (const r of rects) this.add(r);
+  }
+
+  private cellsOf(rect: readonly WorldPoint[], visit: (key: number) => boolean): boolean {
+    let x0 = Infinity;
+    let z0 = Infinity;
+    let x1 = -Infinity;
+    let z1 = -Infinity;
+    for (const p of rect) {
+      x0 = Math.min(x0, p.x);
+      z0 = Math.min(z0, p.z);
+      x1 = Math.max(x1, p.x);
+      z1 = Math.max(z1, p.z);
+    }
+    for (let cz = Math.floor(z0 / RECT_CELL_M); cz <= Math.floor(z1 / RECT_CELL_M); cz++) {
+      for (let cx = Math.floor(x0 / RECT_CELL_M); cx <= Math.floor(x1 / RECT_CELL_M); cx++) {
+        if (visit(cz * 100003 + cx)) return true;
+      }
+    }
+    return false;
+  }
+
+  add(rect: readonly WorldPoint[]): void {
+    this.cellsOf(rect, (key) => {
+      const list = this.cells.get(key);
+      if (list) list.push(rect);
+      else this.cells.set(key, [rect]);
+      return false;
+    });
+  }
+
+  /** Whether `rect` overlaps any rectangle held, by more than a shared edge. */
+  overlaps(rect: readonly WorldPoint[]): boolean {
+    return this.cellsOf(rect, (key) =>
+      (this.cells.get(key) ?? []).some((q) => polygonsOverlap(rect, q)),
+    );
+  }
+}
+
+const indexed = new WeakMap<object, RectIndex>();
+
+/** The index of a list of rectangles, built once per list. */
+function indexOfRects(rects: readonly (readonly WorldPoint[])[] | undefined): RectIndex | null {
+  if (rects === undefined || rects.length === 0) return null;
+  let index = indexed.get(rects);
+  if (!index) {
+    index = new RectIndex(rects);
+    indexed.set(rects, index);
+  }
+  return index;
+}
+
+/** Whether the w by d tiles at (x, z) overlap the rectangle of a framed standing building, which overhangs tiles whose centres it does not hold. */
+export function overlapsFramedBuilding(
+  src: PlatSource,
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+): boolean {
+  return indexOfRects(src.framedStanding)?.overlaps(buildingCorners({ x, z, w, d })) ?? false;
+}
+
 /** Whether a lot of `lot` fits with its first frontage tile at `row[at]`, on ground no parcel has claimed. */
 function lotFits(
   src: PlatSource,
@@ -248,7 +335,10 @@ function lotFits(
       if (!freeZoned(src, zone, tx, tz) || claimed[tileIndex(tx, tz)] === 1) return false;
     }
   }
-  return true;
+  // A framed building overhangs tiles whose centres it does not hold.
+  const [rx, rz] = row[at]!;
+  const p = parcelOf(f, rx, rz, lot);
+  return !overlapsFramedBuilding(src, p.x, p.z, p.w, p.d);
 }
 
 /** A lot's min corner and footprint, from its first row tile and the side it fronts. */
@@ -315,6 +405,8 @@ export interface Plat {
   byAnchor: Map<number, Parcel[]>;
   /** 1 where a run fronts the tile or lies within the lot depth behind it: the plat reaches it. */
   reached: Uint8Array;
+  /** 1 where a road off the grid lies within the lot depth: ground that grows only in a framed parcel. */
+  kerbReached: Uint8Array;
   /**
    * The parcel on each tile, -1 where none stands: an index into `parcels`,
    * or past its length an index into `framed`.
@@ -350,7 +442,7 @@ export function platOf(source: PlatSource, zone: ZoneType): Plat {
   const alongKerbs = KERB_PLATTED_ZONES.includes(zone) && source.kerbs !== undefined;
   const src =
     alongKerbs && source.gridStreetAt !== undefined
-      ? { ...source, streetAt: source.gridStreetAt }
+      ? { ...source, streetAt: source.gridStreetAt, coveredAt: source.streetAt }
       : source;
   const parcels: Parcel[] = [];
   const claimed = new Uint8Array(src.size * src.size);
@@ -387,7 +479,8 @@ export function platOf(source: PlatSource, zone: ZoneType): Plat {
       for (let dx = 0; dx < p.w; dx++) parcelAt[tileIndex(p.x + dx, p.z + dz)] = n;
     }
   });
-  const plat: Plat = { parcels, byAnchor, reached, parcelAt, framed: [] };
+  const kerbReached = new Uint8Array(src.size * src.size);
+  const plat: Plat = { parcels, byAnchor, reached, kerbReached, parcelAt, framed: [] };
   if (alongKerbs) platAlongKerbs(src.kerbs!, src, zone, plat);
   return plat;
 }
@@ -400,16 +493,16 @@ const KERB_PLATTED_ZONES: readonly ZoneType[] = [
 ];
 
 /** The corner clearance a drive keeps from a junction, metres. */
-const DRIVE_CORNER_CLEARANCE_M = 6;
+export const DRIVE_CORNER_CLEARANCE_M = 6;
 /** The least frontage a parcel has at the kerb, metres: 35 ft. */
 export const MIN_KERB_FRONTAGE_M = 10.7;
 /** How far the cut advances along the kerb when no parcel stands, metres. */
-const KERB_CUT_STEP_M = 2;
+export const KERB_CUT_STEP_M = 2;
 /** The furthest a framed parcel reaches from a kerb, so the farthest a tile the curve plats lies from it. */
 const KERB_REACH_M = MAX_DEPTH * TILE_METERS;
 
 /** The kerb at arc length `s`: the samples either side blended, with the nearer one's heading. */
-function kerbAt(kerb: readonly KerbSample[], s: number): KerbSample {
+export function kerbAt(kerb: readonly KerbSample[], s: number): KerbSample {
   let hi = 1;
   while (hi < kerb.length - 1 && kerb[hi]!.s < s) hi++;
   const a = kerb[hi - 1]!;
@@ -425,7 +518,7 @@ function kerbAt(kerb: readonly KerbSample[], s: number): KerbSample {
 }
 
 /** The kerb sample nearest a world point. */
-function nearestKerb(kerb: readonly KerbSample[], p: WorldPoint): KerbSample {
+export function nearestKerb(kerb: readonly KerbSample[], p: WorldPoint): KerbSample {
   let best = kerb[0]!;
   let bestD = Infinity;
   for (const k of kerb) {
@@ -446,7 +539,7 @@ export function kerbChordM(kerb: readonly KerbSample[], frame: ParcelFrame, w: n
 }
 
 /** Whether two convex polygons overlap by more than a shared edge: the separating axis test. */
-function polygonsOverlap(p: readonly WorldPoint[], q: readonly WorldPoint[]): boolean {
+export function polygonsOverlap(p: readonly WorldPoint[], q: readonly WorldPoint[]): boolean {
   const axes: WorldPoint[] = [];
   for (const shape of [p, q]) {
     for (let i = 0; i < shape.length; i++) {
@@ -476,7 +569,7 @@ function polygonsOverlap(p: readonly WorldPoint[], q: readonly WorldPoint[]): bo
 }
 
 /** The half width of the widest road at a node: how far its junction reaches along each arm. */
-function junctionHalfWidthM(kerbs: KerbSource, node: number): number {
+export function junctionHalfWidthM(kerbs: KerbSource, node: number): number {
   let half = 0;
   for (const seg of segmentsAt(kerbs.net, node)) half = Math.max(half, kerbs.halfWidthM(seg));
   return half;
@@ -487,7 +580,12 @@ function junctionHalfWidthM(kerbs: KerbSource, node: number): number {
  * front-left corner as seen from the street, turned to the road's heading at
  * the frontage's middle and facing away from the road.
  */
-function frameOnKerb(kerb: readonly KerbSample[], side: 1 | -1, s: number, w: number): ParcelFrame {
+export function frameOnKerb(
+  kerb: readonly KerbSample[],
+  side: 1 | -1,
+  s: number,
+  w: number,
+): ParcelFrame {
   const heading = kerbAt(kerb, s + w / 2).heading;
   const from = kerbAt(kerb, s);
   // Local v runs to the left of the heading, which on the left kerb is away
@@ -549,12 +647,8 @@ export function platAlongKerbs(
   // of any road: a tile belongs to the parcel its centre lies in, so two
   // turned rectangles can overlap in area without sharing a tile, and only
   // the rectangles themselves say so.
-  const standing: WorldPoint[][] = plat.parcels.map((p) => [
-    { x: p.x * TILE_METERS, z: p.z * TILE_METERS },
-    { x: (p.x + p.w) * TILE_METERS, z: p.z * TILE_METERS },
-    { x: (p.x + p.w) * TILE_METERS, z: (p.z + p.d) * TILE_METERS },
-    { x: p.x * TILE_METERS, z: (p.z + p.d) * TILE_METERS },
-  ]);
+  const standing = new RectIndex(plat.parcels.map((p) => buildingCorners(p)));
+  const buildings = indexOfRects(src.standing);
   for (const seg of free) {
     const geom: SegmentGeom = segmentGeom(net, seg);
     const half = kerbs.halfWidthM(seg);
@@ -562,7 +656,10 @@ export function platAlongKerbs(
     const clearB = junctionHalfWidthM(kerbs, net.segB[seg]!) + DRIVE_CORNER_CLEARANCE_M;
     // The ground a framed parcel could reach is the curve's to plat: a lot
     // there grows only in a framed parcel, never wherever a box happens to fit.
-    for (const idx of footprintTiles(geom, half + KERB_REACH_M, src.size)) plat.reached[idx] = 1;
+    for (const idx of footprintTiles(geom, half + KERB_REACH_M, src.size)) {
+      plat.reached[idx] = 1;
+      plat.kerbReached[idx] = 1;
+    }
     for (const side of [1, -1] as const) {
       const kerb = kerbLine(geom, side, half);
       const end = kerb[kerb.length - 1]!.s - clearB;
@@ -589,9 +686,16 @@ export function platAlongKerbs(
           const corners = frameCorners(frame, w, d);
           if (!corners.every(onMap)) continue;
           if (kerbChordM(kerb, frame, w) + 1e-9 < MIN_KERB_FRONTAGE_M) continue;
-          if (standing.some((q) => polygonsOverlap(corners, q))) continue;
+          if (standing.overlaps(corners)) continue;
           const tiles = claimedTiles(frame, w, d, src.size);
           if (tiles.length === 0 || !tiles.every((t) => freeFor(seg, t))) continue;
+          // A cut holding a building's tile is that building's own parcel and
+          // is stepped over; any other cut keeps clear of every standing
+          // building's own rectangle, which a re-cut may no longer match.
+          const holdsBuilding = tiles.some((t) => src.buildingId[tileIndex(t.x, t.z)] !== 0);
+          if (!holdsBuilding && buildings?.overlaps(corners)) {
+            continue;
+          }
           cut = { frame, lot, w, d, tiles, seg, side, s };
         }
         if (cut === null) {
@@ -606,7 +710,7 @@ export function platAlongKerbs(
           for (const t of cut.tiles) plat.parcelAt[tileIndex(t.x, t.z)] = index;
           plat.framed.push(cut);
         }
-        standing.push(frameCorners(cut.frame, cut.w, cut.d));
+        standing.add(frameCorners(cut.frame, cut.w, cut.d));
         s += cut.w;
         prevEnd = s;
       }
@@ -712,6 +816,11 @@ function runOf(plat: Plat, parcels: readonly number[], wM: number): FramedRun | 
     d,
     tiles,
   };
+}
+
+/** Whether a road off the grid lies within the lot depth of the tile, so a lot there stands only in a parcel cut along its kerb. */
+export function platReachedByKerb(plat: Plat, x: number, z: number): boolean {
+  return inBounds(x, z) && plat.kerbReached[tileIndex(x, z)] === 1;
 }
 
 /** Whether the plat reaches the tile: a street within the lot depth fronts it. */

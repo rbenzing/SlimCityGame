@@ -12,7 +12,8 @@ import {
   isVisionGlass,
 } from './curtainwall';
 import { floorToFloorOf } from './facade';
-import { computeSetbacks, tierHeightOf } from './massing';
+import { computeSetbacks } from './massing';
+import { tierHeightOf } from './frontagesetback';
 
 const catalog = (catalogData as { buildings: BuildingCatalogEntry[] }).buildings;
 const modern = catalog.filter(isModernTall);

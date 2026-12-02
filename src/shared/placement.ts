@@ -9,6 +9,8 @@ export const PLACEMENT_REFUSALS = {
   steep: 'The ground is too steep here.',
   occupied: 'Something already stands here.',
   needsStreet: 'It needs a street beside it.',
+  kerbTooShort: 'There is not enough kerb here between the junctions.',
+  roadBends: 'The road bends too sharply for it here.',
   frontsAway: 'Its front must face a street.',
   needsRail: 'It must stand beside a railway.',
   needsTram: 'It must stand beside a tram track.',
@@ -17,6 +19,9 @@ export const PLACEMENT_REFUSALS = {
   blocked: 'It cannot be placed there.',
   retired: 'It is no longer built.',
 } as const;
+
+/** The code of one refusal in `PLACEMENT_REFUSALS`. */
+export type PlacementRefusal = keyof typeof PLACEMENT_REFUSALS;
 
 /**
  * What the player is told when a power line cannot be strung. One table, read

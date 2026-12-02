@@ -11,7 +11,7 @@
  */
 import { SEA_LEVEL, TILE_METERS, worldToTile } from '../shared/constants';
 import { footprintForRotation } from '../shared/footprint';
-import { claimedTiles } from '../shared/lotframe';
+import { buildingCorners, claimedTiles, type WorldPoint } from '../shared/lotframe';
 import { regradeSoil, soilGrades } from '../shared/soil';
 import {
   corridorHalfOf,
@@ -46,6 +46,8 @@ import { soundWallsAt, type SoundWallReader } from '../shared/soundwallsites';
 import { PLACEMENT_NEEDS, PLACEMENT_REFUSALS } from '../shared/placement';
 import { frontingTurns, frontTouchesStreet, touchesStreet, type FrontingTurn } from '../world/grid';
 import { deriveRoadFootprint } from '../world/freeroads';
+import { gridFootprintOverlapsFramed, kerbFrameAt, type KerbFrameResult } from '../world/kerbframe';
+import { platSourceOf, type KerbSource } from '../world/plat';
 import { decodeRoadNetwork } from '../world/roadnet';
 import { axisOfFlow } from '../shared/overpass';
 import { blockTiles, roundaboutLegs } from '../shared/roundabout';
@@ -89,6 +91,22 @@ function sameLaneTurns(
  * climbing deck, metres: past the widest arm's mouth, which meets it level.
  */
 const JUNCTION_LEVEL_M = 4;
+
+/** The side of the coarse cells building rectangles are kept in, metres. */
+const RECT_CELL_M = 100;
+
+/** The keys of the coarse cells a circle of `radiusM` about (x, z) touches. */
+function rectCellsOf(x: number, z: number, radiusM: number): number[] {
+  const cells: number[] = [];
+  const x0 = Math.floor((x - radiusM) / RECT_CELL_M);
+  const x1 = Math.floor((x + radiusM) / RECT_CELL_M);
+  const z0 = Math.floor((z - radiusM) / RECT_CELL_M);
+  const z1 = Math.floor((z + radiusM) / RECT_CELL_M);
+  for (let cz = z0; cz <= z1; cz++) {
+    for (let cx = x0; cx <= x1; cx++) cells.push(cz * 4096 + cx);
+  }
+  return cells;
+}
 
 export class ClientGridMirror {
   readonly size: number;
@@ -137,6 +155,18 @@ export class ClientGridMirror {
 
   /** building id ->the tile indices its footprint was stamped onto. */
   private readonly footprints = new Map<number, number[]>();
+  /**
+   * Each standing building's rectangle, kept until it changes so a cursor move
+   * never rebuilds them: its corners, centre and the radius that holds them.
+   */
+  private readonly rects = new Map<
+    number,
+    { corners: WorldPoint[]; cx: number; cz: number; r: number; framed: boolean; cells: number[] }
+  >();
+  /** Building ids by the coarse cell their rectangle's circle touches, so a query reads a few of them. */
+  private readonly rectCells = new Map<number, number[]>();
+  /** The kerb source of the road network it was built for, so it is built once per road change. */
+  private kerbCache: { net: RoadNet; kerbs: KerbSource } | null = null;
   /** The worker's table of player-composed profiles, by id. Presets are catalogue data. */
   private readonly customProfiles = new Map<number, RoadProfile>();
   /**
@@ -1109,6 +1139,87 @@ export class ClientGridMirror {
     return frontTouchesStreet(this, entry, x0, z0, rotation) ? null : PLACEMENT_REFUSALS.frontsAway;
   }
 
+  /**
+   * The rectangles of the buildings within `reachM` of `at` (framed ones only
+   * when `framedOnly`), world metres. A building is skipped on its centre and
+   * radius before anything is built from it.
+   */
+  rectanglesNear(at: WorldPoint, reachM: number, framedOnly = false): WorldPoint[][] {
+    const near: WorldPoint[][] = [];
+    const seen = new Set<number>();
+    for (const cell of rectCellsOf(at.x, at.z, reachM)) {
+      for (const id of this.rectCells.get(cell) ?? []) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const b = this.rects.get(id)!;
+        if (framedOnly && !b.framed) continue;
+        if (Math.hypot(b.cx - at.x, b.cz - at.z) <= b.r + reachM) near.push(b.corners);
+      }
+    }
+    return near;
+  }
+
+  /** Whether a rectangle of whole tiles overlaps, by area, a building standing in a kerb frame. */
+  overlapsFramed(tiles: readonly TilePoint[]): boolean {
+    if (tiles.length === 0) return false;
+    const x0 = Math.min(...tiles.map((t) => t.x));
+    const z0 = Math.min(...tiles.map((t) => t.z));
+    const w = Math.max(...tiles.map((t) => t.x)) - x0 + 1;
+    const d = Math.max(...tiles.map((t) => t.z)) - z0 + 1;
+    const middle = { x: (x0 + w / 2) * TILE_METERS, z: (z0 + d / 2) * TILE_METERS };
+    const framed = this.rectanglesNear(middle, Math.hypot(w, d) * (TILE_METERS / 2), true);
+    return gridFootprintOverlapsFramed(x0, z0, w, d, framed);
+  }
+
+  /**
+   * The frame `entry` stands in under the world point `point` (metres) beside
+   * a road off the grid, by the predicate the worker checks a placed frame
+   * with; null until the road network has arrived.
+   */
+  kerbFrameAt(entry: BuildingCatalogEntry, point: WorldPoint): KerbFrameResult | null {
+    const net = this.roads;
+    if (!net) return null;
+    if (this.kerbCache?.net !== net) {
+      const kerbs = platSourceOf(this, null, undefined, (id) => this.profileById(id)).kerbs;
+      if (!kerbs) return null;
+      this.kerbCache = { net, kerbs };
+    }
+    const reachM = Math.hypot(entry.footprint.w, entry.footprint.d) * TILE_METERS;
+    return kerbFrameAt(
+      { grid: this, kerbs: this.kerbCache.kerbs },
+      entry,
+      point,
+      this.rectanglesNear(point, reachM + TILE_METERS),
+    );
+  }
+
+  /**
+   * Whether `entry` may stand on `tiles` turned `rotation` on the grid: free
+   * ground clear of a framed building's rectangle, and every street, track and
+   * shore it needs beside it.
+   */
+  canPlop(
+    entry: BuildingCatalogEntry | undefined,
+    tiles: TilePoint[],
+    rotation: 0 | 1 | 2 | 3,
+  ): boolean {
+    return (
+      this.isFreeForPlop(tiles) &&
+      !this.overlapsFramed(tiles) &&
+      this.placeRefusal(entry, tiles, rotation) === null
+    );
+  }
+
+  /** The sentence a grid placement is refused with, or null where the generic overlap one stands. */
+  plopRefusal(
+    entry: BuildingCatalogEntry | undefined,
+    tiles: TilePoint[],
+    rotation: 0 | 1 | 2 | 3,
+  ): string | null {
+    if (this.overlapsFramed(tiles)) return PLACEMENT_REFUSALS.occupied;
+    return this.isFreeForPlop(tiles) ? this.placeRefusal(entry, tiles, rotation) : null;
+  }
+
   /** The turns at which `entry` at (x, z) fronts a street, or null for a building with no front on one. */
   frontingTurns(
     entry: BuildingCatalogEntry | undefined,
@@ -1186,10 +1297,30 @@ export class ClientGridMirror {
       indices.push(i);
     }
     this.footprints.set(inst.id, indices);
+    const corners = buildingCorners({ x: inst.x, z: inst.z, w, d, frame: inst.frame });
+    const cx = corners.reduce((n, p) => n + p.x, 0) / corners.length;
+    const cz = corners.reduce((n, p) => n + p.z, 0) / corners.length;
+    const r = Math.max(...corners.map((p) => Math.hypot(p.x - cx, p.z - cz)));
+    const cells = rectCellsOf(cx, cz, r);
+    this.rects.set(inst.id, { corners, cx, cz, r, framed: inst.frame !== undefined, cells });
+    for (const cell of cells) {
+      const ids = this.rectCells.get(cell);
+      if (ids) ids.push(inst.id);
+      else this.rectCells.set(cell, [inst.id]);
+    }
     return indices;
   }
 
   private clearFootprint(id: number): number[] {
+    const rect = this.rects.get(id);
+    if (rect) {
+      for (const cell of rect.cells) {
+        const ids = this.rectCells.get(cell)!;
+        ids.splice(ids.indexOf(id), 1);
+        if (ids.length === 0) this.rectCells.delete(cell);
+      }
+      this.rects.delete(id);
+    }
     const indices = this.footprints.get(id);
     if (!indices) return [];
     for (const i of indices) {

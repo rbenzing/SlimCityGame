@@ -151,19 +151,14 @@ function span(xa: number, za: number, xb: number, zb: number, y: number, color: 
 /**
  * The runway's two designations, the layout's low-x end first. North is -z on
  * the map, so a layout turned by `rotation` quarter turns heads east, north,
- * west, south for rotations 0, 1, 2, 3 when flown toward its high-x end.
+ * west, south for rotations 0, 1, 2, 3 when flown toward its high-x end; a
+ * layout turned a fraction of a quarter turn (beside a road off the grid) is
+ * numbered by its heading to the nearest ten degrees.
  */
-export function runwayDesignations(rotation: 0 | 1 | 2 | 3): [string, string] {
-  switch (rotation) {
-    case 0:
-      return ['9', '27'];
-    case 1:
-      return ['36', '18'];
-    case 2:
-      return ['27', '9'];
-    case 3:
-      return ['18', '36'];
-  }
+export function runwayDesignations(rotation: number): [string, string] {
+  const heading = (((90 - 90 * rotation) % 360) + 360) % 360;
+  const number = (degrees: number): string => String(Math.round(degrees / 10) % 36 || 36);
+  return [number(heading), number(heading + 180)];
 }
 
 interface UV {
@@ -192,6 +187,8 @@ function glyph(ch: string): UV[] {
     '0': 'abcdef',
     '2': 'abged',
     '3': 'abgcd',
+    '4': 'fgbc',
+    '5': 'afgcd',
     '6': 'afgecd',
     '7': 'abc',
     '8': 'abcdefg',
@@ -218,7 +215,7 @@ function labelRects(label: string): UV[] {
 // The plate
 // ---------------------------------------------------------------------------
 
-function runwayPaint(layout: AirportLayout, rotation: 0 | 1 | 2 | 3): PlateQuad[] {
+function runwayPaint(layout: AirportLayout, rotation: number): PlateQuad[] {
   const id = layout.id;
   const out: PlateQuad[] = [];
   const x0 = layout.runway.x;
@@ -363,7 +360,7 @@ function carParkStalls(layout: AirportLayout): PlateQuad[] {
 }
 
 /** Every quad of an airport's plate, in the layout's frame and in draw order. */
-export function airportPlateQuads(id: AirportId, rotation: 0 | 1 | 2 | 3): PlateQuad[] {
+export function airportPlateQuads(id: AirportId, rotation: number): PlateQuad[] {
   const layout = airportLayout(id);
   const quads: PlateQuad[] = [quad(layout.plot, GRASS_Y, GRASS_COLOR)];
   const pave = (r: Rect, color: RGB): void => {
@@ -434,7 +431,7 @@ export function airportPlateQuads(id: AirportId, rotation: 0 | 1 | 2 | 3): Plate
 }
 
 /** The plate as one vertex-coloured mesh geometry, four vertices a quad, centred on the plot. */
-export function airportPlateGeometry(id: AirportId, rotation: 0 | 1 | 2 | 3): THREE.BufferGeometry {
+export function airportPlateGeometry(id: AirportId, rotation: number): THREE.BufferGeometry {
   const layout = airportLayout(id);
   const cx = layout.plot.w / 2;
   const cz = layout.plot.d / 2;

@@ -87,6 +87,7 @@ import { bridgeRefusalText, solveElevationProfile } from './world/bridges';
 import { isRoadBuildable } from './world/grid';
 import { alongStreetRefusal, feedsLines, sourceEndRefusal } from './world/powerline';
 import { roundaboutGroundOf } from './world/roundabouts';
+import { buildingCorners, type WorldPoint } from './shared/lotframe';
 import { platOf, platSourceOf, type Parcel, type Plat, type PlatSource } from './world/plat';
 import { parcelWithYard, yardRowsBehind, yardTilesOf } from './world/yard';
 import { buildRoadCells, type RoadCells } from './world/roadnet';
@@ -223,7 +224,7 @@ import {
   type RoadTileIndex,
 } from './render/roadfurniture';
 import { SoundWallRenderer } from './render/soundwalls';
-import { SelectionOutline } from './render/outline';
+import { outlineTargetOf, SelectionOutline } from './render/outline';
 import { MapPin } from './render/pin';
 import { CameraRig } from './render/camera';
 import { IdPicker } from './render/picking';
@@ -506,14 +507,32 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     const zone = ZONE_TOOL_TO_TYPE[tool];
     return zone !== undefined && PLATTED_ZONES.includes(zone) ? [zone] : [];
   };
+  // Every standing building's rectangle, rebuilt only after a building is added, moved or removed.
+  let standingRects: { all: WorldPoint[][]; framed: WorldPoint[][] } | null = null;
   // The world as the plat and the yards behind its lots read it.
   const platSourceNow = (): PlatSource => {
     const net = clientGrid.roads;
     if (net && (platCells === null || platCells.version !== net.version)) {
       platCells = { version: net.version, cells: buildRoadCells(net, clientGrid.size) };
     }
-    return platSourceOf(clientGrid, net ? platCells!.cells : null, latestLandValue, (id) =>
-      clientGrid.profileById(id),
+    if (standingRects === null) {
+      standingRects = { all: [], framed: [] };
+      for (const b of knownBuildings.values()) {
+        const entry = catalogById.get(b.catalogId);
+        if (!entry) continue;
+        const { w, d } = footprintForRotation(entry, b.rotation);
+        const rect = buildingCorners({ x: b.x, z: b.z, w, d, frame: b.frame });
+        standingRects.all.push(rect);
+        if (b.frame !== undefined) standingRects.framed.push(rect);
+      }
+    }
+    return platSourceOf(
+      clientGrid,
+      net ? platCells!.cells : null,
+      latestLandValue,
+      (id) => clientGrid.profileById(id),
+      standingRects.all,
+      standingRects.framed,
     );
   };
   // The low-density plat the yards behind lots are read from, cut once until the world it reads changes.
@@ -582,10 +601,17 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
   );
   // A farm's barn roof, farmhouse, silos, bins, orchard, fence and herd.
   const farms = new FarmRenderer(world.scene, heightAt, catalog, dirtAt);
-  const massing = new MassingRenderer(world.scene, heightAt, catalog, roadAt, street);
+  const massing = new MassingRenderer(world.scene, heightAt, catalog, roadAt, street, kerbCreditOf);
   // The fence, foundation, frame and walls a building shows while it goes up.
   const sites = new SiteRenderer(world.scene, (b) => instancer.siteBodyOf(b));
-  const roofProps = new RoofPropRenderer(world.scene, heightAt, catalog, roadAt, kerb);
+  const roofProps = new RoofPropRenderer(
+    world.scene,
+    heightAt,
+    catalog,
+    roadAt,
+    kerb,
+    kerbCreditOf,
+  );
   // Archetype kit: the parts that make a warehouse, a factory, a green works
   // and a shopfront read as different things rather than as boxes of different
   // heights — docks and doors, a monitor roof, a roof array, a canopy and a sign.
@@ -2397,6 +2423,8 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
                 heightMeters: entry.height,
                 originTile: { x: minX, z: minZ },
               },
+              // Beside a road off the grid: the frame's own rectangle, not its tiles.
+              ...(preview.frame ? { frame: preview.frame } : {}),
             };
           }
         }
@@ -2431,20 +2459,19 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       // A stop stands on the street's side, never on a lot.
       if (isStopTool(tool)) return true;
       if (tool.startsWith('plop.')) {
-        return (
-          clientGrid.isFreeForPlop(tiles) &&
-          clientGrid.placeRefusal(catalogById.get(tool.slice('plop.'.length)), tiles, rotation) ===
-            null
-        );
+        return clientGrid.canPlop(catalogById.get(tool.slice('plop.'.length)), tiles, rotation);
       }
       if (tool in ROAD_TOOL_TO_TIER) return clientGrid.isClearOfBuildings(tiles);
       return true;
     },
     // The sentence the worker would refuse a plop with, for the cursor chip.
     placeRefusal: (catalogId, tiles, rotation) =>
-      clientGrid.isFreeForPlop(tiles)
-        ? clientGrid.placeRefusal(catalogById.get(catalogId), tiles, rotation)
-        : null,
+      clientGrid.plopRefusal(catalogById.get(catalogId), tiles, rotation),
+    // The frame a plop stands in beside a road off the grid, asked as the worker asks it.
+    kerbFrameAt: (catalogId, point) => {
+      const entry = catalogById.get(catalogId);
+      return entry ? clientGrid.kerbFrameAt(entry, point) : null;
+    },
     // The turns a plop fronts a street at, for the ghost to turn itself by.
     frontingTurns: (catalogId, x, z) => clientGrid.frontingTurns(catalogById.get(catalogId), x, z),
     // Terraform hooks: the Level tool's drag-start height sample (tile
@@ -3032,6 +3059,13 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       if (import.meta.env.DEV) costLap('bld.roadGround');
       for (const inst of snap.buildings.added) knownBuildings.set(inst.id, inst);
       for (const inst of snap.buildings.updated) knownBuildings.set(inst.id, inst);
+      if (
+        snap.buildings.added.length > 0 ||
+        snap.buildings.updated.length > 0 ||
+        snap.buildings.removed.length > 0
+      ) {
+        standingRects = null;
+      }
       // A strung line ends on a pole at the edge of the source it meets, so a
       // source coming or going lays the line again.
       const sourceMoved = (b: BuildingInstance | undefined): boolean =>
@@ -3436,16 +3470,9 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     if (!entry) return;
     // Same ground-center anchor BuildingInstancer computes per instance
     // (outline.ts documents this contract).
-    const lot = footprintForRotation(entry, building.rotation);
-    const centerX = (building.x + lot.w / 2) * TILE_METERS;
-    const centerZ = (building.z + lot.d / 2) * TILE_METERS;
-    const groundY = heightAt(centerX, centerZ);
-    selectionOutline.highlight({
-      position: { x: centerX, y: groundY, z: centerZ },
-      footprint: lot,
-      height: entry.height,
-    });
-    mapPin.showAt(centerX, groundY + entry.height, centerZ);
+    const target = outlineTargetOf(building, entry, heightAt);
+    selectionOutline.highlight(target);
+    mapPin.showAt(target.position.x, target.position.y + entry.height, target.position.z);
   };
 
   store.subscribe((state, prev) => {

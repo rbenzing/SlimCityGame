@@ -26,7 +26,8 @@ import {
   smokestackCorner,
   smokestackSize,
 } from './props';
-import { computeSetbacks, frontageSetbackFor, SetbackBox } from './massing';
+import { computeSetbacks, SetbackBox } from './massing';
+import { frontageSetbackFor } from './frontagesetback';
 import {
   BuildingCatalogEntry,
   BuildingDelta,
