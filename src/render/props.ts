@@ -40,7 +40,7 @@ import {
   SetbackBox,
   ZERO_FRONTAGE_SETBACK,
 } from './massing';
-import { framedBodyPlacement } from './houselot';
+import { framedBodyGround, framedBodyPlacement } from './houselot';
 import type { KerbCreditOf } from './lotplan';
 import { materialHex } from './palette';
 import {
@@ -577,7 +577,7 @@ export class RoofPropRenderer {
     // Match BuildingInstancer's seat — the highest ground under the base tier
     // itself — so roof props land on the actual roof plane on sloped lots.
     const groundY = seat
-      ? maxHeightUnderBody(this.heightAt, centerX, centerZ, seat.boundsW, seat.boundsD, 0)
+      ? framedBodyGround(this.heightAt, seat)
       : maxHeightUnderBody(
           this.heightAt,
           centerX,

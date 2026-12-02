@@ -27,6 +27,60 @@ export function maxHeightUnderBody(
   return maxHeightOverRect(heightAt, cx - ex / 2, cz - ez / 2, cx + ex / 2, cz + ez / 2);
 }
 
+/**
+ * Highest terrain under a rectangle `w` by `d` metres centred on (cx, cz) and
+ * turned `yaw` radians: a frame's rectangle, not the axis-aligned box round it,
+ * whose corners reach ground up the slope that is not under the building. The
+ * surface is piecewise-linear across each tile, so the maximum lies on a tile
+ * corner inside the rectangle or on its edge.
+ */
+export function maxHeightOverTurnedRect(
+  heightAt: (x: number, z: number) => number,
+  cx: number,
+  cz: number,
+  w: number,
+  d: number,
+  yaw: number,
+): number {
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  const at = (lx: number, lz: number): number =>
+    heightAt(cx + lx * c + lz * s, cz - lx * s + lz * c);
+  const halfW = w / 2;
+  const halfD = d / 2;
+  let found = -Infinity;
+  const steps = (half: number): number[] => {
+    const out = [-half, half];
+    for (let t = Math.ceil(-half); t < half; t += 0.5) out.push(t);
+    return out;
+  };
+  for (const lx of steps(halfW)) {
+    found = Math.max(found, at(lx, -halfD), at(lx, halfD));
+  }
+  for (const lz of steps(halfD)) {
+    found = Math.max(found, at(-halfW, lz), at(halfW, lz));
+  }
+  // Tile corners strictly inside: scan the axis-aligned box and keep those in the rectangle.
+  const reach = Math.abs(halfW * c) + Math.abs(halfD * s);
+  const reachZ = Math.abs(halfW * s) + Math.abs(halfD * c);
+  for (
+    let x = Math.ceil((cx - reach) / TILE_METERS) * TILE_METERS;
+    x <= cx + reach;
+    x += TILE_METERS
+  ) {
+    for (
+      let z = Math.ceil((cz - reachZ) / TILE_METERS) * TILE_METERS;
+      z <= cz + reachZ;
+      z += TILE_METERS
+    ) {
+      const lx = (x - cx) * c - (z - cz) * s;
+      const lz = (x - cx) * s + (z - cz) * c;
+      if (Math.abs(lx) <= halfW && Math.abs(lz) <= halfD) found = Math.max(found, heightAt(x, z));
+    }
+  }
+  return found;
+}
+
 export function maxHeightOverRect(
   heightAt: (x: number, z: number) => number,
   x0: number,

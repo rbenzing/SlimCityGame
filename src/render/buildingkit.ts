@@ -46,7 +46,7 @@ import {
   type Side,
 } from './frontage';
 import { garageFor, garageTopM } from '../shared/garage';
-import { framedBodyPlacement } from './houselot';
+import { framedBodyGround, framedBodyPlacement } from './houselot';
 import type { ParcelFrame } from '../shared/types';
 import {
   litHex,
@@ -6694,14 +6694,7 @@ export class BuildingKitRenderer {
   ): { x: number; z: number; yaw: number; groundY: number } {
     if (building.frame) {
       const seat = framedBodyPlacement(building.frame, entry, NO_STREETS, this.kerbCreditOf);
-      const groundY = maxHeightUnderBody(
-        this.heightAt,
-        seat.x,
-        seat.z,
-        seat.boundsW,
-        seat.boundsD,
-        0,
-      );
+      const groundY = framedBodyGround(this.heightAt, seat);
       return { x: seat.x, z: seat.z, yaw: seat.yaw, groundY };
     }
     const lot = footprintForRotation(entry, building.rotation);

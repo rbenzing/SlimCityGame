@@ -171,7 +171,7 @@ export { depotFrame, railSideOf, waterSideOf, yardFrame };
 import { markingPlan } from './roadmarkings';
 import { presetProfileForTier } from '../shared/roadprofile';
 import { RoadTier, type RoadProfile } from '../shared/types';
-import { maxHeightOverRect } from './footprint';
+import { maxHeightOverRect, maxHeightOverTurnedRect } from './footprint';
 import { placedPoseOf } from './placedpose';
 import { PLOT_SURFACE_M, PLOT_YARD_TOP } from './plotground';
 import { InstancedSlotPool } from './massing';
@@ -12079,13 +12079,22 @@ export class UtilityKitRenderer {
     const rotation = pose.turn;
     const { centerX, centerZ } = pose;
     const groundY = kit.pavesLot
-      ? maxHeightOverRect(
-          this.heightAt,
-          centerX - pose.boundsW / 2,
-          centerZ - pose.boundsD / 2,
-          centerX + pose.boundsW / 2,
-          centerZ + pose.boundsD / 2,
-        )
+      ? building.frame
+        ? maxHeightOverTurnedRect(
+            this.heightAt,
+            centerX,
+            centerZ,
+            entry.footprint.w * TILE_METERS,
+            entry.footprint.d * TILE_METERS,
+            pose.yaw,
+          )
+        : maxHeightOverRect(
+            this.heightAt,
+            centerX - pose.boundsW / 2,
+            centerZ - pose.boundsD / 2,
+            centerX + pose.boundsW / 2,
+            centerZ + pose.boundsD / 2,
+          )
       : this.heightAt(centerX, centerZ);
 
     switch (entry.id) {

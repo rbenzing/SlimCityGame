@@ -57,7 +57,7 @@ import {
   type GaragePlan,
   type KerbCreditOf,
 } from './lotplan';
-import { framedBodyPlacement } from './houselot';
+import { framedBodyGround, framedBodyPlacement } from './houselot';
 import { parksInGarage, PODIUM_OVERHANG_M } from '../shared/garage';
 import { isDenseLotEntry } from '../shared/parkingcode';
 import { isApartmentEntry, isFarmEntry, isHouseEntry } from './archetypes';
@@ -714,7 +714,7 @@ export class MassingRenderer {
     // Match BuildingInstancer's seat — the highest ground under the base tier
     // itself — so the podium stands on the same ground the body sits on.
     const groundY = seat
-      ? maxHeightUnderBody(this.heightAt, centerX, centerZ, seat.boundsW, seat.boundsD, 0)
+      ? framedBodyGround(this.heightAt, seat)
       : maxHeightUnderBody(this.heightAt, centerX, centerZ, base.w, base.d, building.rotation);
     const yaw = seat ? seat.yaw : building.rotation * (Math.PI / 2);
 
