@@ -771,6 +771,8 @@ export class LotRenderer {
       }
       let floats = 0;
       for (const lot of chunk.lots.values()) floats += lot.positions.length;
+      // A chunk of lots that lay nothing (a civic kit's lot beside a free road has no verge strip) has nothing to draw.
+      if (floats === 0) continue;
       const positions = new Float32Array(floats);
       const colors = new Float32Array(floats);
       const normals = new Float32Array(floats);

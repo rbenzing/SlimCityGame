@@ -251,6 +251,125 @@ const farmBatches = [
   },
 ];
 
+// --- placed buildings beside a road laid off the grid: each stands in a kerb frame, its front on
+// the right-of-way edge and turned to the road's heading, at 20, 45 and 60 degrees.
+const PLOP_ANGLES = [
+  { deg: 20, from: { x: 150, z: 20 } },
+  { deg: 45, from: { x: 150, z: 80 } },
+  { deg: 60, from: { x: 150, z: 130 } },
+];
+const PLOP_LENGTH_M = 280;
+/**
+ * Half the width of the two-lane street with its footways, 5.625 m (src/shared/roadprofile.ts),
+ * and 7.5 cm more: a frame whose front lies a hair inside the right of way is refused.
+ */
+const PLOP_ROAD_HALF_M = 5.7;
+/** Kinds standing on the road's left (+1) and right (-1) of its direction, each with its metres along. */
+const PLOP_KINDS = [
+  { id: 'police-station', side: 1, s: 24 },
+  { id: 'clinic', side: 1, s: 84 },
+  { id: 'school', side: 1, s: 124 },
+  { id: 'small-park', side: 1, s: 204 },
+  { id: 'water-tower', side: 1, s: 244 },
+  { id: 'fire-station', side: -1, s: 24 },
+  { id: 'library', side: -1, s: 84 },
+  { id: 'substation', side: -1, s: 164 },
+  { id: 'bus-depot', side: -1, s: 214 },
+];
+const TILE_M = 20;
+
+/** The frame a building of `id` stands in beside the straight road from `from` at `deg`: front on the right-of-way edge. */
+function plopFrame(from, deg, kind, slide = 0) {
+  const t = (deg * Math.PI) / 180;
+  const tx = Math.cos(t);
+  const tz = Math.sin(t);
+  const nx = -tz;
+  const nz = tx;
+  const wM = catalogEntry(kind.id).footprint.w * TILE_M;
+  const p0 = { x: (from.x + 0.5) * TILE_M, z: (from.z + 0.5) * TILE_M };
+  // On the left kerb the frame starts at the near end of its frontage, on the right at the far end, turned about.
+  const s = (kind.side === 1 ? kind.s : kind.s + wM) + slide;
+  return {
+    x: p0.x + s * tx + kind.side * PLOP_ROAD_HALF_M * nx,
+    z: p0.z + s * tz + kind.side * PLOP_ROAD_HALF_M * nz,
+    heading: kind.side === 1 ? t : t + Math.PI,
+  };
+}
+
+/** The tiles whose centres lie in the frame's rectangle, as the world claims them (src/shared/lotframe.ts claimedTiles). */
+function plopTiles(frame, id) {
+  const { w, d } = catalogEntry(id).footprint;
+  const c = Math.cos(frame.heading);
+  const s = Math.sin(frame.heading);
+  const wM = w * TILE_M;
+  const dM = d * TILE_M;
+  const out = [];
+  for (let tz = 0; tz < 256; tz++) {
+    for (let tx = 0; tx < 256; tx++) {
+      const dx = (tx + 0.5) * TILE_M - frame.x;
+      const dz = (tz + 0.5) * TILE_M - frame.z;
+      const u = dx * c + dz * s;
+      const v = -dx * s + dz * c;
+      if (u >= 0 && u < wM && v >= 0 && v < dM) out.push({ x: tx, z: tz });
+    }
+  }
+  return out;
+}
+
+const plopBatches = PLOP_ANGLES.flatMap(({ deg, from }) => {
+  const t = (deg * Math.PI) / 180;
+  const start = { x: (from.x + 0.5) * TILE_CM, z: (from.z + 0.5) * TILE_CM };
+  return [
+    {
+      label: `plop road ${deg}`,
+      commands: [
+        {
+          kind: 'buildSegment',
+          tier: TWO_LANE,
+          a: start,
+          b: {
+            x: Math.round(start.x + PLOP_LENGTH_M * 100 * Math.cos(t)),
+            z: Math.round(start.z + PLOP_LENGTH_M * 100 * Math.sin(t)),
+          },
+        },
+      ],
+    },
+    {
+      label: `plop buildings ${deg}`,
+      commands: PLOP_KINDS.map((kind) => {
+        // A frontage one tile wide, turned off the grid, may hold no tile centre where it first
+        // lands: it slides along the kerb a metre at a time, as the pointer does, until it holds one.
+        let slide = 0;
+        let frame = plopFrame(from, deg, kind, slide);
+        let tiles = plopTiles(frame, kind.id);
+        while (tiles.length === 0 && slide < 20) {
+          slide += 1;
+          frame = plopFrame(from, deg, kind, slide);
+          tiles = plopTiles(frame, kind.id);
+        }
+        const x = Math.min(...tiles.map((q) => q.x));
+        const z = Math.min(...tiles.map((q) => q.z));
+        return { kind: 'placeBuilding', catalogId: kind.id, x, z, rotation: 0, frame };
+      }),
+    },
+  ];
+});
+/** The tile box round one road's buildings. */
+const plopBox = ({ deg, from }) => {
+  const t = (deg * Math.PI) / 180;
+  const far = {
+    x: from.x + (PLOP_LENGTH_M / TILE_M) * Math.cos(t),
+    z: from.z + (PLOP_LENGTH_M / TILE_M) * Math.sin(t),
+  };
+  const pad = 5;
+  return {
+    x0: Math.floor(from.x - pad),
+    z0: Math.floor(from.z - pad),
+    x1: Math.ceil(far.x + pad),
+    z1: Math.ceil(far.z + pad),
+  };
+};
+
 const homesIn = (b, min) => ({ ...b, prefix: 'res', state: ACTIVE, min });
 const views = ['above', 'oblique'];
 const solid = ['above', 'front', 'oblique'];
@@ -305,7 +424,7 @@ export default defineSeries({
   type: 'town',
   purpose:
     'Buildings sit on their lots to the street they front: yards run behind homes to the block middle, a cul-de-sac is ringed by homes with cars on its circle, parcels on a curved street follow its kerb (a home, a shop and its car park, a strip, a walk-up, the lamps), and a farming district grows its farms, lights a farmhouse at night and lets a farm lapse.',
-  budgetS: 90,
+  budgetS: 180,
   plan: {
     milestone: MILESTONE,
     phases: [
@@ -350,6 +469,12 @@ export default defineSeries({
         step: 4,
         until: [{ ...farmEast, prefix: 'farm', state: ABANDONED, min: 1 }],
       },
+      {
+        // Placed last: their power and water draw would hold back the growth the phases above wait for.
+        batches: plopBatches,
+        maxTicks: 40,
+        step: 10,
+      },
     ],
   },
   ready: async (_session, town) => {
@@ -392,6 +517,14 @@ export default defineSeries({
       lamp.d.toFixed(1),
       'm from a drive',
     );
+    for (const a of PLOP_ANGLES) {
+      for (const id of ['police-station', 'school']) {
+        picked[`${id}${a.deg}`] = need(
+          `placed ${id} beside the ${a.deg} degree road`,
+          all.find((b) => b.frame && b.catalogId === id && inBox(b, plopBox(a))),
+        );
+      }
+    }
     const farms = all.filter((b) => b.catalogId.startsWith('farm-'));
     const best = (kind) =>
       farms
@@ -515,6 +648,28 @@ export default defineSeries({
       views: ['above', 'oblique'],
       night: false,
     },
+    ...PLOP_ANGLES.flatMap((a) => [
+      {
+        // Nine civic buildings in frames on both sides of a road laid off the grid.
+        id: `plop-${a.deg}`,
+        box: () => ({ ...plopBox(a), h: 14 }),
+        views,
+        night: false,
+      },
+      {
+        id: `plop-${a.deg}-station`,
+        box: ({ tile }) =>
+          framedBox(picked[`police-station${a.deg}`], catalogEntry('police-station'), tile),
+        views: solid,
+        night: false,
+      },
+      {
+        id: `plop-${a.deg}-school`,
+        box: ({ tile }) => framedBox(picked[`school${a.deg}`], catalogEntry('school'), tile),
+        views: solid,
+        night: false,
+      },
+    ]),
     {
       id: 'farms',
       box: () => districtBox(FX, DIRT_Z - 9, FX + FARM_W, DIRT_Z + 10, 15),
