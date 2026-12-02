@@ -50,7 +50,14 @@ import { deriveFacadeParams, windowGrid } from './facade';
 import { materialUnit } from './palette';
 import { maxHeightUnderBody } from './footprint';
 import { findStreetFacingEdge, NO_STREETS, type StreetLookup } from './frontage';
-import { garagePlanAt, lotPlanFor, lotPointToWorld, type GaragePlan } from './lotplan';
+import {
+  garagePlanAt,
+  lotPlanFor,
+  lotPointToWorld,
+  type GaragePlan,
+  type KerbCreditOf,
+} from './lotplan';
+import { framedBodyGround, framedBodyPlacement } from './houselot';
 import { parksInGarage, PODIUM_OVERHANG_M } from '../shared/garage';
 import { isDenseLotEntry } from '../shared/parkingcode';
 import { isApartmentEntry, isFarmEntry, isHouseEntry } from './archetypes';
@@ -191,7 +198,12 @@ export interface FrontageSetback {
   centerZM: number;
 }
 
-const ZERO_FRONTAGE_SETBACK: FrontageSetback = { spanXM: 0, spanZM: 0, centerXM: 0, centerZM: 0 };
+export const ZERO_FRONTAGE_SETBACK: FrontageSetback = {
+  spanXM: 0,
+  spanZM: 0,
+  centerXM: 0,
+  centerZM: 0,
+};
 
 /**
  * Where a building's body stands on its lot, as a shift from the lot's
@@ -582,6 +594,8 @@ export class MassingRenderer {
   private readonly roadAt: (x: number, z: number) => boolean;
   /** The streets a home's front yard is measured from, so the tiers follow the body. */
   private readonly street: StreetLookup;
+  /** The kerb stalls a framed lot's frontage earns, which decide where its body stands. */
+  private readonly kerbCreditOf: KerbCreditOf | null;
   private readonly catalogById: Map<string, BuildingCatalogEntry>;
   private readonly geometry = new THREE.BoxGeometry(1, 1, 1);
   private readonly material: MeshStandardNodeMaterial;
@@ -597,7 +611,9 @@ export class MassingRenderer {
     catalog: BuildingCatalogEntry[],
     roadAt?: (x: number, z: number) => boolean,
     street: StreetLookup = NO_STREETS,
+    kerbCreditOf: KerbCreditOf | null = null,
   ) {
+    this.kerbCreditOf = kerbCreditOf;
     this.heightAt = heightAt;
     this.roadAt = roadAt ?? ((): boolean => false);
     this.street = street;
@@ -665,14 +681,20 @@ export class MassingRenderer {
     // A farm's buildings are its own kit (farms.ts), never stacked tiers.
     if (!entry || isFarmEntry(entry)) return;
 
-    const frontage = frontageSetbackFor(
-      entry,
-      building.x,
-      building.z,
-      this.roadAt,
-      this.street,
-      building.rotation,
-    );
+    // A building on a curve stands where its parcel's frame seats it, turned with it.
+    const seat = building.frame
+      ? framedBodyPlacement(building.frame, entry, this.street, this.kerbCreditOf)
+      : null;
+    const frontage = seat
+      ? ZERO_FRONTAGE_SETBACK
+      : frontageSetbackFor(
+          entry,
+          building.x,
+          building.z,
+          this.roadAt,
+          this.street,
+          building.rotation,
+        );
     const { boxes, podium } = computeSetbacks(entry, building.id, frontage);
     // Every tier of the stack is BuildingInstancer's, drawn with the
     // building's own facade; only the podium is left to draw here.
@@ -687,25 +709,21 @@ export class MassingRenderer {
     const podiumColor = entry.kind === 'midrise' ? MIDRISE_PODIUM_COLOR : wallColor;
 
     const lot = footprintForRotation(entry, building.rotation);
-    const centerX = (building.x + lot.w / 2) * TILE_METERS + frontage.centerXM;
-    const centerZ = (building.z + lot.d / 2) * TILE_METERS + frontage.centerZM;
+    const centerX = seat ? seat.x : (building.x + lot.w / 2) * TILE_METERS + frontage.centerXM;
+    const centerZ = seat ? seat.z : (building.z + lot.d / 2) * TILE_METERS + frontage.centerZM;
     // Match BuildingInstancer's seat — the highest ground under the base tier
     // itself — so the podium stands on the same ground the body sits on.
-    const groundY = maxHeightUnderBody(
-      this.heightAt,
-      centerX,
-      centerZ,
-      base.w,
-      base.d,
-      building.rotation,
-    );
+    const groundY = seat
+      ? framedBodyGround(this.heightAt, seat)
+      : maxHeightUnderBody(this.heightAt, centerX, centerZ, base.w, base.d, building.rotation);
+    const yaw = seat ? seat.yaw : building.rotation * (Math.PI / 2);
 
     const slots: number[] = [];
     for (const box of tiers) {
       const slot = this.pool.allocate();
 
       _position.set(centerX, groundY + box.yOffset + box.h / 2, centerZ);
-      _quaternion.setFromAxisAngle(_yAxis, building.rotation * (Math.PI / 2));
+      _quaternion.setFromAxisAngle(_yAxis, yaw);
       _scale.set(box.w, box.h, box.d);
       _matrix.compose(_position, _quaternion, _scale);
       this.pool.setMatrixAt(slot, _matrix);

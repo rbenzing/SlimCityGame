@@ -601,10 +601,17 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
   );
   // A farm's barn roof, farmhouse, silos, bins, orchard, fence and herd.
   const farms = new FarmRenderer(world.scene, heightAt, catalog, dirtAt);
-  const massing = new MassingRenderer(world.scene, heightAt, catalog, roadAt, street);
+  const massing = new MassingRenderer(world.scene, heightAt, catalog, roadAt, street, kerbCreditOf);
   // The fence, foundation, frame and walls a building shows while it goes up.
   const sites = new SiteRenderer(world.scene, (b) => instancer.siteBodyOf(b));
-  const roofProps = new RoofPropRenderer(world.scene, heightAt, catalog, roadAt, kerb);
+  const roofProps = new RoofPropRenderer(
+    world.scene,
+    heightAt,
+    catalog,
+    roadAt,
+    kerb,
+    kerbCreditOf,
+  );
   // Archetype kit: the parts that make a warehouse, a factory, a green works
   // and a shopfront read as different things rather than as boxes of different
   // heights — docks and doors, a monitor roof, a roof array, a canopy and a sign.

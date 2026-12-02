@@ -29,6 +29,7 @@ import {
   type StreetLookup,
 } from './frontage';
 import { isPlacedEntry, placedYawIn } from './placedpose';
+import { maxHeightOverTurnedRect } from './footprint';
 import { RoadTier } from '../shared/types';
 import { bodyMetresFor, frontageSetbackFor, HOUSE_FRONT_YARD_M, tierHeightOf } from './massing';
 import { isHouseEntry } from './archetypes';
@@ -481,6 +482,17 @@ export interface FramedBodyPlacement {
   /** The axis-aligned extents the turned body spans on the map. */
   boundsW: number;
   boundsD: number;
+  /** The body's own width and depth, metres, before it is turned. */
+  bodyW: number;
+  bodyD: number;
+}
+
+/** The highest ground under a framed body's own turned rectangle, which its base stands on. */
+export function framedBodyGround(
+  heightAt: (x: number, z: number) => number,
+  seat: FramedBodyPlacement,
+): number {
+  return maxHeightOverTurnedRect(heightAt, seat.x, seat.z, seat.bodyW, seat.bodyD, seat.yaw);
 }
 
 /**
@@ -512,6 +524,8 @@ export function framedBodyPlacement(
     yaw,
     boundsW: bodyM.w * c + bodyM.d * s,
     boundsD: bodyM.w * s + bodyM.d * c,
+    bodyW: bodyM.w,
+    bodyD: bodyM.d,
   };
 }
 
