@@ -19,8 +19,11 @@
 | Constant | Value | Unit | Source |
 | -------- | ----- | ---- | ------ |
 | `MAX_FRONT_GAP_M` | 1 | m | dial: the gap the 8° run bend was set from ([curved-parcels.md](curved-parcels.md)); under the 1.3 m drive bound |
-| `PLOP_KERB_REACH_M` | the building's depth plus 20 | m | dial: one tile, the distance a grid ghost slides to its street |
+| `plopKerbReachM` | the building's depth plus 20 (`PLOP_KERB_REACH_BEYOND_DEPTH_M`) | m | dial: one tile, the distance a grid ghost slides to its street |
 | Junction clearance | 6 plus the junction's half width | m | `DRIVE_CORNER_CLEARANCE_M`, [Minneapolis](../sources/curved-parcels.md) |
+| Slide to claim a tile | 2 a step, up to 20 either way | m | `KERB_CUT_STEP_M`, the plat's cut step; one tile |
+| Heading a sent frame may be off the road's | 3 | degrees | dial: one kerb sample's bend on the tightest kerb |
+| Slack on a sent frame's kerb and clearances | 1 | m | `SAMPLE_STEP_M`, the kerb's sampling |
 | Tightest kerb radius a 20 m front takes | 50 | m | geometry: `w² / 8R ≤ 1` |
 | The same for a 40 m front | 200 | m | geometry |
 | The same for a 60 m front | 450 | m | geometry |
@@ -35,6 +38,9 @@
 | `roadBends` | The road bends too sharply for it here. | The front line would leave the kerb by more than 1 m |
 | `occupied` | Something already stands here. | A claimed tile or the rectangle meets a building or another road |
 | `water`, `steep`, `offMap` | as on the grid | A claimed tile is wet, too steep or off the map |
+| `blocked` | It cannot be placed there. | A kind that is never framed, or no position within the slide claims a tile |
+
+A frame sent to the worker that fronts no kerb, or is turned off the road, is `needsStreet`.
 
 **Code:**
 
@@ -45,11 +51,15 @@
 - `src/sim/worker.entry.ts` `cmdPlaceBuilding`: a placed building with a frame is checked by `kerbFrameRefusal` in place of `touchesStreet` and `frontTouchesStreet`.
 - `src/app/clientgrid.ts`: the mirror answers the same predicate for the ghost.
 - `src/shared/placement.ts` `PLACEMENT_REFUSALS`: the sentences.
+- `src/shared/lotframe.ts` `buildingCorners`; `src/sim/buildings.ts` `standingRectangles`: a standing building's own rectangle.
+- `src/sim/worker.entry.ts` `highestRoadBandHeight`: the plot is levelled to the road it fronts; the road's own tiles keep their height.
+- `src/sim/depots.ts` `connectedDepots`, `src/sim/growth.ts` `flagUnservedUtilities`, `src/sim/buildings.ts` `restampShrunkPloppables`: a framed building is read by its claimed tiles and is never restamped.
 
 **Tests:**
 
 - `tests/interaction/angledlots.test.ts` — beside roads at 30° and 45°: a building of every civic family is accepted where the ghost shows it valid, faces the road, stands clear of the footway, and its drive joins the carriageway; the ghost never asks for a street with one a few metres away.
 - `src/world/kerbframe.test.ts` — the frame at 10° to 75° on either side; the junction slide; each refusal by its code; a frame the tool would never send is refused by the worker.
+- `tests/interaction/kerbplace.test.ts` — at 30° and 45° a framed plant, tower, police and fire station, clinic, school, park and bus depot stand and serve the road; bulldoze, undo, redo and a save keep the frame; the plot is levelled to the road on a slope.
 - The `lots` shot series — placed buildings beside roads at 20°, 45° and 60°, from above and oblique.
 
 **Open:**
@@ -75,13 +85,20 @@ A zoned parcel beside such a road already stands in a frame, and placing, bulldo
 1. **The kerb.** Of the roads off the grid that carry general traffic at grade, take the kerb whose line is nearest the cursor, on the cursor's side of the centre line, within the building's depth plus one tile.
 2. **Along it.** The frontage is centred on the cursor's foot on the kerb, then slid along the kerb until it lies between the two junction clearances. A frontage longer than that stretch is `kerbTooShort`.
 3. **Square to it.** The heading is the road's at the frontage's middle. The frame is then moved back until no kerb sample along the frontage lies inside the rectangle; if any sample is then more than 1 m in front of it, the road `roadBends`.
-4. **Clear.** Every claimed tile is on the map, dry, buildable, and free of buildings, grid roads and any other road's footprint; the rectangle overlaps no standing building's rectangle. The fronted road's own band always holds the kerb tile, as it does for a parcel.
+4. **On a tile.** A rectangle one tile wide, turned, can hold no tile centre, and a building with no tile cannot be stamped. The frontage then slides along the kerb, 2 m at a time and nearest first, up to one tile either way, to the first position that claims a tile and stands.
+5. **Clear.** Every claimed tile is on the map, dry, buildable, and free of buildings, grid roads and any other road's footprint; the rectangle overlaps no standing building's rectangle. The fronted road's own band always holds the kerb tile, as it does for a parcel.
 
 A grid street wins where both are in reach, as the grid plat runs before the kerb plat: a town laid on the grid places exactly as it did.
 
 ### The worker decides
 
 Commands are the only way the world changes, so the worker runs the same predicate on the frame it is sent and refuses a frame that fronts no kerb, whatever sent it. A demolition's undo stands a building back in its frame unchecked, as it stands a grid building back off the street.
+
+The kerb is sampled a metre apart, so a sent frame is allowed a metre on its kerb and its clearances and 3° on its heading; a frame moved 5 m or turned 10° is refused.
+
+### The ground
+
+The plot is levelled to the highest tile of the road it fronts, in or beside its claim, so it meets the footway without a step `[R-world-051]`. The kerb tile it claims is the road's ground and keeps its height: levelling it to the plot's mean tilted the road.
 
 ### Bends
 
