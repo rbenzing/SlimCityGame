@@ -31,6 +31,10 @@ export interface GrownSide {
   /** Parcels the plat cut, and their kerb frontage (m), before any growth. */
   parcels: number;
   parcelFrontageM: number;
+  /** Metres of the window's kerb the plat left uncut. */
+  uncutM: number;
+  /** Zoned tile centres in the lot-deep band along the window, which bounds the parcels a half lot can claim by centre. */
+  centres: number;
   tilesZoned: number;
   buildings: Measure[];
   levels: number[];
@@ -148,18 +152,35 @@ function builtLength(arcs: [number, number][]): number {
   return total;
 }
 
+/** What the plat cut along one side of a run's road, before any growth. */
+export interface PlatSide {
+  /** Parcels whose kerb start falls in the window, and their frontage (m). */
+  parcels: number;
+  frontage: number;
+  /** Metres of the window's kerb no parcel covers. */
+  uncutM: number;
+  /** Zoned tile centres in the half-lot-deep band along the window: the most parcels a half lot can claim. */
+  centres: number;
+  tiles: number;
+}
+
 /**
- * A road laid, the same two zones painted along its sides the way a player
- * brushes them, the town grown until its building count stops changing, and
- * every building measured against the road it fronts.
+ * A road laid and the two zones painted along its sides the way a player
+ * brushes them, with what the plat cuts there read before anything grows.
  */
-export function growRun(
+export function platRun(
   shape: RoadShape,
   tier: RoadTier,
   plusTool: string,
   minusTool: string,
-  maxTicks = 9000,
-): GrownRun {
+): {
+  rig: Rig;
+  heading: number;
+  lines: RoadLine[];
+  roadOk: boolean;
+  half: number;
+  platSides: Map<number, PlatSide>;
+} {
   const { rig, heading, lines, roadOk, half } = layTown(shape, tier);
   // Work for the new town: industrial ground beside its own street.
   brush(rig, 'zone.industrial', strokeAlong({ x: 610, z: 810 }, 0, 0, 380, 28));
@@ -167,7 +188,6 @@ export function growRun(
     { side: 1 as const, tool: plusTool },
     { side: -1 as const, tool: minusTool },
   ];
-  const parcelsOf = new Map<number, { parcels: number; frontage: number; tiles: number }>();
   for (const { side, tool } of sides) {
     for (const off of [half + 6, half + 26, half + 46]) {
       const path =
@@ -179,6 +199,7 @@ export function growRun(
   }
   rig.h.ticks(2);
   const m = rig.mirror;
+  const platSides = new Map<number, PlatSide>();
   for (const { side, tool } of sides) {
     const zone = zoneIdOf(tool);
     const source = platSourceOf(
@@ -191,10 +212,12 @@ export function growRun(
     // Only the parcels whose kerb falls on this side of the road, within the window.
     let parcels = 0;
     let frontage = 0;
+    const arcs: [number, number][] = [];
     for (const f of plat.framed) {
       if (f.side !== side || f.s < WINDOW[0] || f.s > WINDOW[1]) continue;
       parcels++;
       frontage += f.w;
+      arcs.push([f.s, f.s + f.w]);
     }
     for (const p of plat.parcels) {
       const cz = (p.z + p.d / 2) * 20;
@@ -205,14 +228,63 @@ export function growRun(
         px >= WINDOW[0] &&
         px <= WINDOW[1]
       ) {
+        const along = (p.front === 'N' || p.front === 'S' ? p.w : p.d) * 20;
         parcels++;
-        frontage += (p.front === 'N' || p.front === 'S' ? p.w : p.d) * 20;
+        frontage += along;
+        arcs.push([px, px + along]);
       }
     }
     let tiles = 0;
     for (let i = 0; i < m.zone.length; i++) if (m.zone[i] === zone) tiles++;
-    parcelsOf.set(side, { parcels, frontage, tiles });
+    // A parcel claims the tiles whose centres it holds, so a band one tile deep
+    // holds the parcels it can cut as many as it holds zoned centres.
+    let centres = 0;
+    if (typeof shape === 'number') {
+      for (let tz = 0; tz < m.size; tz++) {
+        for (let tx = 0; tx < m.size; tx++) {
+          const px = (tx + 0.5) * 20 - JOIN.x;
+          const pz = (tz + 0.5) * 20 - JOIN.z;
+          const along = px * Math.cos(heading) + pz * Math.sin(heading);
+          const off = (-px * Math.sin(heading) + pz * Math.cos(heading)) * side;
+          if (
+            along >= WINDOW[0] &&
+            along < WINDOW[1] + 20 &&
+            off >= half &&
+            off < half + 20 &&
+            m.zone[tz * m.size + tx] === zone
+          ) {
+            centres++;
+          }
+        }
+      }
+    }
+    platSides.set(side, {
+      parcels,
+      frontage,
+      uncutM: WINDOW[1] - WINDOW[0] - builtLength(arcs),
+      centres,
+      tiles,
+    });
   }
+  return { rig, heading, lines, roadOk, half, platSides };
+}
+
+/**
+ * A road laid, the same two zones painted along its sides the way a player
+ * brushes them, the town grown until its building count stops changing, and
+ * every building measured against the road it fronts.
+ */
+export function growRun(
+  shape: RoadShape,
+  tier: RoadTier,
+  plusTool: string,
+  minusTool: string,
+  maxTicks = 9000,
+): GrownRun {
+  const { rig, lines, roadOk, platSides } = platRun(shape, tier, plusTool, minusTool);
+  const m = rig.mirror;
+  const parcelsOf = new Map<number, PlatSide>();
+  for (const [side, cut] of platSides) parcelsOf.set(side, cut);
   let last = -1;
   let stable = 0;
   for (let t = 0; t < maxTicks; t += 500) {
@@ -247,6 +319,8 @@ export function growRun(
       unbuiltM: WINDOW[1] - WINDOW[0] - built,
       parcels: sent.parcels,
       parcelFrontageM: sent.frontage,
+      uncutM: sent.uncutM,
+      centres: sent.centres,
       tilesZoned: sent.tiles,
       buildings: ms,
       levels: mine.map((b) => b.level),

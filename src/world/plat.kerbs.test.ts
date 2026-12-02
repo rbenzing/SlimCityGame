@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TILE_METERS, tileIndex } from '../shared/constants';
-import { toLocal, toWorld } from '../shared/lotframe';
+import { buildingCorners, claimedTiles, toLocal, toWorld } from '../shared/lotframe';
 import { kerbLine, tightestRadiusM } from '../shared/roadgeom';
 import { kerbWidthOf, presetProfileForTier } from '../shared/roadprofile';
 import { FieldId, RoadTier, ZoneType, type FramedParcel, type GridState } from '../shared/types';
@@ -179,6 +179,58 @@ describe('the plat along the kerbs of a straight road at 30 degrees', () => {
     expect(after.framed).toHaveLength(plat.framed.length - 1);
     expect(after.framed).toEqual(plat.framed.filter((p) => p !== built));
     for (const t of built.tiles) expect(after.parcelAt[tileIndex(t.x, t.z)]).toBe(-1);
+  });
+
+  describe('with a building standing off the lattice the cut would make', () => {
+    // A framed building 2 m along the kerb from where a re-cut puts its parcel,
+    // as when a cut step or the land value moved the cut after it grew: the
+    // next parcel overlaps it by a strip that holds no tile centre.
+    const base = plat.framed[2]!;
+    const frame = toWorld(base.frame, 2, 0);
+    const house = { ...base.frame, x: frame.x, z: frame.z };
+    const rect = buildingCorners({ x: 0, z: 0, w: 1, d: 2, frame: house });
+    const lived = createGrid();
+    lived.zone.set(g.zone);
+    lived.roads = g.roads;
+    lived.fields[FieldId.LandValue]!.set(g.fields[FieldId.LandValue]!);
+    for (const t of claimedTiles(house, 20, 40, lived.size)) {
+      lived.buildingId[tileIndex(t.x, t.z)] = 7;
+    }
+    const cutOn = (standing: boolean): Plat =>
+      platOf(
+        platSourceOf(
+          lived,
+          null,
+          lived.fields[FieldId.LandValue],
+          undefined,
+          standing ? [rect] : [],
+        ),
+        ZoneType.ResLow,
+      );
+    /** The metres squared of the house's rectangle a parcel's rectangle covers, on a metre lattice. */
+    const covered = (p: FramedParcel): number => {
+      let n = 0;
+      for (let u = 0.5; u < p.w; u += 1) {
+        for (let v = 0.5; v < p.d; v += 1) {
+          const w = toWorld(p.frame, u, v);
+          const l = toLocal(house, w.x, w.z);
+          if (l.u > 0 && l.u < 20 && l.v > 0 && l.v < 40) n++;
+        }
+      }
+      return n;
+    };
+
+    it('cuts no parcel over the building’s own rectangle', () => {
+      const overlapping = cutOn(true).framed.filter((p) => covered(p) > 0);
+      expect(overlapping).toEqual([]);
+    });
+
+    it('is a real overlap: cut by tiles alone, a parcel with no house tile covers the house', () => {
+      const over = cutOn(false).framed.filter(
+        (p) => covered(p) > 0 && !p.tiles.some((t) => lived.buildingId[tileIndex(t.x, t.z)] !== 0),
+      );
+      expect(over.length).toBeGreaterThan(0);
+    });
   });
 
   it('claims only zoned ground clear of the road, and reaches the ground beside the curve', () => {

@@ -87,6 +87,7 @@ import { bridgeRefusalText, solveElevationProfile } from './world/bridges';
 import { isRoadBuildable } from './world/grid';
 import { alongStreetRefusal, feedsLines, sourceEndRefusal } from './world/powerline';
 import { roundaboutGroundOf } from './world/roundabouts';
+import { buildingCorners, type WorldPoint } from './shared/lotframe';
 import { platOf, platSourceOf, type Parcel, type Plat, type PlatSource } from './world/plat';
 import { parcelWithYard, yardRowsBehind, yardTilesOf } from './world/yard';
 import { buildRoadCells, type RoadCells } from './world/roadnet';
@@ -512,8 +513,19 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     if (net && (platCells === null || platCells.version !== net.version)) {
       platCells = { version: net.version, cells: buildRoadCells(net, clientGrid.size) };
     }
-    return platSourceOf(clientGrid, net ? platCells!.cells : null, latestLandValue, (id) =>
-      clientGrid.profileById(id),
+    const standing: WorldPoint[][] = [];
+    for (const b of knownBuildings.values()) {
+      const entry = catalogById.get(b.catalogId);
+      if (!entry) continue;
+      const { w, d } = footprintForRotation(entry, b.rotation);
+      standing.push(buildingCorners({ x: b.x, z: b.z, w, d, frame: b.frame }));
+    }
+    return platSourceOf(
+      clientGrid,
+      net ? platCells!.cells : null,
+      latestLandValue,
+      (id) => clientGrid.profileById(id),
+      standing,
     );
   };
   // The low-density plat the yards behind lots are read from, cut once until the world it reads changes.

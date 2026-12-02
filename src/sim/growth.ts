@@ -28,7 +28,7 @@ import type { KerbSurroundings } from '../shared/kerblayout';
 import { pictureKey } from '../shared/constructionstages';
 import { FLOOR_HEIGHT_METERS } from '../shared/floorarea';
 import { kerbCreditAlongFrame } from '../world/kerbcredit';
-import { claimedTiles, frameCorners } from '../shared/lotframe';
+import { buildingCorners, claimedTiles, frameCorners, type WorldPoint } from '../shared/lotframe';
 import { holdsLotParkingAt, lotLayoutFor } from '../shared/lotparking';
 import { drawsLotParking, isDenseLotKind } from '../shared/parkingcode';
 import { roomyLotOf } from '../shared/roomylots';
@@ -68,6 +68,7 @@ import {
 import { freeCellsOn, roadCellsOf } from '../world/roadnet';
 import {
   platOf,
+  platReachedByKerb,
   platReaches,
   platSourceOf,
   runsAlongKerbs,
@@ -239,9 +240,15 @@ function fieldAt(g: GridState, field: FieldId, idx: number): number {
   return readTile(arr, idx);
 }
 
-/** Any road tile within Manhattan distance `radius` of (x, z)? */
-function hasNearbyRoad(g: GridState, x: number, z: number, radius: number): boolean {
-  const cells = g.roads ? roadCellsOf(g) : null;
+/** Any road tile within Manhattan distance `radius` of (x, z), a road off the grid counting unless `offGridRoads` is false? */
+function hasNearbyRoad(
+  g: GridState,
+  x: number,
+  z: number,
+  radius: number,
+  offGridRoads = true,
+): boolean {
+  const cells = offGridRoads && g.roads ? roadCellsOf(g) : null;
   for (let dz = -radius; dz <= radius; dz++) {
     const spread = radius - Math.abs(dz);
     for (let dx = -spread; dx <= spread; dx++) {
@@ -661,12 +668,17 @@ function desirabilityFor(g: GridState, x: number, z: number, sector: Sector): nu
  * The plat of a zone, cut on first ask and kept for the pass, from the same
  * reading the lens draws.
  */
-function platCutter(g: GridState, profileOf: ProfileLookup): PlatPass {
+function platCutter(
+  g: GridState,
+  profileOf: ProfileLookup,
+  standing: readonly (readonly WorldPoint[])[],
+): PlatPass {
   const source = platSourceOf(
     g,
     g.roads ? roadCellsOf(g) : null,
     g.fields[FieldId.LandValue],
     profileOf,
+    standing,
   );
   const plats = new Map<ZoneType, Plat>();
   const runs = new Map<string, FramedRun[]>();
@@ -853,7 +865,7 @@ export class GrowthSystem {
         updated,
       );
       this.flagUnservedUtilities(g, registry, updated);
-      const plats = platCutter(g, this.profileOf);
+      const plats = platCutter(g, this.profileOf, this.standingRectangles(registry));
       const parks = parkingCheckFor(g, kerb);
       this.runLevelUps(
         g,
@@ -1006,6 +1018,18 @@ export class GrowthSystem {
     if (lacksWater) this.waiting.water.set(key, { pass, use: water, tiles });
     if (lacksSewer) this.waiting.sewer.set(key, { pass, use: sewer, tiles });
     return !lacksPower && !lacksWater && !lacksSewer;
+  }
+
+  /** The rectangle of every standing building, which the plat along a kerb keeps its parcels clear of. */
+  private standingRectangles(registry: BuildingRegistry): WorldPoint[][] {
+    const rects: WorldPoint[][] = [];
+    for (const inst of registry.all()) {
+      const entry = this.catalogIndex.get(inst.catalogId);
+      if (!entry) continue;
+      const { w, d } = footprintForRotation(entry, inst.rotation);
+      rects.push(buildingCorners({ x: inst.x, z: inst.z, w, d, frame: inst.frame }));
+    }
+    return rects;
   }
 
   private advanceConstruction(registry: BuildingRegistry, updated: BuildingInstance[]): void {
@@ -1736,6 +1760,15 @@ export class GrowthSystem {
       const lotTilesAt = standingTiles(g.size, ax, az, w, d, undefined);
       // A lot is built only where the next pass will find a street within reach of it.
       if (!roadWithinReachOf(g, lotTilesAt)) continue;
+      // Ground a road off the grid reaches grows only in a parcel cut along its
+      // kerb: a box here, turned to no street, stands only where a street on the
+      // grid is also within reach of it.
+      if (
+        lotTilesAt.some((t) => platReachedByKerb(plat, t.x, t.z)) &&
+        !lotTilesAt.some((t) => hasNearbyRoad(g, t.x, t.z, ROAD_CHECK_RADIUS, false))
+      ) {
+        continue;
+      }
       if (!this.servedOn(g, entry, lotTilesAt, milestoneLevel)) {
         continue;
       }

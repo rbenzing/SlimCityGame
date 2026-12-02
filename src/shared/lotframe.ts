@@ -81,6 +81,31 @@ export function frameCorners(frame: ParcelFrame, wM: number, dM: number): WorldP
 }
 
 /**
+ * The four world corners of a standing building's own rectangle: its frame's
+ * rectangle where it has one, else its `w` by `d` tiles from its min tile.
+ * `w` and `d` are the footprint in tiles, rotation already applied.
+ */
+export function buildingCorners(b: {
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  frame?: ParcelFrame;
+}): WorldPoint[] {
+  if (b.frame) return frameCorners(b.frame, b.w * TILE_METERS, b.d * TILE_METERS);
+  const x0 = b.x * TILE_METERS;
+  const z0 = b.z * TILE_METERS;
+  const x1 = (b.x + b.w) * TILE_METERS;
+  const z1 = (b.z + b.d) * TILE_METERS;
+  return [
+    { x: x0, z: z0 },
+    { x: x1, z: z0 },
+    { x: x1, z: z1 },
+    { x: x0, z: z1 },
+  ];
+}
+
+/**
  * Every tile whose centre lies in the rectangle [0, wM) × [0, dM) in the
  * frame, inside a grid of `size` tiles a side. Claiming by centre partitions
  * the tiles between parcels: two rectangles that do not overlap never claim
