@@ -51,6 +51,8 @@ A frame sent to the worker that fronts no kerb, or is turned off the road, is `n
 - `src/sim/worker.entry.ts` `cmdPlaceBuilding`: a placed building with a frame is checked by `kerbFrameRefusal` in place of `touchesStreet` and `frontTouchesStreet`.
 - `src/app/clientgrid.ts`: the mirror answers the same predicate for the ghost.
 - `src/shared/placement.ts` `PLACEMENT_REFUSALS`: the sentences.
+- `src/render/placedpose.ts` `placedPoseOf`, `placedYawIn`: the one pose every placed kit is drawn by: the frame's middle, turned so the kit's street side lies on the frame's street edge. A kit's turn is a real number of quarter turns.
+- `src/render/utilitykits.ts`, `landmarks.ts`, `airportkit.ts`, `houselot.ts` `framedBodyPlacement`, `buildingkit.ts` `framedKitSite`, `parked.ts`, `pedestrians.ts`, `outline.ts`: the kits, plates, kerbside cars, walkers and the selection outline in the frame.
 - `src/shared/lotframe.ts` `buildingCorners`; `src/sim/buildings.ts` `standingRectangles`, `rectanglesNear`: a standing building's own rectangle, kept until a building changes.
 - `src/world/kerbframe.ts` `gridFootprintOverlapsFramed`; `src/world/plat.ts` `overlapsFramedBuilding`, `RectIndex`: a grid footprint or parcel against the turned buildings near it, found by cell.
 - `src/sim/worker.entry.ts` `highestRoadBandHeight`: the plot is levelled to the road it fronts; the road's own tiles keep their height.
@@ -61,7 +63,9 @@ A frame sent to the worker that fronts no kerb, or is turned off the road, is `n
 - `tests/interaction/angledlots.test.ts` — beside roads at 30° and 45°: a building of every civic family is accepted where the ghost shows it valid, faces the road, stands clear of the footway, and its drive joins the carriageway; the ghost never asks for a street with one a few metres away.
 - `src/world/kerbframe.test.ts` — the frame at 10° to 75° on either side; the junction slide; each refusal by its code; a frame the tool would never send is refused by the worker.
 - `tests/interaction/kerbplace.test.ts` — at 30° and 45° a framed plant, tower, police and fire station, clinic, school, park and bus depot stand and serve the road; bulldoze, undo, redo and a save keep the frame; the plot is levelled to the road on a slope.
-- The `lots` shot series — placed buildings beside roads at 20°, 45° and 60°, from above and oblique.
+- `src/render/placedframe.test.ts` — thirty kits at 20°, 30°, 45° and 60°: every part inside the frame's rectangle, the front parts on the street half, the civic crossing, the airport's plate and terminal, the walker's band, the outline.
+- `tests/interaction/plopdraw.test.ts` — eight civic kinds at 30° and 45° face the road within 5°, stand clear of the footway, and their crossing meets the kerb within 1.3 m.
+- The `lots` shot series — nine placed kinds on both sides of roads at 20°, 45° and 60°, from above and oblique.
 
 **Open:**
 
@@ -81,6 +85,8 @@ Before this a placed building was a rectangle of whole tiles that needed a grid 
 ### The frame is the parcel's frame
 
 A zoned parcel beside such a road already stands in a frame, and placing, bulldozing, undo, saves, levelling, the service network and the kit renderers already read one. A placed building takes the same frame, so nothing downstream learns a second shape. Its width and depth are the catalog footprint with the front on the frame's street edge.
+
+A frame's street edge is its local north, and a placed kit's street side at rotation 0 is its local south. One pose turns the kit to the frame, so no renderer works the half turn out for itself.
 
 ### Where the frame goes
 
