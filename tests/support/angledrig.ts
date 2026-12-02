@@ -4,6 +4,7 @@ import type {
   BuildingCatalogEntry,
   BuildingInstance,
   Command,
+  MapData,
   TilePoint,
 } from '../../src/shared/types';
 import { ClientGridMirror } from '../../src/app/clientgrid';
@@ -31,6 +32,8 @@ export interface Rig {
   sent: Command[][];
   acks: { ok: boolean; reason?: string; cost: number; inverse: Command[] }[];
   seq: number;
+  /** Where the pointer is parked, world metres; null reads the centre of the tile it is on. */
+  cursorM: { x: number; z: number } | null;
 }
 
 const byId = new Map(catalog.map((e) => [e.id, e] as const));
@@ -41,8 +44,7 @@ export function entryFor(id: string): BuildingCatalogEntry {
   return e;
 }
 
-export function makeRig(): Rig {
-  const map = flatMap();
+export function makeRig(map: MapData = flatMap()): Rig {
   const mirror = new ClientGridMirror(map);
   const h = makeHarness(feedMirror(mirror));
   h.sim.handleMessage({ type: 'init', seed: 1337, map });
@@ -54,6 +56,7 @@ export function makeRig(): Rig {
     sent: [],
     acks: [],
     seq: 1,
+    cursorM: null,
   };
   run(h, 0, [
     { kind: 'setSandbox', on: true },
@@ -76,11 +79,16 @@ export function makeRig(): Rig {
     },
     entry: entryOf,
     onPreview: (p) => rig.previews.push(p),
-    canPlace: (tiles, rotation = 0) =>
-      mirror.isFreeForPlop(tiles) && mirror.placeRefusal(plopEntry(), tiles, rotation) === null,
-    placeRefusal: (id, tiles, rotation) =>
-      mirror.isFreeForPlop(tiles) ? mirror.placeRefusal(entryOf(id), tiles, rotation) : null,
+    canPlace: (tiles, rotation = 0) => mirror.canPlop(plopEntry(), tiles, rotation),
+    placeRefusal: (id, tiles, rotation) => mirror.plopRefusal(entryOf(id), tiles, rotation),
     frontingTurns: (id, x, z) => mirror.frontingTurns(entryOf(id), x, z),
+    kerbFrameAt: (id, point) => {
+      const entry = entryOf(id);
+      return entry ? mirror.kerbFrameAt(entry, point) : null;
+    },
+    // The ground under the pointer: the exact point a test parked it at, else the tile's centre.
+    worldPointAt: (sx, sy) =>
+      rig.cursorM ?? { x: (sx + 0.5) * TILE_METERS, z: (sy + 0.5) * TILE_METERS },
   };
   rig.tm = new ToolManager(env);
   return rig;
@@ -124,6 +132,16 @@ export function hover(rig: Rig, tile: TilePoint): Try {
   return { tile, valid: preview?.valid === true, reason: preview?.invalidReason, preview };
 }
 
+/** What the ghost says with the pointer parked at the world point `p` (metres). */
+export function hoverAtM(rig: Rig, p: { x: number; z: number }): Try {
+  rig.cursorM = p;
+  try {
+    return hover(rig, { x: tileOfM(p.x), z: tileOfM(p.z) });
+  } finally {
+    rig.cursorM = null;
+  }
+}
+
 /** Presses and releases on `tile`; the building the worker stood, if it did. */
 export function click(
   rig: Rig,
@@ -140,6 +158,16 @@ export function click(
   const now = standingBuildings(rig.h);
   const building = [...now.values()].find((b) => !known.has(b.id));
   return { sent: true, building };
+}
+
+/** `click` with the pointer parked at the world point `p` (metres). */
+export function clickAtM(rig: Rig, p: { x: number; z: number }): ReturnType<typeof click> {
+  rig.cursorM = p;
+  try {
+    return click(rig, { x: tileOfM(p.x), z: tileOfM(p.z) });
+  } finally {
+    rig.cursorM = null;
+  }
 }
 
 export const tileOfM = (m: number): number => Math.floor(m / TILE_METERS);

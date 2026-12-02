@@ -177,7 +177,8 @@ describe.each(ANGLES)('a road laid at %i degrees off the grid', (angle) => {
       rig.tm.setTool('plop.water-tower' as never);
       const sentences = new Set<string>();
       for (const side of [1, -1]) {
-        for (let off = HALF_M; off <= HALF_M + 60; off += 2) {
+        // As far as the kerb is in reach (a tower's depth plus a tile), less the pointer's tile.
+        for (let off = HALF_M; off <= HALF_M + 20; off += 2) {
           const x = P0.x + 120 * Math.cos(heading) - Math.sin(heading) * off * side;
           const z = P0.z + 120 * Math.sin(heading) + Math.cos(heading) * off * side;
           const seen = hover(rig, { x: tileOfM(x), z: tileOfM(z) });

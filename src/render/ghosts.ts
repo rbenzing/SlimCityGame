@@ -726,6 +726,94 @@ function concat(...parts: Float32Array[]): Float32Array {
   return out;
 }
 
+/**
+ * A rectangle turned in the world: its front-left corner, the heading of its
+ * front line (radians) and its frontage `w` and depth `d`, metres. Local `u`
+ * runs along the front line, local `v` into the rectangle.
+ */
+export interface GhostFrame {
+  x: number;
+  z: number;
+  heading: number;
+  w: number;
+  d: number;
+}
+
+/** The longest a framed ghost's triangle runs, metres, so it follows the terrain. */
+const FRAME_CELL_M = 4;
+
+function frameCornerAt(f: GhostFrame, u: number, v: number): { x: number; z: number } {
+  const c = Math.cos(f.heading);
+  const s = Math.sin(f.heading);
+  return { x: f.x + u * c - v * s, z: f.z + u * s + v * c };
+}
+
+/** `count + 1` points evenly along the segment from `a` to `b`. */
+function segmentPoints(
+  a: { x: number; z: number },
+  b: { x: number; z: number },
+  count: number,
+): { x: number; z: number }[] {
+  return Array.from({ length: count + 1 }, (_, k) => ({
+    x: a.x + ((b.x - a.x) * k) / count,
+    z: a.z + ((b.z - a.z) * k) / count,
+  }));
+}
+
+/**
+ * Triangles covering a turned rectangle, cut into cells no longer than
+ * `FRAME_CELL_M` so they lie on the terrain: positions as flat triples. Pure
+ * and exported for tests.
+ */
+export function buildFramePositions(
+  frame: GhostFrame,
+  heightAt: HeightSampler,
+  lift: number,
+): Float32Array {
+  const across = Math.max(1, Math.ceil(frame.w / FRAME_CELL_M));
+  const rows = Math.max(1, Math.ceil(frame.d / FRAME_CELL_M));
+  const front = segmentPoints(frameCornerAt(frame, 0, 0), frameCornerAt(frame, frame.w, 0), across);
+  const parts: Float32Array[] = [];
+  // The line runs along local u, so its band offsets grow into the rectangle.
+  for (let r = 0; r < rows; r++) {
+    parts.push(
+      buildBandPositions(front, (frame.d * r) / rows, (frame.d * (r + 1)) / rows, heightAt, lift),
+    );
+  }
+  return concat(...parts);
+}
+
+/**
+ * The four edges of a turned rectangle as bands `width` wide centred on them,
+ * each run out past its ends by half the width so the corners are filled. Pure
+ * and exported for tests.
+ */
+export function buildFrameOutlinePositions(
+  frame: GhostFrame,
+  width: number,
+  heightAt: HeightSampler,
+  lift: number,
+): Float32Array {
+  const corners = [
+    frameCornerAt(frame, 0, 0),
+    frameCornerAt(frame, frame.w, 0),
+    frameCornerAt(frame, frame.w, frame.d),
+    frameCornerAt(frame, 0, frame.d),
+  ];
+  const half = width / 2;
+  const parts = corners.map((a, i) => {
+    const b = corners[(i + 1) % 4]!;
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    const ux = (b.x - a.x) / length;
+    const uz = (b.z - a.z) / length;
+    const from = { x: a.x - ux * half, z: a.z - uz * half };
+    const to = { x: b.x + ux * half, z: b.z + uz * half };
+    const cells = Math.max(1, Math.ceil((length + width) / FRAME_CELL_M));
+    return buildBandPositions(segmentPoints(from, to, cells), -half, half, heightAt, lift);
+  });
+  return concat(...parts);
+}
+
 /** `setPreview`'s additive volume option: a ploppable's true
  * footprint (tiles) × height (meters), anchored at its origin (min-x/min-z) tile. */
 export interface GhostVolume {
@@ -776,6 +864,12 @@ export interface SetPreviewOptions {
    * player sees the circle the block will hold and not only the block.
    */
   disc?: { x: number; z: number; radiusM: number };
+  /**
+   * A ploppable standing in a kerb frame: the ground overlay is this turned
+   * rectangle, its true outline, and the volume box is turned to its heading,
+   * in place of the previewed tiles' staircase.
+   */
+  frame?: GhostFrame;
 }
 
 /**
@@ -1049,6 +1143,10 @@ export class GhostRenderer {
         ? deckHeightSampler(tiles, opts.deckLifts, this.ground)
         : this.ground;
     this.bandShifts = kind === 'road' ? opts?.roadBandShifts : undefined;
+    if (opts?.frame) {
+      this.writeFramed(opts.frame, valid, kind, opts.volume);
+      return;
+    }
     const bands = kind === 'road' ? opts?.roadBands : undefined;
     this.writeBase(
       tiles,
@@ -1080,6 +1178,44 @@ export class GhostRenderer {
     this.writeInnerGrid(edges.inner, valid);
     this.writeVolume(valid, opts?.volume);
     if (opts?.disc) this.writeDisc(opts.disc, valid);
+  }
+
+  /** A ploppable in a kerb frame: its turned rectangle as base and border, and the volume box turned to match. */
+  private writeFramed(
+    frame: GhostFrame,
+    valid: boolean,
+    kind: GhostKind,
+    volume: GhostVolume | undefined,
+  ): void {
+    this.baseMaterial.color.setRGB(...baseColorFor(kind, valid));
+    this.setGeometry(this.baseMesh, buildFramePositions(frame, this.heightAt, GHOST_Y_OFFSET));
+    this.setGeometry(this.fillMesh, new Float32Array(0));
+    this.stripeCapacity = this.hide(this.stripeMesh, this.stripeCapacity);
+    this.arrowCapacity = this.hide(this.arrowMesh, this.arrowCapacity);
+    this.borderMaterial.color.setRGB(...frameColorFor(valid));
+    this.setGeometry(
+      this.borderMesh,
+      buildFrameOutlinePositions(frame, BORDER_WIDTH_METERS, this.heightAt, BORDER_Y_OFFSET),
+    );
+    this.setGeometry(this.innerMesh, new Float32Array(0));
+    if (!volume) {
+      this.volumeMesh.visible = false;
+      return;
+    }
+    const corners = [
+      frameCornerAt(frame, 0, 0),
+      frameCornerAt(frame, frame.w, 0),
+      frameCornerAt(frame, frame.w, frame.d),
+      frameCornerAt(frame, 0, frame.d),
+    ];
+    const centre = frameCornerAt(frame, frame.w / 2, frame.d / 2);
+    const groundY = Math.max(...corners.map((p) => this.heightAt(p.x, p.z)));
+    this.volumeMaterial.color.setRGB(...volumeColorFor(valid));
+    this.volumeMesh.position.set(centre.x, groundY + VOLUME_Y_OFFSET, centre.z);
+    // A turn of -heading about Y sends local +X along the front line.
+    this.volumeMesh.rotation.y = -frame.heading;
+    this.volumeMesh.scale.set(frame.w, Math.max(0, volume.heightMeters), frame.d);
+    this.volumeMesh.visible = true;
   }
 
   /** The turning circle of a cul-de-sac preview: a disc in the fill layer and its rim in the inner layer. */
@@ -1291,6 +1427,7 @@ export class GhostRenderer {
       return;
     }
     const t = volumeBoxTransform(volume);
+    this.volumeMesh.rotation.y = 0;
     const w = Math.max(0, volume.w) * TILE_METERS;
     const d = Math.max(0, volume.d) * TILE_METERS;
     const x0 = volume.originTile.x * TILE_METERS;

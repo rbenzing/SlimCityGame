@@ -84,6 +84,8 @@ import {
 } from '../shared/roadgeom';
 import type { EndMove } from '../world/freeroads';
 import { dragCommands } from '../world/freejoin';
+import type { KerbFrameResult } from '../world/kerbframe';
+import { PLACEMENT_REFUSALS } from '../shared/placement';
 import type { DragPlan, DragStep } from '../world/freejoin';
 import type { CmPoint, SegmentGeom } from '../shared/roadgeom';
 import { ZONE_DEPTH } from '../world/zonable';
@@ -187,6 +189,20 @@ export interface ToolPreview extends CursorChip {
    * only while the pointer is by a street tile that can take one.
    */
   stop?: { stop: BusStop; lateral: 'x' | 'z' };
+  /**
+   * The rectangle a plop beside a road off the grid stands in: its front-left
+   * corner, the heading of its front line (radians) and its frontage and
+   * depth, world metres. Present only while the ghost is framed; `tiles` are
+   * then the tiles it claims.
+   */
+  frame?: { x: number; z: number; heading: number; w: number; d: number };
+}
+
+/** Where a plop in hand stands: its tile and turn on the grid, or the kerb frame it found. */
+interface PlopPose {
+  at: TilePoint;
+  rotation: 0 | 1 | 2 | 3;
+  kerb: KerbFrameResult | null;
 }
 
 /** A road off the grid, as the tool asks whether it may be laid. */
@@ -289,6 +305,13 @@ export interface ToolEnv {
     x: number,
     z: number,
   ): { rotation: 0 | 1 | 2 | 3; side: Side }[] | null;
+  /**
+   * The frame the plop `catalogId` stands in beside a road off the grid under
+   * the world point `point` (metres), or why it cannot, by the predicate the
+   * worker checks a placed frame with; null where the env cannot say.
+   * Optional: an env that omits it never frames a plop.
+   */
+  kerbFrameAt?(catalogId: string, point: { x: number; z: number }): KerbFrameResult | null;
   /**
    * Terrain height in meters at a tile. The Level terraform
    * tool samples this once at drag start for its flatten target. Optional:
@@ -1596,7 +1619,9 @@ export class ToolManager {
     if (this.armed && this.dragStart) {
       const at = this.dragAt(sx, sy);
       if (at.tile) this.hoverEnd = at.end;
-      if (isStopTool(this._tool)) this.hoverPoint = this.cursorCm(sx, sy);
+      if (isStopTool(this._tool) || isPlopTool(this._tool)) {
+        this.hoverPoint = this.cursorCm(sx, sy);
+      }
       const end = at.tile ?? this.hoverTile ?? this.dragStart;
       const free = this.freeDrag(this.dragStart, end, this.cursorCm(sx, sy));
       if (free) this.layFree(free);
@@ -1907,6 +1932,7 @@ export class ToolManager {
       this._tool === 'roundabout' ||
       this._tool === 'culdesac' ||
       isStopTool(this._tool) ||
+      isPlopTool(this._tool) ||
       (isTransitTool(this._tool) && transitModeOf(this._tool) === 'bus')
     );
   }
@@ -2050,11 +2076,32 @@ export class ToolManager {
    * street beside the footprint (the nearer one at a corner); where none is it
    * slides one tile, and no more, to a spot where one is. Once turned, the
    * player's turn stands wherever it still fronts a street. Where nothing
-   * fronts a street it stays as asked, and the refusal says why.
+   * fronts a street it stays as asked, the refusal says why, and the kerb of a
+   * road off the grid under the cursor is asked for the frame it stands in.
    */
-  private plopPose(current: TilePoint): { at: TilePoint; rotation: 0 | 1 | 2 | 3 } {
+  private plopPose(current: TilePoint): PlopPose {
     const entry = this.env.entry(catalogIdOf(this._tool));
-    const asked = { at: current, rotation: this.rotation };
+    const grid = this.gridPose(current, entry);
+    const pose: PlopPose = { at: grid.at, rotation: grid.rotation, kerb: null };
+    // A grid street it can front wins; only where none is in reach is a kerb asked.
+    if (!grid.noStreet || !entry || entry.offStreet || entry.requiresAdjacent !== undefined) {
+      return pose;
+    }
+    const point = this.hoverPoint
+      ? { x: this.hoverPoint.x / 100, z: this.hoverPoint.z / 100 }
+      : { x: (current.x + 0.5) * TILE_METERS, z: (current.z + 0.5) * TILE_METERS };
+    return { ...pose, kerb: this.env.kerbFrameAt?.(entry.id, point) ?? null };
+  }
+
+  /**
+   * The grid pose of `plopPose`: where the plop stands on whole tiles. `noStreet`
+   * is true where no turn at the spot or a slide from it fronts a street.
+   */
+  private gridPose(
+    current: TilePoint,
+    entry: BuildingCatalogEntry | undefined,
+  ): { at: TilePoint; rotation: 0 | 1 | 2 | 3; noStreet: boolean } {
+    const asked = { at: current, rotation: this.rotation, noStreet: false };
     if (!entry || !this.env.frontingTurns) return asked;
     const cursor = this.hoverPoint
       ? { x: this.hoverPoint.x / 100 / TILE_METERS, z: this.hoverPoint.z / 100 / TILE_METERS }
@@ -2078,9 +2125,9 @@ export class ToolManager {
         if (!tiles.every((t) => inBounds(t.x, t.z))) continue;
         if (this.env.canPlace?.(tiles, turn.rotation) === false) continue;
       }
-      return { at, rotation: turn.rotation };
+      return { at, rotation: turn.rotation, noStreet: false };
     }
-    return asked;
+    return { ...asked, noStreet: true };
   }
 
   /** How far the cursor is, in tiles, from the footprint edge a front is on. */
@@ -2376,12 +2423,14 @@ export class ToolManager {
     unlockMilestone: number,
     geometryOk: boolean,
     rotation?: 0 | 1 | 2 | 3,
+    framed = false,
   ): { valid: boolean; invalidReason?: string } {
     const milestoneLevel = this.env.milestoneLevel?.();
     if (milestoneLevel !== undefined && unlockMilestone > milestoneLevel) {
       return { valid: false, invalidReason: 'Locked' };
     }
-    const placementOk = geometryOk && (this.env.canPlace?.(tiles, rotation) ?? true);
+    // A framed plop was judged whole by the kerb predicate; the grid check is not its.
+    const placementOk = geometryOk && (framed || (this.env.canPlace?.(tiles, rotation) ?? true));
     if (!placementOk) {
       return { valid: false, invalidReason: 'Overlapping items' };
     }
@@ -2404,13 +2453,32 @@ export class ToolManager {
         this.env.onPreview(null);
         return;
       }
-      const { at, rotation } = this.plopPose(current);
+      const { at, rotation, kerb } = this.plopPose(current);
+      if (kerb?.ok) {
+        const judged = this.evaluate(kerb.tiles, entry.cost, entry.unlockMilestone, true, 0, true);
+        this.env.onPreview({
+          tiles: kerb.tiles,
+          valid: judged.valid,
+          cost: entry.cost,
+          label: entry.name,
+          invalidReason: judged.invalidReason,
+          frame: { ...kerb.frame, w: kerb.w, d: kerb.d },
+        });
+        return;
+      }
       const tiles = footprintTiles(at, entry, rotation);
-      const geometryOk = tiles.every((t) => inBounds(t.x, t.z));
+      // A road off the grid in reach that cannot take it says why in the
+      // predicate's own words; no kerb in reach leaves the grid's answer.
+      const kerbRefusal = kerb && kerb.refusal !== 'needsStreet' ? kerb.refusal : null;
+      const geometryOk = kerbRefusal === null && tiles.every((t) => inBounds(t.x, t.z));
       const judged = this.evaluate(tiles, entry.cost, entry.unlockMilestone, geometryOk, rotation);
       const invalidReason =
-        judged.invalidReason === 'Overlapping items' && geometryOk
-          ? (this.env.placeRefusal?.(entry.id, tiles, rotation) ?? judged.invalidReason)
+        judged.invalidReason === 'Overlapping items'
+          ? kerbRefusal !== null
+            ? PLACEMENT_REFUSALS[kerbRefusal]
+            : geometryOk
+              ? (this.env.placeRefusal?.(entry.id, tiles, rotation) ?? judged.invalidReason)
+              : judged.invalidReason
           : judged.invalidReason;
       this.env.onPreview({
         tiles,
@@ -2887,10 +2955,19 @@ export class ToolManager {
       const entry = this.env.entry(catalogId);
       if (entry) {
         // Sent where the ghost stood: slid and turned to its street.
-        const { at, rotation } = this.plopPose(end);
-        this.env.send(entry.name, [
-          { kind: 'placeBuilding', catalogId, x: at.x, z: at.z, rotation },
-        ]);
+        const { at, rotation, kerb } = this.plopPose(end);
+        // A kerb frame goes with its first tile, upright in its frame.
+        const place: Command = kerb?.ok
+          ? {
+              kind: 'placeBuilding',
+              catalogId,
+              x: kerb.tiles[0]!.x,
+              z: kerb.tiles[0]!.z,
+              rotation: 0,
+              frame: kerb.frame,
+            }
+          : { kind: 'placeBuilding', catalogId, x: at.x, z: at.z, rotation };
+        this.env.send(entry.name, [place]);
         this.turned = false;
       }
     } else if (tool === 'bulldoze') {

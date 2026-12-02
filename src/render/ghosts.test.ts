@@ -16,6 +16,7 @@ import {
   baseColorFor,
   buildBandPositions,
   buildDiscPositions,
+  buildFramePositions,
   buildConformingRoadBandPositions,
   buildConformingEdgePositions,
   buildConformingTilePositions,
@@ -1335,6 +1336,60 @@ describe('the ghost of a turning circle', () => {
     expect(inner.geometry.getAttribute('position').count).toBeGreaterThan(6 * 4);
     ghosts.setPreview(tiles, true, 'road');
     expect(ghosts.layers().fill.geometry.getAttribute('position').count).toBe(0);
+  });
+});
+
+describe('the ghost of a building in a kerb frame', () => {
+  const frame = { x: 300, z: 400, heading: 30 * (Math.PI / 180), w: 40, d: 20 };
+  const tiles = [
+    { x: 15, z: 20 },
+    { x: 16, z: 20 },
+  ];
+
+  /** The area the triangles cover, seen from above. */
+  function area(positions: Float32Array): number {
+    let sum = 0;
+    for (let i = 0; i < positions.length; i += 9) {
+      const ax = positions[i + 3]! - positions[i]!;
+      const az = positions[i + 5]! - positions[i + 2]!;
+      const bx = positions[i + 6]! - positions[i]!;
+      const bz = positions[i + 8]! - positions[i + 2]!;
+      sum += Math.abs(ax * bz - az * bx) / 2;
+    }
+    return sum;
+  }
+
+  it('covers its turned rectangle exactly, on the ground', () => {
+    const positions = buildFramePositions(frame, () => 3, 0.2);
+    expect(area(positions)).toBeCloseTo(frame.w * frame.d, 3);
+    for (let i = 1; i < positions.length; i += 3) expect(positions[i]).toBeCloseTo(3.2, 4);
+  });
+
+  it('is drawn as the rectangle with its turned outline, the box turned to its heading, and gone on the next preview', () => {
+    const scene = new THREE.Scene();
+    const ghosts = new GhostRenderer(scene, () => 0);
+    const volume = { w: 2, d: 1, heightMeters: 6, originTile: { x: 15, z: 20 } };
+    ghosts.setPreview(tiles, true, 'plop', { frame, volume });
+    const { base, border, inner } = ghosts.layers();
+    expect(area(base.geometry.getAttribute('position').array as Float32Array)).toBeCloseTo(
+      frame.w * frame.d,
+      3,
+    );
+    expect(border.geometry.getAttribute('position').count).toBeGreaterThan(0);
+    expect(inner.geometry.getAttribute('position').count).toBe(0);
+    const box = ghosts.volumeBox();
+    expect(box.visible).toBe(true);
+    expect(box.rotation.y).toBeCloseTo(-frame.heading, 6);
+    expect(box.scale.x).toBe(frame.w);
+    expect(box.scale.z).toBe(frame.d);
+    // The box's middle is the rectangle's middle.
+    const c = Math.cos(frame.heading);
+    const s = Math.sin(frame.heading);
+    expect(box.position.x).toBeCloseTo(frame.x + (frame.w / 2) * c - (frame.d / 2) * s, 4);
+    expect(box.position.z).toBeCloseTo(frame.z + (frame.w / 2) * s + (frame.d / 2) * c, 4);
+    // A grid ghost after it is square again.
+    ghosts.setPreview(tiles, true, 'plop', { volume });
+    expect(ghosts.volumeBox().rotation.y).toBe(0);
   });
 });
 
