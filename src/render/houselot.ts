@@ -31,7 +31,8 @@ import {
 import { isPlacedEntry, placedYawIn } from './placedpose';
 import { maxHeightOverTurnedRect } from './footprint';
 import { RoadTier } from '../shared/types';
-import { bodyMetresFor, frontageSetbackFor, HOUSE_FRONT_YARD_M, tierHeightOf } from './massing';
+import { bodyMetresFor } from '../shared/floorarea';
+import { frontageSetbackFor, HOUSE_FRONT_YARD_M, tierHeightOf } from './frontagesetback';
 import { isHouseEntry } from './archetypes';
 import { framedLotPlanFor, type KerbCreditOf } from './lotplan';
 import { garageFor } from '../shared/garage';

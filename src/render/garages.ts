@@ -13,7 +13,8 @@ import { uniform } from 'three/tsl';
 import { BuildingState } from '../shared/types';
 import type { BuildingCatalogEntry, BuildingDelta, BuildingInstance } from '../shared/types';
 import { nightBodyMaterial } from './nightlook';
-import { InstancedSlotPool, massingLifecycleTint, tierHeightOf } from './massing';
+import { InstancedSlotPool, massingLifecycleTint } from './massing';
+import { tierHeightOf } from './frontagesetback';
 import { MIN_INSTANCE_CAPACITY } from './groundquad';
 import { garagePlanAt, lotPointToWorld } from './lotplan';
 import {

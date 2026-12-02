@@ -47,7 +47,8 @@ import { roundedRect } from '../shared/roundedoutline';
 import type { ParcelFrame } from '../shared/types';
 import { DRIVE_Y_OFFSET, LANE_Y_OFFSET, LOT_Y_OFFSET, LotRenderer, WALK_Y_OFFSET } from './lots';
 import { materialUnit } from './palette';
-import { computeSetbacks, frontageSetbackFor } from './massing';
+import { computeSetbacks } from './massing';
+import { frontageSetbackFor } from './frontagesetback';
 import { LOT_CAR_BODY, ParkedCarRenderer } from './parked';
 
 const catalog = (catalogData as { buildings: BuildingCatalogEntry[] }).buildings;

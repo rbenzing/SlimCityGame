@@ -34,12 +34,11 @@ import type { KerbSurroundings } from '../shared/kerblayout';
 import {
   computeSetbacks,
   DEFAULT_BODY_M_PER_TILE,
-  frontageSetbackFor,
   InstancedSlotPool,
   massingLifecycleTint,
   SetbackBox,
-  ZERO_FRONTAGE_SETBACK,
 } from './massing';
+import { frontageSetbackFor, ZERO_FRONTAGE_SETBACK } from './frontagesetback';
 import { framedBodyGround, framedBodyPlacement } from './houselot';
 import type { KerbCreditOf } from './lotplan';
 import { materialHex } from './palette';
