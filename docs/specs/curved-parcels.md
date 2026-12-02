@@ -84,6 +84,7 @@
 **Open:**
 
 - A parcel needs a tile centre, so a street near 45° holds 7 one-tile-deep lots in 200 m of kerb where a grid street holds 10: one lot every 28 m, with 8 m of verge between.
+- Two zones meeting along one kerb are each cut on their own lattice, and their end lots can overlap by about 2 m. The one built first keeps the ground `[R-world-071]`; the other's lots step along, which loses the last lot of a stretch painted to an exact fit.
 - A framed building never levels up into a larger footprint.
 - A framed lot that lays no car park still reads its kerbside allowance from grid edges.
 - A fence is cut against other homes only: a shop's or a civic plot's lot beside a turned home is not read.
