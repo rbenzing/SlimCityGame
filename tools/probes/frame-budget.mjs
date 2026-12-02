@@ -1447,6 +1447,36 @@ try {
       off: () => hook('showAllGroups'),
     },
   };
+  // `fam-a+b` hides every mesh the renderer files a and b added (family names are in the census).
+  for (const name of ONLY_CASES ?? []) {
+    if (!name.startsWith('fam-')) continue;
+    const fams = name.slice(4).split('+');
+    CASES[name] = {
+      on: async () => {
+        for (const f of fams) await hook('setFamilyHidden', f, true);
+      },
+      off: async () => {
+        for (const f of fams) await hook('setFamilyHidden', f, false);
+      },
+    };
+  }
+  // Gives a family's meshes room for 1,025 instances, so their matrices are read as an attribute; cannot be undone, so run it as the only case.
+  CASES['enlarge-buildings'] = {
+    on: async () => {
+      console.log('enlarged meshes', await hook('enlargeFamily', 'buildings', 1025));
+      await page.waitForTimeout(5000);
+    },
+    off: async () => {},
+  };
+  // `thin-<family>-<n>` keeps every n-th mesh of a family: draws fall, its materials stay.
+  for (const name of ONLY_CASES ?? []) {
+    const m = /^thin-(.+)-(\d+)$/.exec(name);
+    if (!m) continue;
+    CASES[name] = {
+      on: () => hook('setFamilyThinned', m[1], Number(m[2])),
+      off: () => hook('setFamilyThinned', m[1], 1),
+    };
+  }
   const stat = (xs) => {
     const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
     const sd = Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, xs.length - 1));
@@ -1531,6 +1561,23 @@ try {
       await page.waitForTimeout(2500);
       await dismissToasts();
       const rows = await hook('meshCensus');
+      const familyRows = await hook('familyCensus');
+      const projection = {};
+      const OTHERS = [
+        'builtins',
+        'houses',
+        'massing',
+        'props',
+        'garages',
+        'lotgrounds',
+        'utilitykits',
+      ];
+      for (const cell of [0, 320, 640, 1280])
+        projection[cell] = {
+          bodies: await hook('projectMerge', ['buildings'], cell, true),
+          kit: await hook('projectMerge', ['buildingkit'], cell, false),
+          others: await hook('projectMerge', OTHERS, cell, false),
+        };
       const full = await measure(30);
       await hook('setShadows', false);
       await page.waitForTimeout(700);
@@ -1571,6 +1618,8 @@ try {
         rendererTrianglesNoShadow: noShadow.triangles,
         drawCalls: full.drawCalls,
         drawCallsNoShadow: noShadow.drawCalls,
+        families: familyRows,
+        projection,
         sceneMeshes: rows.length,
         sceneTriangles: rows.reduce((a, r) => a + r.instances * r.trianglesEach, 0),
         sceneTrianglesInView: rows.reduce((a, r) => a + r.inView * r.trianglesEach, 0),

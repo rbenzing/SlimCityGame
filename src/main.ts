@@ -97,8 +97,14 @@ import { culDeSacCentre, culDeSacCodeOf, culDeSacTiles } from './shared/culdesac
 import { isUnderground } from './shared/view';
 import { createRenderer, createWorldScene, timeOfDayColors } from './render/scene';
 import {
+  enlargeFamily,
+  familyCensus,
   meshCensus,
+  projectMerge,
+  setFamilyHidden,
+  setFamilyThinned,
   setGroupHidden,
+  showAllFamilies,
   showAllGroups,
   watchSceneOwners,
 } from './render/framecostprobe';
@@ -3725,6 +3731,17 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     // Frame-cost switches: each turns one cost off without rebuilding the scene.
     hook.setGroupHidden = setGroupHidden;
     hook.showAllGroups = showAllGroups;
+    hook.setFamilyHidden = setFamilyHidden;
+    hook.showAllFamilies = showAllFamilies;
+    hook.setFamilyThinned = setFamilyThinned;
+    hook.enlargeFamily = enlargeFamily;
+    hook.projectMerge = (
+      names: string[],
+      cellMetres: number,
+      mergeMaterials: boolean,
+    ): ReturnType<typeof projectMerge> =>
+      projectMerge(world.scene, camera, names, cellMetres, mergeMaterials);
+    hook.familyCensus = (): ReturnType<typeof familyCensus> => familyCensus(world.scene, camera);
     hook.meshCensus = (): ReturnType<typeof meshCensus> => meshCensus(world.scene, camera);
     // The scene itself, for a probe that changes one thing on a mesh and reads what it costs.
     hook.sceneForProbe = (): THREE.Scene => world.scene;
