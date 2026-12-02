@@ -5,7 +5,13 @@ import { PLACEMENT_REFUSALS } from '../../src/shared/placement';
 import { presetProfileForTier, profileWidth } from '../../src/shared/roadprofile';
 import { roadRow, run } from '../support/sim';
 import { click, hover, layRoad, makeRig, tileOfM, type Rig } from '../support/angledrig';
-import { freeRoadLines, measure, type Measure, type RoadLine } from '../support/angledmeasure';
+import {
+  civicCrossingGaps,
+  freeRoadLines,
+  measure,
+  type Measure,
+  type RoadLine,
+} from '../support/angledmeasure';
 import { growRun, type GrownRun } from '../support/angledgrow';
 
 /*
@@ -163,12 +169,17 @@ describe.each(ANGLES)('a road laid at %i degrees off the grid', (angle) => {
     });
 
     it('joins its drive to the road: the drive reaches the kerb line', () => {
-      expect(
-        failing(
-          placements,
-          (m) => m.driveKerbGap === null || Math.abs(m.driveKerbGap) <= DRIVE_REACH_M,
-        ),
-      ).toEqual([]);
+      // A civic kit has no lot-plan drive; its crossings are what meet the kerb. A kind
+      // with neither a crossing nor a drive would pass nothing, so it fails.
+      const bad = placements
+        .filter((p) => {
+          if (!p.building) return true;
+          const gaps = civicCrossingGaps(p.building, lines);
+          if (p.measure?.driveKerbGap != null) gaps.push(p.measure.driveKerbGap);
+          return gaps.length === 0 || gaps.some((g) => Math.abs(g) > DRIVE_REACH_M);
+        })
+        .map((p) => p.id);
+      expect(bad).toEqual([]);
     });
   });
 
