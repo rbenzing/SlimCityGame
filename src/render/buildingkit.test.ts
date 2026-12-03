@@ -81,6 +81,7 @@ import {
   MENU_BOARD_HEIGHT_M,
   PARAPET_STEP_M,
   PORTE_COCHERE_UNDERSIDE_M,
+  RIBBON_BAND_HIDDEN_M,
   RIBBON_BAND_M,
   SIGN_HEIGHT_M,
   AWNING_UNDERSIDE_M,
@@ -1177,10 +1178,10 @@ describe('an office and a hotel', () => {
         else expect(precast).toContainEqual(band.color);
         expect(band.color).toEqual(bands[0]!.color);
       }
-      // The top band of each tier ends at that tier's top, wrapping the tier 0.1 m proud.
+      // The top band of each tier ends just under that tier's top, wrapping the tier 0.1 m proud.
       for (const box of boxes) {
         const top = box.yOffset + box.h;
-        const ring = bands.find((b) => Math.abs(topOf(b) - top) < 1e-6)!;
+        const ring = bands.find((b) => Math.abs(topOf(b) - (top - RIBBON_BAND_HIDDEN_M)) < 1e-6)!;
         expect(ring, `${id} tier at ${top}`).toBeDefined();
         expect(ring.size[0]).toBeCloseTo(box.w + 0.2, 9);
         expect(ring.size[2]).toBeCloseTo(box.d + 0.2, 9);
@@ -2934,5 +2935,39 @@ describe('a kit on a framed parcel', () => {
     same(framed.lot!.lot, grid.lot!.lot);
     same(framed.lot!.curbCut, grid.lot!.curbCut);
     expect(framed.placements.map((p) => p.part)).toEqual(grid.placements.map((p) => p.part));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Coplanar faces
+// ---------------------------------------------------------------------------
+
+describe('a kit part against the body it stands on', () => {
+  it('never lays a top face in the plane of a roof it covers, which draw order would else decide', () => {
+    const tied: string[] = [];
+    for (const e of (catalogData as { buildings: BuildingCatalogEntry[] }).buildings) {
+      // Self-storage's rows are its body: what is drawn under them is only a slab, with no roof to tie.
+      if (e.kind === 'storage') continue;
+      for (const rotation of TURNS) {
+        const lot = footprintForRotation(e, rotation);
+        const plan = kitPlanFor(e, { id: 7, x: 10, z: 10, rotation }, streetOn('S', lot.w, lot.d));
+        if (!plan) continue;
+        for (const box of computeSetbacks(e, 7, plan.frontage).boxes) {
+          const roofY = box.yOffset + box.h;
+          const roof = { x0: -box.w / 2, x1: box.w / 2, z0: -box.d / 2, z1: box.d / 2 };
+          for (const p of plan.placements) {
+            if (p.pitch) continue;
+            const b = placementBounds(p);
+            const covers =
+              Math.min(b.x1, roof.x1) - Math.max(b.x0, roof.x0) > 1e-6 &&
+              Math.min(b.z1, roof.z1) - Math.max(b.z0, roof.z0) > 1e-6;
+            if (covers && Math.abs(topOf(p) - roofY) < RIBBON_BAND_HIDDEN_M / 2) {
+              tied.push(`${e.id} turn ${rotation} ${p.part} top ${topOf(p)} roof ${roofY}`);
+            }
+          }
+        }
+      }
+    }
+    expect(tied).toEqual([]);
   });
 });
