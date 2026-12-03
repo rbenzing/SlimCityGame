@@ -29,6 +29,7 @@
  *                  many instances are in view; `--census-meshes` adds the largest meshes and a row
  *                  for every instanced mesh (thousands of lines);
  *   --close-shots dir  PNGs of the cost views plus a close civic block and a close mid-rise street;
+ *   --order-check family  with --close-shots: each frame again into dir-reversed with that renderer file's meshes drawn in reverse order;
  *   --profile      a CPU profile of the main thread over the baseline oblique and street views;
  *   --tag name     names the files written to the out directory (ablate-name.json / .md);
  *   --traffic N    once the city has settled, stand N vehicles on its roads (dev hook fillTraffic).
@@ -169,6 +170,7 @@ const flagValues = new Set([
   '--load-seconds',
   '--place-shots',
   '--close-shots',
+  '--order-check',
 ]);
 const base =
   args.find((a, i) => !a.startsWith('--') && !flagValues.has(args[i - 1] ?? '')) ??
@@ -184,6 +186,7 @@ const NOAA = args.includes('--noaa');
 const CENSUS = args.includes('--census');
 const CENSUS_MESHES = args.includes('--census-meshes');
 const CLOSE_SHOTS = flag('close-shots', undefined);
+const ORDER_CHECK = flag('order-check', undefined);
 const PROFILE = args.includes('--profile');
 const RUNS = Number(flag('runs', 3));
 const TAG = flag('tag', 'run');
@@ -1526,6 +1529,38 @@ try {
       await dismissToasts();
       await page.waitForTimeout(300);
       await page.screenshot({ path: `${CLOSE_SHOTS}/${v.name}.png` });
+      if (ORDER_CHECK) {
+        // The same frame with a family hidden and with its draw order reversed, to tell what each one alone is responsible for.
+        const variant = async (name, on, off) => {
+          await on();
+          await page.waitForTimeout(700);
+          mkdirSync(`${CLOSE_SHOTS}-${name}`, { recursive: true });
+          await page.screenshot({ path: `${CLOSE_SHOTS}-${name}/${v.name}.png` });
+          await off();
+        };
+        await variant(
+          'hidden',
+          () => hook('setFamilyHidden', ORDER_CHECK, true),
+          () => hook('setFamilyHidden', ORDER_CHECK, false),
+        );
+        await variant(
+          'reversed',
+          () => hook('reverseFamilyOrder', ORDER_CHECK),
+          () => hook('reverseFamilyOrder', ORDER_CHECK),
+        );
+      }
+    }
+    if (ORDER_CHECK) {
+      // The family after every other mesh of the scene.
+      await hook('moveFamilyLast', ORDER_CHECK, true);
+      mkdirSync(`${CLOSE_SHOTS}-last`, { recursive: true });
+      for (const v of closeViews) {
+        await setPhase(v.night ? 0.96 : 0.5);
+        await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
+        await page.waitForTimeout(3000);
+        await dismissToasts();
+        await page.screenshot({ path: `${CLOSE_SHOTS}-last/${v.name}.png` });
+      }
     }
     await hook('setFamilyHidden', 'clouds', false);
     await hook('pinWaterClock', null);
