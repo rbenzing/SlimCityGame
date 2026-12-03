@@ -162,6 +162,8 @@ Two cuts are left for building draws. House parts take 21 pools: merged by shape
 
 BatchedMesh is ruled out: on WebGPU it issues one draw for each instance.
 
+**A tie the pools exposed** `[R-render-062]`. The band round a tier's top had its top face in the roof's plane, and three settles equal depths by which mesh was made later. Ninety-five pools hid that in a mix of roofs; fourteen turned every banded roof to the band's grey. The band's top is sunk 0.02 m, which the depth buffer resolves out to about 380 m, and past that a set draw order gives the roof to the body. Far frames are now the same whichever mesh is made first, and banded roofs are the roof's colour at every distance, where some once showed the band's.
+
 ## After slice 2
 
 5,023 standing, settled, sim paused, frame ms as the mean, before and after steps 1 and 2. Another user's work loaded the machine, so read each row against itself.

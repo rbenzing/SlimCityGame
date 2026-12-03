@@ -25,6 +25,15 @@ Back to [the index](../GROUND-TRUTHS.md).
   array and writes it on every draw of every pass: 117 body meshes of 64
   slots were 117 buffer writes and 1 MB a frame.
   — [frame-cost.md](../specs/frame-cost.md#slice-2-how-it-is-built)
+- [R-render-062] No face of a kit part lies in the plane of a body face it covers: it
+  stands off by `RIBBON_BAND_HIDDEN_M` (0.02 m) or more. Where the depth
+  buffer cannot tell two faces apart (about 0.27 m at 3 km) a set
+  `renderOrder` decides, never the order meshes were made in: three sorts
+  equal depths by `renderOrder`, then mesh id, and the last drawn wins. Kit
+  parts on the body material draw before building bodies and lit parts
+  after. A band's top once lay in its roof, and each roof showed the roof or
+  the band by which mesh was made later.
+  — [frame-cost.md](../specs/frame-cost.md#slice-2-how-it-is-built)
 - [R-render-058] A renderer keeps its meshes while what they are drawn from is unchanged;
   it never takes them down and lays them again on each snapshot. Every mesh
   made again costs a new render pipeline, about 14.5 ms each in the GPU
