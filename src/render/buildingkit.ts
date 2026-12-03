@@ -96,6 +96,15 @@ import type { KerbSurroundings } from '../shared/kerblayout';
 const INITIAL_PART_CAPACITY = 32;
 
 /**
+ * Where the kit's pools draw among the opaque meshes, whose own order is 0. Faces in one plane
+ * go to the mesh drawn last, and beyond a few hundred metres the depth buffer cannot tell a
+ * band's face from the roof it lies under: parts of the body material draw first so a body's
+ * roof or wall wins, and lit parts draw after so a window or a sign is never lost in a wall.
+ */
+export const BODY_PART_RENDER_ORDER = -1;
+export const LIT_PART_RENDER_ORDER = 1;
+
+/**
  * New galvanised sheet. Not a chart swatch: the kit's lambert lighting takes
  * most of a chart colour's value, and a unit at the chart's brightest read
  * black from above against the roof's own lit shader.
@@ -6692,8 +6701,14 @@ export class BuildingKitRenderer {
     let pool = this.pools.get(key);
     if (!pool) {
       const geometry = PART_SHAPES[PART_SHAPE[part] ?? 'box']();
-      const material = LIT_PARTS.has(part) ? this.litMaterial : this.material;
-      pool = new InstancedSlotPool(this.scene, geometry, material, INITIAL_PART_CAPACITY);
+      const lit = LIT_PARTS.has(part);
+      pool = new InstancedSlotPool(
+        this.scene,
+        geometry,
+        lit ? this.litMaterial : this.material,
+        INITIAL_PART_CAPACITY,
+        lit ? LIT_PART_RENDER_ORDER : BODY_PART_RENDER_ORDER,
+      );
       this.pools.set(key, pool);
     }
     return { key, pool };
