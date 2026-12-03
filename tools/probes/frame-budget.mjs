@@ -1494,7 +1494,8 @@ try {
 
   if (CLOSE_SHOTS) {
     // The probe views plus a close frame of the kit-heavy civic block and of a mid-rise street, at fixed cameras, for a byte comparison between builds.
-    const civic = all.find((p) => p.catalogId === 'hospital') ?? all.find((p) => p.district === 'kit');
+    const civic =
+      all.find((p) => p.catalogId === 'hospital') ?? all.find((p) => p.district === 'kit');
     const midrise = standing.find((b) => byId.get(b.catalogId)?.kind === 'midrise');
     const closeViews = [
       ...VIEWS,
@@ -1515,6 +1516,9 @@ try {
         : []),
     ];
     mkdirSync(CLOSE_SHOTS, { recursive: true });
+    // Clouds drift and waves run on the wall clock: a frame is only repeatable with the clouds out and the wave clock held.
+    await hook('setFamilyHidden', 'clouds', true);
+    await hook('pinWaterClock', 1);
     for (const v of closeViews) {
       await setPhase(v.night ? 0.96 : 0.5);
       await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
@@ -1523,6 +1527,8 @@ try {
       await page.waitForTimeout(300);
       await page.screenshot({ path: `${CLOSE_SHOTS}/${v.name}.png` });
     }
+    await hook('setFamilyHidden', 'clouds', false);
+    await hook('pinWaterClock', null);
     console.log('close shots in', CLOSE_SHOTS, closeViews.map((v) => v.name).join(' '));
   }
 

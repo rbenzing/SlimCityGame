@@ -356,34 +356,59 @@ function bulletGeometry(): THREE.BufferGeometry {
   return new THREE.LatheGeometry(profile, 14).rotateX(Math.PI / 2);
 }
 
-/** A part's unit geometry, scaled per instance: a box unless the part is round or sloped. */
-const PART_GEOMETRY: Partial<Record<BuildingPart, () => THREE.BufferGeometry>> = {
-  tanks: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 14),
-  oilTank: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 12),
-  exhaustFan: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
+/** The unit shapes a part is drawn as; parts that name the same shape share one pool. */
+const PART_SHAPES = {
+  box: () => new THREE.BoxGeometry(1, 1, 1),
+  cylinder8: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 8),
+  cylinder10: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
+  cylinder12: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 12),
+  cylinder14: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 14),
+  cylinder16: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 16),
   // A roll-up door is one quad on its wall: a row has a door every 3 m on both long walls, and a box each would swamp the triangle budget.
-  storageDoor: () => new THREE.PlaneGeometry(1, 1),
-  bollard: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 8),
+  plane: () => new THREE.PlaneGeometry(1, 1),
+  cone16: () => new THREE.ConeGeometry(0.5, 1, 16),
+  // The shaft narrows to its mouth: scaled by the foot's diameter, its top is that ratio of it.
+  taperedStack: () => new THREE.CylinderGeometry(0.5 * RECOVERY_STACK_TOP_RATIO, 0.5, 1, 16),
+  // An axle lies across the trailer: the cylinder's length runs along X, scaled by the part's width.
+  axle: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 8).rotateZ(Math.PI / 2),
   awning: awningGeometry,
-  processColumn: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 14),
-  furnace: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 16),
-  stove: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 14),
   bullet: bulletGeometry,
-  chipPile: () => new THREE.ConeGeometry(0.5, 1, 16),
   hipRoofBlock: hipRoofBlockGeometry,
   entryHood: entryHoodGeometry,
-  stack: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 12),
-  silo: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 14),
-  flare: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
-  flareTip: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
-  coolingFan: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
-  // The shaft narrows to its mouth: scaled by the foot's diameter, its top is that ratio of it.
-  recoveryStack: () => new THREE.CylinderGeometry(0.5 * RECOVERY_STACK_TOP_RATIO, 0.5, 1, 16),
-  stackBand: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 16),
-  stackRing: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 16),
-  // An axle lies across the trailer: the cylinder's length runs along X, scaled by the part's width.
-  trailerAxle: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 8).rotateZ(Math.PI / 2),
+} as const;
+
+type PartShape = keyof typeof PART_SHAPES;
+
+/** The shape a part is drawn as: a box unless the part is round or sloped. */
+const PART_SHAPE: Partial<Record<BuildingPart, PartShape>> = {
+  tanks: 'cylinder14',
+  oilTank: 'cylinder12',
+  exhaustFan: 'cylinder10',
+  storageDoor: 'plane',
+  bollard: 'cylinder8',
+  awning: 'awning',
+  processColumn: 'cylinder14',
+  furnace: 'cylinder16',
+  stove: 'cylinder14',
+  bullet: 'bullet',
+  chipPile: 'cone16',
+  hipRoofBlock: 'hipRoofBlock',
+  entryHood: 'entryHood',
+  stack: 'cylinder12',
+  silo: 'cylinder14',
+  flare: 'cylinder10',
+  flareTip: 'cylinder10',
+  coolingFan: 'cylinder10',
+  recoveryStack: 'taperedStack',
+  stackBand: 'cylinder16',
+  stackRing: 'cylinder16',
+  trailerAxle: 'axle',
 };
+
+/** What a part draws, by shape and material: parts that draw the same share one pool. */
+function poolKeyOf(part: BuildingPart): string {
+  return `${PART_SHAPE[part] ?? 'box'}|${LIT_PARTS.has(part) ? 'lit' : 'body'}`;
+}
 
 /**
  * A walk-up's hip, centred like every other part. Every walk-up body in the
@@ -6550,11 +6575,6 @@ const _yAxis = new THREE.Vector3(0, 1, 0);
 const _xAxis = new THREE.Vector3(1, 0, 0);
 const _pitch = new THREE.Quaternion();
 
-/** A unit box anchored at its own center, scaled per instance. */
-function unitBox(): THREE.BoxGeometry {
-  return new THREE.BoxGeometry(1, 1, 1);
-}
-
 export class BuildingKitRenderer {
   private readonly scene: THREE.Scene;
   private readonly heightAt: (x: number, z: number) => number;
@@ -6564,8 +6584,12 @@ export class BuildingKitRenderer {
   private readonly kerb: KerbSurroundings | null;
   /** The kerb stalls a framed lot's frontage earns from its free road; null credits none. */
   private readonly kerbCreditOf: KerbCreditOf | null;
-  private readonly pools = new Map<BuildingPart, InstancedSlotPool>();
-  private readonly buildingSlots = new Map<number, { part: BuildingPart; slot: number }[]>();
+  /** One pool for each shape and material the parts draw, keyed by `poolKeyOf`. */
+  private readonly pools = new Map<string, InstancedSlotPool>();
+  private readonly buildingSlots = new Map<
+    number,
+    { part: BuildingPart; pool: string; slot: number }[]
+  >();
   private readonly nightFactorUniform = uniform(0);
   /** The body parts: their instance colour, carried toward the shared night tint. */
   private readonly material = nightBodyMaterial(this.nightFactorUniform, { vertexColors: true });
@@ -6619,7 +6643,7 @@ export class BuildingKitRenderer {
 
   /** The material a part kind is drawn with, once a building has stood one. */
   materialOf(part: BuildingPart): THREE.Material | undefined {
-    return this.pools.get(part)?.getMesh().material as THREE.Material | undefined;
+    return this.pools.get(poolKeyOf(part))?.getMesh().material as THREE.Material | undefined;
   }
 
   /** The lit material, which only the LIT_PARTS use. */
@@ -6657,21 +6681,22 @@ export class BuildingKitRenderer {
     this.litMaterial.dispose();
   }
 
-  private poolFor(part: BuildingPart): InstancedSlotPool {
-    let pool = this.pools.get(part);
+  private poolFor(part: BuildingPart): { key: string; pool: InstancedSlotPool } {
+    const key = poolKeyOf(part);
+    let pool = this.pools.get(key);
     if (!pool) {
-      const geometry = PART_GEOMETRY[part]?.() ?? unitBox();
+      const geometry = PART_SHAPES[PART_SHAPE[part] ?? 'box']();
       const material = LIT_PARTS.has(part) ? this.litMaterial : this.material;
       pool = new InstancedSlotPool(this.scene, geometry, material, INITIAL_PART_CAPACITY);
-      this.pools.set(part, pool);
+      this.pools.set(key, pool);
     }
-    return pool;
+    return { key, pool };
   }
 
   private free(id: number): void {
     const held = this.buildingSlots.get(id);
     if (!held) return;
-    for (const { part, slot } of held) this.pools.get(part)?.free(slot);
+    for (const { pool, slot } of held) this.pools.get(pool)?.free(slot);
     this.buildingSlots.delete(id);
   }
 
@@ -6718,9 +6743,9 @@ export class BuildingKitRenderer {
     const seat = this.kitSeat(entry, building, frontage, baseBox);
     // Kit only goes on finished buildings — a loading dock on a quarter-built
     // shell reads as debris — so the lifecycle tint is always the Active one.
-    const held: { part: BuildingPart; slot: number }[] = [];
+    const held: { part: BuildingPart; pool: string; slot: number }[] = [];
     for (const p of placements) {
-      const pool = this.poolFor(p.part);
+      const { key, pool } = this.poolFor(p.part);
       const slot = pool.allocate();
 
       // The offset turns with the body; the size does not, because the
@@ -6737,7 +6762,7 @@ export class BuildingKitRenderer {
       else _color.setHex(PART_COLOR[p.part]);
       pool.setColorAt(slot, _color);
 
-      held.push({ part: p.part, slot });
+      held.push({ part: p.part, pool: key, slot });
     }
     this.buildingSlots.set(building.id, held);
   }

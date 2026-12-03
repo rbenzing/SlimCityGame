@@ -1533,6 +1533,46 @@ describe('the storefront and industrial kits on the map', () => {
     expect(r.materialOf('officeCorner')).not.toBe(lit);
   });
 
+  it('draws parts that share a shape and a material from one mesh', () => {
+    const scene = new THREE.Scene();
+    const r = new BuildingKitRenderer(scene, () => 0, row, road);
+    r.apply({ added: row.map((e, i) => inst(e, i)), updated: [], removed: [] });
+    const meshes = scene.children.filter(
+      (o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh && o.count > 0,
+    );
+    const placed = allParts.filter((p) => r.instanceCount(p) > 0);
+    expect(placed.length).toBeGreaterThan(meshes.length * 2);
+    // No two meshes draw the same shape on the same material.
+    const drawn = meshes.map((m) => {
+      const position = m.geometry.getAttribute('position');
+      return `${position.count}/${m.geometry.index?.count}/${position.getX(0)},${position.getY(0)},${position.getZ(0)}|${(m.material as THREE.Material).uuid}`;
+    });
+    expect(new Set(drawn).size).toBe(meshes.length);
+    // Two box parts on the body material stand in the same mesh.
+    const boxes = placed.filter(
+      (p) => !LIT_PARTS.has(p) && r.materialOf(p) === r.materialOf('officeCorner'),
+    );
+    const live = meshes.reduce((n, m) => n + m.count, 0);
+    expect(boxes.length).toBeGreaterThan(1);
+    expect(live).toBeGreaterThanOrEqual(placed.reduce((n, p) => n + r.instanceCount(p), 0));
+  });
+
+  it('frees a part into its shared mesh and reuses the slot', () => {
+    const scene = new THREE.Scene();
+    const r = new BuildingKitRenderer(scene, () => 0, row, road);
+    const first = row.map((e, i) => inst(e, i));
+    r.apply({ added: first, updated: [], removed: [] });
+    const count = (): number =>
+      scene.children
+        .filter((o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh)
+        .reduce((n, m) => n + m.count, 0);
+    const before = count();
+    r.apply({ added: [], updated: [], removed: first.map((b) => b.id) });
+    expect(r.trackedIds()).toEqual([]);
+    r.apply({ added: first, updated: [], removed: [] });
+    expect(count()).toBe(before);
+  });
+
   it('glows the lit parts at a daytime floor, rising to full at night, and only them', () => {
     const r = make();
     r.apply({ added: row.map((e, i) => inst(e, i)), updated: [], removed: [] });
