@@ -613,8 +613,12 @@ export const LOBBY_CANOPY_UNDERSIDE_M = 2.6;
 export const RIBBON_BAND_M = 1.2;
 export const SPANDREL_BAND_M = 1;
 export const RIBBON_BAND_PROUD_M = 0.1;
-/** How far inside a wall on the lot line a ribbon band's face stands, so the wall hides it. */
-const RIBBON_BAND_HIDDEN_M = 0.02;
+/**
+ * How far inside a surface a ribbon band's face stands so that surface hides it: inside a wall on
+ * the lot line, and under the roof for the band at a tier's top, whose top face would else lie in
+ * the roof's plane and win or lose that roof by draw order.
+ */
+export const RIBBON_BAND_HIDDEN_M = 0.02;
 export const PORTE_COCHERE_WIDTH_M = 6.1;
 export const PORTE_COCHERE_DEPTH_M = 6;
 export const PORTE_COCHERE_THICKNESS_M = 0.6;
@@ -5451,10 +5455,12 @@ export function computePartPlacements(
           const across = span(box.w / 2, lot?.lot.x0, lot?.lot.x1);
           const deep = span(box.d / 2, lot?.lot.z0, lot?.lot.z1);
           for (let k = 1; k <= rows; k += 1) {
+            // The band at the tier's top stands just under the roof, so the roof is what shows there.
+            const sink = k === rows ? RIBBON_BAND_HIDDEN_M : 0;
             out.push({
               part,
               size: [across.size, height, deep.size],
-              offset: [across.mid, box.yOffset + k * pitch - height / 2, deep.mid],
+              offset: [across.mid, box.yOffset + k * pitch - height / 2 - sink, deep.mid],
               color,
             });
           }
