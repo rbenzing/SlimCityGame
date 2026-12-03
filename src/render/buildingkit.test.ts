@@ -81,6 +81,8 @@ import {
   MENU_BOARD_HEIGHT_M,
   PARAPET_STEP_M,
   PORTE_COCHERE_UNDERSIDE_M,
+  BODY_PART_RENDER_ORDER,
+  LIT_PART_RENDER_ORDER,
   RIBBON_BAND_HIDDEN_M,
   RIBBON_BAND_M,
   SIGN_HEIGHT_M,
@@ -1532,6 +1534,26 @@ describe('the storefront and industrial kits on the map', () => {
     // The office corner is a wall: it stands on the tinted body material, not the lit one.
     expect(r.instanceCount('officeCorner')).toBeGreaterThan(0);
     expect(r.materialOf('officeCorner')).not.toBe(lit);
+  });
+
+  it('orders every pool by its material, a pool that grows included: body parts before the bodies, lit parts after', () => {
+    const scene = new THREE.Scene();
+    const r = new BuildingKitRenderer(scene, () => 0, row, road);
+    // Enough buildings to double the pools past their first capacity.
+    const many = Array.from({ length: 40 }, (_, i) => row[i % row.length]!);
+    r.apply({ added: many.map((e, i) => inst(e, i)), updated: [], removed: [] });
+    const lit = r.litMaterialOf();
+    const meshes = scene.children.filter(
+      (o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh,
+    );
+    expect(meshes.length).toBeGreaterThan(0);
+    expect(meshes.some((m) => m.instanceMatrix.count > 32)).toBe(true);
+    for (const m of meshes) {
+      const expected = m.material === lit ? LIT_PART_RENDER_ORDER : BODY_PART_RENDER_ORDER;
+      expect(m.renderOrder).toBe(expected);
+    }
+    expect(BODY_PART_RENDER_ORDER).toBeLessThan(0);
+    expect(LIT_PART_RENDER_ORDER).toBeGreaterThan(0);
   });
 
   it('draws parts that share a shape and a material from one mesh', () => {
