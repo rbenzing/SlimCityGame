@@ -5,6 +5,7 @@ import {
   familyCensus,
   meshCensus,
   projectMerge,
+  reverseFamilyOrder,
   setFamilyHidden,
   setFamilyThinned,
   setGroupHidden,
@@ -125,6 +126,24 @@ describe('family switches', () => {
     expect(meshes.filter((m) => m.visible)).toHaveLength(2);
     setFamilyThinned(family, 1);
     expect(meshes.every((m) => m.visible)).toBe(true);
+  });
+
+  it('reverse the draw order of a family and leave the rest of the scene in place', () => {
+    const scene = watchedScene();
+    const a = boxAt(-10);
+    const b = boxAt(-11);
+    const c = boxAt(-12);
+    scene.add(a, b, c);
+    const family = familyCensus(scene, cameraAtOrigin())[0]!.family;
+    const other = boxAt(-13);
+    other.name = 'other';
+    scene.children.splice(1, 0, other);
+    expect(reverseFamilyOrder(scene, family)).toBe(3);
+    expect(scene.children.map((o) => o.name || o.id)).toEqual(
+      [c, other, b, a].map((o) => o.name || o.id),
+    );
+    reverseFamilyOrder(scene, family);
+    expect(scene.children[0]).toBe(a);
   });
 });
 

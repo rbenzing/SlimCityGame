@@ -64,17 +64,17 @@ const filesOfStack = (stack: string): string[] =>
     .map((m) => m[1]!)
     .filter((f) => f !== 'framecostprobe' && f !== 'scene');
 
-/** The renderer that owns a mesh: the file that called the shared slot pool (massing.ts) when it is one, else the first file in the stack. */
+/** The renderer that owns a mesh: the first file in the stack that is not the shared slot pool (massing.ts), which makes the mesh whether it first allocated or grew; massing itself when nothing else is there. */
 function familyOfStack(stack: string): string {
   const files = filesOfStack(stack);
-  if (files[0] === 'massing' && files[1]) return files[1];
-  return files[0] ?? 'main';
+  return files.find((f) => f !== 'massing') ?? files[0] ?? 'main';
 }
 
 /** The group a stack of renderer files belongs to: the first file the table knows, else the first one named. */
 function groupOfStack(stack: string): string {
   const files = filesOfStack(stack);
-  for (const file of files) {
+  // The shared slot pool is the same frame for every renderer that grows one: its caller owns the mesh.
+  for (const file of [...files.filter((f) => f !== 'massing'), ...files]) {
     const group = GROUP_OF_FILE[file];
     if (group) return group;
   }
@@ -85,7 +85,11 @@ function groupOfStack(stack: string): string {
 export function watchSceneOwners(scene: THREE.Scene): void {
   const add = scene.add.bind(scene);
   scene.add = (...objects: THREE.Object3D[]): THREE.Scene => {
+    // A pool made deep in a renderer's constructor is more than the default ten frames from its file.
+    const limit = Error.stackTraceLimit;
+    Error.stackTraceLimit = 60;
     const stack = new Error().stack ?? '';
+    Error.stackTraceLimit = limit;
     const group = groupOfStack(stack);
     const family = familyOfStack(stack);
     for (const o of objects) {
@@ -115,6 +119,38 @@ export function setFamilyHidden(family: string, off: boolean): void {
       visibleBefore.delete(obj);
     }
   }
+}
+
+/**
+ * Reverses the order in which a family's meshes are drawn, leaving every other
+ * child of the scene where it is. Two surfaces at one depth resolve by draw
+ * order, so a frame that changes with this is sensitive to it.
+ */
+export function reverseFamilyOrder(scene: THREE.Scene, family: string): number {
+  const at: number[] = [];
+  const meshes: THREE.Object3D[] = [];
+  scene.children.forEach((child, i) => {
+    if (families.get(child) !== family) return;
+    at.push(i);
+    meshes.push(child);
+  });
+  meshes.reverse();
+  at.forEach((slot, i) => {
+    scene.children[slot] = meshes[i]!;
+  });
+  return meshes.length;
+}
+
+/** Moves a family's meshes after every other child of the scene, keeping their order; false puts them back first. */
+export function moveFamilyLast(scene: THREE.Scene, family: string, last: boolean): number {
+  const own = scene.children.filter((child) => families.get(child) === family);
+  const rest = scene.children.filter((child) => families.get(child) !== family);
+  scene.children.splice(
+    0,
+    scene.children.length,
+    ...(last ? [...rest, ...own] : [...own, ...rest]),
+  );
+  return own.length;
 }
 
 /** Hides all but every `keepEvery`-th mesh of a family (1 shows them all), so draws fall while the family's materials stay. */
