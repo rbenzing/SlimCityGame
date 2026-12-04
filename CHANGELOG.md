@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.108.4](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.108.3...slimcity-v1.108.4) (2026-12-04)
+
+
+### Bug Fixes
+
+* **growth:** a shop is drawn for its lot and waits for room [R-world-036] ([af2b790](https://github.com/rbenzing/SlimCityGame/commit/af2b79022dad6fb82a929467511bc630e26a460e))
+* **growth:** a shop lot draws its kind by share and waits for room ([360754f](https://github.com/rbenzing/SlimCityGame/commit/360754f74e917d3d2fcf5edfbac0a2d81a1caef5))
+
 ## [1.108.3](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.108.2...slimcity-v1.108.3) (2026-12-04)
 
 
