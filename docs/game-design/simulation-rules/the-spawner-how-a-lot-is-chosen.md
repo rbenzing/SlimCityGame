@@ -11,12 +11,20 @@ detached house, a duplex and a fourplex on low-density land, say — and the
 ones whose footprint fits unobstructed at the tile, every tile of it zoned
 the same, are the lot's candidates. A building never spills onto ground
 beside its zone, so a strip zoned one tile wide grows only what is one tile
-wide. A commercial or industrial candidate must also fit the economy: its
-jobs must be within the sector's room (see
-[Demand](demand-the-rci-model.md)), except the smallest kind that fits the
-lot, which is always a candidate so that growth never stalls at a gap smaller
-than any building. The room counts down as the pass builds, like spare
-supply, so two lots on one pass cannot both fill it.
+wide. A business must also fit the economy (see
+[Demand](demand-the-rci-model.md)). An industrial candidate's jobs must be
+within industry's room, except the smallest kind that fits the lot, which is
+always a candidate so that growth never stalls at a gap smaller than any
+building. A shop is drawn for its lot instead: the kinds that fit and whose
+jobs are within all the local jobs commerce supports are drawn by `share`
+with a roll seeded by the lot's tile, so the lot draws the same shop on
+every pass, and it opens only once commerce's room holds that shop's jobs.
+The room grows while it waits, so a corner shop, a diner or a strip mall
+opens as often as its share says. When the smallest shop was let through
+instead, a car wash and a quick lube, 4 jobs each, were all that fitted the
+few jobs left after each opening, and the car wash took most of them. The room
+counts down as the pass builds, like spare supply, so two lots on one pass
+cannot both fill it.
 A suburban commercial or industrial kind must also meet its parking code
 where it would stand: its lot holds the spaces its floor asks for, less the
 stalls the street paints along its frontage, with its accessible spaces and
