@@ -199,6 +199,8 @@ const EXACT = args.includes('--exact');
 const CASE_WAIT = Number(flag('case-wait', 700));
 const HOUSE_ORDER = args.includes('--house-order');
 const PROFILE = args.includes('--profile');
+/** Counts the render pipelines each pass of a frame sets, per view (the probe's own wrapper slows the frame: counts only). */
+const PIPES = args.includes('--pipes');
 const RUNS = Number(flag('runs', 3));
 const TAG = flag('tag', 'run');
 const TRAFFIC = Number(flag('traffic', 0));
@@ -649,6 +651,73 @@ if (ABLATE || CENSUS || PROFILE)
     };
   });
 if (SIM || PLACE || AFTER_LOAD) await page.addInitScript(gpuHooks);
+// A pass is recorded when it ends: the draws it made, the pipeline sets, the distinct pipelines among them, and the order of the first 400 sets. `__pipes.last` holds the newest frame's passes.
+if (PIPES)
+  await page.addInitScript(() => {
+    if (typeof GPUCommandEncoder === 'undefined') return;
+    const live = new WeakMap();
+    const ids = new WeakMap();
+    let next = 1;
+    window.__pipes = { frame: [], on: false };
+    const begin = GPUCommandEncoder.prototype.beginRenderPass;
+    GPUCommandEncoder.prototype.beginRenderPass = function (...a) {
+      const pass = begin.apply(this, a);
+      live.set(pass, {
+        draws: 0,
+        sets: 0,
+        distinct: new Set(),
+        order: [],
+        label: a[0]?.label ?? '',
+      });
+      return pass;
+    };
+    const count = (name) => {
+      const original = GPURenderPassEncoder.prototype[name];
+      GPURenderPassEncoder.prototype[name] = function (...a) {
+        const rec = live.get(this);
+        if (rec) rec.draws++;
+        return original.apply(this, a);
+      };
+    };
+    for (const n of ['draw', 'drawIndexed', 'drawIndirect', 'drawIndexedIndirect']) count(n);
+    const setPipeline = GPURenderPassEncoder.prototype.setPipeline;
+    GPURenderPassEncoder.prototype.setPipeline = function (pipeline) {
+      const rec = live.get(this);
+      if (rec) {
+        if (!ids.has(pipeline)) ids.set(pipeline, next++);
+        const id = ids.get(pipeline);
+        rec.sets++;
+        rec.distinct.add(id);
+        if (rec.order.length < 400) rec.order.push(id);
+      }
+      return setPipeline.call(this, pipeline);
+    };
+    const end = GPURenderPassEncoder.prototype.end;
+    GPURenderPassEncoder.prototype.end = function () {
+      const rec = live.get(this);
+      if (rec && window.__pipes.on) {
+        window.__pipes.frame.push({
+          draws: rec.draws,
+          sets: rec.sets,
+          distinct: rec.distinct.size,
+          order: rec.order,
+        });
+      }
+      return end.call(this);
+    };
+    // The passes of one frame: those that end between two animation-frame callbacks (the game submits many times a frame).
+    window.__pipes.capture = () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => {
+          window.__pipes.frame = [];
+          window.__pipes.on = true;
+          requestAnimationFrame(() => {
+            window.__pipes.on = false;
+            resolve(window.__pipes.frame);
+          });
+        });
+      });
+  });
 await page.addInitScript(
   ([session]) => {
     try {
@@ -1531,7 +1600,7 @@ try {
   const costViews = VIEWS.filter((v) => !ONLY_VIEWS || ONLY_VIEWS.includes(v.name));
   // The renderers lay their chunks over the frames after a build; the first reads include that work, so the cost runs wait it out.
   // The renderers lay their chunks over the frames after a build; the cost runs wait it out.
-  if (ABLATE || CENSUS || PROFILE || CLOSE_SHOTS) await page.waitForTimeout(20000);
+  if (ABLATE || CENSUS || PROFILE || PIPES || CLOSE_SHOTS) await page.waitForTimeout(20000);
 
   if (CLOSE_SHOTS) {
     // The probe views plus a close frame of the kit-heavy civic block and of a mid-rise street, at fixed cameras, for a byte comparison between builds.
@@ -1835,6 +1904,35 @@ try {
     }
     result.census = census;
     writeFileSync(`${out}/census-${TAG}.json`, `${JSON.stringify(census, null, 2)}\n`);
+  }
+
+  if (PIPES) {
+    const pipes = {};
+    for (const v of costViews) {
+      await setPhase(v.night ? 0.96 : 0.5);
+      await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
+      await page.waitForTimeout(3000);
+      await dismissToasts();
+      const passes = await page.evaluate(() => window.__pipes.capture());
+      pipes[v.name] = passes.map((p) => ({
+        draws: p.draws,
+        sets: p.sets,
+        distinct: p.distinct,
+        order: p.order,
+      }));
+      console.log(
+        'pipes',
+        v.name,
+        JSON.stringify({
+          passes: passes.length,
+          draws: passes.reduce((a, p) => a + p.draws, 0),
+          sets: passes.reduce((a, p) => a + p.sets, 0),
+          big: passes.filter((p) => p.draws > 10).map((p) => [p.draws, p.sets, p.distinct]),
+        }),
+      );
+    }
+    result.pipes = pipes;
+    writeFileSync(`${out}/pipes-${TAG}.json`, `${JSON.stringify(pipes)}\n`);
   }
 
   if (PROFILE) {
