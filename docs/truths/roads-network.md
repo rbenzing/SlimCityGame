@@ -326,6 +326,8 @@ MUTCD citations below use 11th-edition section numbers.
   dry land on both banks, the one with the shortest run over that water
   carries the deck, a tie going to the street nearest the drag's middle;
   every other street stops at its last dry tile on each bank. A water body
-  is the drag's water tiles joined edge to edge. The preview and the world
-  plan it with one function. `Straight` and `L-path` drags bridge as before.
-  — [geometry-rules.md](../world-sim/road-network/geometry-rules.md#a-grid-drag-bridges-water-once)
+  is the water inside the drag's rectangle joined edge to edge. The road
+  tool plans it once, and its preview shows the tiles it sends. `Straight`
+  and `L-path` drags bridge as before.
+  — [geometry-rules.md](../world-sim/road-network/geometry-rules.md);
+  `gridBridgeTiles` in `src/world/gridbridge.ts`
