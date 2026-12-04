@@ -42,8 +42,15 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MAX_VEHICLES, VEHICLE_STRIDE, INACTIVE_VEHICLE_X, VehicleKind } from '../shared/types';
 import { SNAPSHOT_HZ, TILE_METERS } from '../shared/constants';
 import { ROAD_Y_OFFSET } from './roadsmesh';
-import { CellInstancePool, InstanceSlots } from './cellpool';
+import { CELL_MESH_FLOOR, CellInstancePool, InstanceSlots } from './cellpool';
 import { MIN_INSTANCE_CAPACITY } from './groundquad';
+
+/**
+ * Slots of a moving vehicle's mesh: the snapshot's vehicle cap, never fewer than
+ * the floor at which three reads the matrices as an attribute. A smaller mesh
+ * has them as a uniform array that is written again for every draw of every pass.
+ */
+export const VEHICLE_MESH_SLOTS = Math.max(MAX_VEHICLES, CELL_MESH_FLOOR);
 
 /** The interval vehicles interpolate over until two snapshots have landed to measure one. */
 export const DEFAULT_SNAPSHOT_INTERVAL_MS = 1000 / SNAPSHOT_HZ;
@@ -777,14 +784,14 @@ export class VehicleRenderer {
       material.vertexColors = true;
       material.emissiveNode = emissiveNode;
 
-      const mesh = new THREE.InstancedMesh(geometry, material, MAX_VEHICLES);
+      const mesh = new THREE.InstancedMesh(geometry, material, VEHICLE_MESH_SLOTS);
       mesh.castShadow = true; // shadow sweep: cosmetic cars cast onto the road
       // Vehicles span the whole road network and move every frame; per-frame
       // bounding-sphere maintenance would cost more than culling saves, and
       // three.js's cached sphere (computed once, while all slots were still
       // hidden at the origin) would wrongly cull them all otherwise.
       mesh.frustumCulled = false;
-      const tintArray = new Float32Array(MAX_VEHICLES * 3).fill(1);
+      const tintArray = new Float32Array(VEHICLE_MESH_SLOTS * 3).fill(1);
       const tintAttribute = new THREE.InstancedBufferAttribute(tintArray, 3);
       mesh.instanceColor = tintAttribute;
       geometry.setAttribute('vehicleInstanceTint', tintAttribute);

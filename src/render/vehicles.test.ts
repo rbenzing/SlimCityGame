@@ -18,6 +18,7 @@ import {
   VehicleRenderer,
   LANE_OFFSET_METERS,
   VEHICLE_NIGHT_LIGHT_THRESHOLD,
+  VEHICLE_MESH_SLOTS,
   VEHICLE_PALETTE,
   VEHICLE_REGION,
 } from './vehicles';
@@ -228,7 +229,10 @@ describe('VehicleRenderer', () => {
     for (const kind of [VehicleKind.Car, VehicleKind.Truck, VehicleKind.Bus]) {
       const mesh = meshForKind(scene, kind);
       expect(mesh.count).toBe(0);
-      expect(mesh.instanceMatrix.count).toBe(MAX_VEHICLES);
+      expect(mesh.instanceMatrix.count).toBe(VEHICLE_MESH_SLOTS);
+      expect(mesh.instanceMatrix.count).toBeGreaterThanOrEqual(MAX_VEHICLES);
+      // Over the uniform block's 1,024 matrices: a smaller mesh is written again for every draw of every pass.
+      expect(mesh.instanceMatrix.count).toBeGreaterThan(1024);
     }
   });
 

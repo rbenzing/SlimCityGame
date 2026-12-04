@@ -12,7 +12,7 @@ import {
   VehicleKind,
   type Incident,
 } from '../shared/types';
-import { laneOffset, sizeForKind } from './vehicles';
+import { laneOffset, sizeForKind, VEHICLE_MESH_SLOTS } from './vehicles';
 import { ROAD_Y_OFFSET } from './roadsmesh';
 import { tileToWorld } from '../shared/constants';
 
@@ -346,7 +346,10 @@ describe('ServiceVehicleRenderer', () => {
     for (const kind of SERVICE_MESH_KINDS) {
       const mesh = meshForKind(scene, kind);
       expect(mesh.count).toBe(0);
-      expect(mesh.instanceMatrix.count).toBe(MAX_VEHICLES);
+      expect(mesh.instanceMatrix.count).toBe(VEHICLE_MESH_SLOTS);
+      expect(mesh.instanceMatrix.count).toBeGreaterThanOrEqual(MAX_VEHICLES);
+      // Over the uniform block's 1,024 matrices: a smaller mesh is written again for every draw of every pass.
+      expect(mesh.instanceMatrix.count).toBeGreaterThan(1024);
     }
 
     const instancedMeshes = scene.children.filter(
