@@ -3738,6 +3738,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     hook.setFamilyThinned = setFamilyThinned;
     hook.enlargeFamily = enlargeFamily;
     hook.reverseFamilyOrder = (family: string): number => reverseFamilyOrder(world.scene, family);
+    hook.regrowHousePools = (reverse: boolean): void => houseRoofs.regrowPools(reverse);
     hook.moveFamilyLast = (family: string, last: boolean): number =>
       moveFamilyLast(world.scene, family, last);
     hook.projectMerge = (

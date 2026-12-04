@@ -448,7 +448,7 @@ export type HousePart =
   | 'tree';
 
 /** What a part draws: parts that draw the same shape on the same material share one pool. */
-type PoolKey =
+export type PoolKey =
   | 'gable'
   | 'panel'
   | 'box'
@@ -461,6 +461,32 @@ type PoolKey =
   | 'grill'
   | 'bush'
   | 'tree';
+
+/** The pools in the order they draw where their faces tie: each part draws over the ones before it. */
+export const HOUSE_POOL_ORDER: readonly PoolKey[] = [
+  'gable',
+  'panel',
+  'box',
+  'portico',
+  'porchRoof',
+  'dormer',
+  'carport',
+  'pool',
+  'trampoline',
+  'grill',
+  'bush',
+  'tree',
+];
+
+/**
+ * A house pool's render order. Parts stand on the body material, so they draw
+ * in the band just before the bodies (order 0), a body's wall winning a tie as
+ * a kit part's does at -1; the 0.01 steps keep the pools in HOUSE_POOL_ORDER
+ * and the whole band under 0 and clear of the lit parts at 1.
+ */
+export function houseRenderOrderOf(key: PoolKey): number {
+  return -1 + HOUSE_POOL_ORDER.indexOf(key) * 0.01;
+}
 
 const POOL_OF: Record<HousePart, PoolKey> = {
   roof: 'gable',
@@ -560,6 +586,7 @@ export class HouseRoofRenderer {
     roadAt: (x: number, z: number) => boolean = () => false,
     street: StreetLookup = NO_STREETS,
     yardRows: YardLookup = NO_YARD,
+    poolOrder: readonly PoolKey[] = HOUSE_POOL_ORDER,
   ) {
     this.heightAt = heightAt;
     this.roadAt = roadAt;
@@ -570,31 +597,36 @@ export class HouseRoofRenderer {
     // doors darken together with the body.
     const plainMaterial = this.kitMaterial(false);
     const paintedMaterial = this.kitMaterial(true);
-    const kit = (geometry: THREE.BufferGeometry, vertexColors = false): InstancedSlotPool =>
-      new InstancedSlotPool(
-        scene,
-        geometry,
-        vertexColors ? paintedMaterial : plainMaterial,
-        INITIAL_KIT_CAPACITY,
-      );
     // Yard parts carry their colours in the geometry and are lit like trees.
     const yardMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-    const yard = (geometry: THREE.BufferGeometry): InstancedSlotPool =>
-      new InstancedSlotPool(scene, geometry, yardMaterial, INITIAL_KIT_CAPACITY);
-    this.pools = {
-      gable: kit(buildGableRoofGeometry()),
-      panel: kit(buildPanelGeometry()),
-      box: kit(buildUnitBoxGeometry()),
-      portico: kit(buildPorticoGeometry()),
-      porchRoof: kit(buildShedRoofGeometry()),
-      dormer: kit(buildDormerGeometry(), true),
-      carport: kit(buildCarportGeometry()),
-      pool: yard(buildPoolGeometry()),
-      trampoline: yard(buildTrampolineGeometry()),
-      grill: yard(buildGrillGeometry()),
-      bush: yard(buildShrubGeometry()),
-      tree: yard(buildBroadleafGeometry()),
+    const shapes: Record<PoolKey, () => [THREE.BufferGeometry, THREE.Material]> = {
+      gable: () => [buildGableRoofGeometry(), plainMaterial],
+      panel: () => [buildPanelGeometry(), plainMaterial],
+      box: () => [buildUnitBoxGeometry(), plainMaterial],
+      portico: () => [buildPorticoGeometry(), plainMaterial],
+      porchRoof: () => [buildShedRoofGeometry(), plainMaterial],
+      dormer: () => [buildDormerGeometry(), paintedMaterial],
+      carport: () => [buildCarportGeometry(), plainMaterial],
+      pool: () => [buildPoolGeometry(), yardMaterial],
+      trampoline: () => [buildTrampolineGeometry(), yardMaterial],
+      grill: () => [buildGrillGeometry(), yardMaterial],
+      bush: () => [buildShrubGeometry(), yardMaterial],
+      tree: () => [buildBroadleafGeometry(), yardMaterial],
     };
+    // Made in the order asked, which decides each mesh's id: the draw order of
+    // a tie is the pool's own render order, never that id.
+    const pools: Partial<Record<PoolKey, InstancedSlotPool>> = {};
+    for (const key of poolOrder) {
+      const [geometry, material] = shapes[key]();
+      pools[key] = new InstancedSlotPool(
+        scene,
+        geometry,
+        material,
+        INITIAL_KIT_CAPACITY,
+        houseRenderOrderOf(key),
+      );
+    }
+    this.pools = pools as Record<PoolKey, InstancedSlotPool>;
     // Cars are real vehicle-kit models, lit naturally (they darken with the
     // scene at night, like the lot-parked cars in parked.ts) — body-only
     // palette tint, lights off.
@@ -660,6 +692,12 @@ export class HouseRoofRenderer {
       for (const p of owned.parts) if (p.part === part) live += 1;
     }
     return live;
+  }
+
+  /** Makes every pool's mesh again, in the pools' order or the reverse, so the meshes' ids change. For tests and the frame probe. */
+  regrowPools(reverse: boolean): void {
+    const order = reverse ? [...HOUSE_POOL_ORDER].reverse() : HOUSE_POOL_ORDER;
+    for (const key of order) this.pools[key].regrow();
   }
 
   /** How many meshes the parts are drawn with. For tests/introspection. */

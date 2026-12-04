@@ -11,7 +11,10 @@ import {
   buildShedRoofGeometry,
   buildTrampolineGeometry,
   GARAGE_HEIGHT_M,
+  HOUSE_POOL_ORDER,
   HOUSE_ROOF_SHARES,
+  houseRenderOrderOf,
+  type PoolKey,
   roofColorHex,
   trimColor,
   type HousePart,
@@ -972,6 +975,58 @@ describe('HouseRoofRenderer pools by what they draw', () => {
     expect(r.meshOf('roof').material).toBe(r.meshOf('fascia').material);
     expect(r.meshOf('tree').material).toBe(r.meshOf('bush').material);
     expect(r.meshOf('roof').material).not.toBe(r.meshOf('tree').material);
+  });
+
+  /** The parts in the order three draws their meshes among ties: render order, then mesh id. */
+  function drawOrder(r: HouseRoofRenderer): HousePart[] {
+    return [...EVERY_PART].sort((a, b) => {
+      const ma = r.meshOf(a);
+      const mb = r.meshOf(b);
+      return ma.renderOrder - mb.renderOrder || ma.id - mb.id;
+    });
+  }
+
+  it('gives each pool a set render order under the bodies, in the pools order, whatever order the meshes were made in', () => {
+    const made = (order?: readonly PoolKey[]): HouseRoofRenderer => {
+      const r = new HouseRoofRenderer(
+        new THREE.Scene(),
+        flatHeightAt,
+        catalog,
+        roadAt,
+        street,
+        undefined,
+        order,
+      );
+      r.apply({ added: homes, updated: [], removed: [] });
+      return r;
+    };
+    const inOrder = made();
+    // Gable before panel before box.
+    const orderOf = (part: HousePart): number => inOrder.meshOf(part).renderOrder;
+    expect(orderOf('roof')).toBeLessThan(orderOf('fascia'));
+    expect(orderOf('fascia')).toBeLessThan(orderOf('garage'));
+    for (const part of EVERY_PART) {
+      const order = inOrder.meshOf(part).renderOrder;
+      expect(order).toBeGreaterThanOrEqual(-1);
+      expect(order).toBeLessThan(0);
+    }
+    const orders = HOUSE_POOL_ORDER.map(houseRenderOrderOf);
+    expect([...orders].sort((a, b) => a - b)).toEqual(orders);
+    expect(new Set(orders).size).toBe(orders.length);
+
+    const reference = drawOrder(inOrder);
+    const reversed = made([...HOUSE_POOL_ORDER].reverse());
+    expect(reversed.meshOf('tree').id).toBeLessThan(reversed.meshOf('roof').id);
+    expect(drawOrder(reversed)).toEqual(reference);
+    for (const reverse of [false, true, false]) {
+      const before = EVERY_PART.map((p) => inOrder.meshOf(p).id);
+      inOrder.regrowPools(reverse);
+      expect(EVERY_PART.map((p) => inOrder.meshOf(p).id)).not.toEqual(before);
+      for (const part of EVERY_PART) {
+        expect(inOrder.meshOf(part).renderOrder).toBe(reversed.meshOf(part).renderOrder);
+      }
+      expect(drawOrder(inOrder)).toEqual(reference);
+    }
   });
 
   it('counts a part from the parts standing, not from the mesh it shares', () => {
