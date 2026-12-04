@@ -177,6 +177,9 @@
   is graded under them automatically). A single tile on its own is a road too —
   a short stub, rounded at both ends, lying the way you dragged it (east-west if
   you just clicked), with the same lines and kerbs it would carry anywhere else.
+  A grid dragged over a river or a lake bridges it once, on the street with
+  the shortest crossing; the grid's other streets stop at the water's edge
+  on each bank. The outline shows this before you let go.
 - **Zoning** — residential, commercial, industrial and agriculture. Denser residential
   variants (row / medium / mixed-use / high) unlock as you pass milestones. What
   grows on a lot is drawn from the kinds of building its zone allows that fit

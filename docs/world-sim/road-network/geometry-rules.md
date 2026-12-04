@@ -75,6 +75,14 @@
   grid run ends on a node that is already there. `Straight` and `L-path`
   drags join; a `Grid` rectangle over a free road is refused, as are
   corridors and raised decks.
+- **A grid drag bridges water once.** A `Grid` rectangle dragged over a
+  river or a lake lays one bridge over each water body it crosses, not a
+  deck for every street. Of the grid's streets that reach dry land on both
+  banks, the one with the shortest run over the water carries the bridge (a
+  tie goes to the street nearest the middle of the drag); the others stop at
+  their last dry tile on each bank, so no deck crosses another and none run
+  side by side. A street with no dry land past the water, or one lying along
+  it, stops at the shore. `[R-roads-102]`
 - **On the ground, at a road's slope.** Until free roads can be raised
   (stage 7), a segment off the grid lies on the ground, and its centre line
   climbs no more than `ROAD_MAX_SLOPE` over any 20 m, the slope a grid road

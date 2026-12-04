@@ -84,6 +84,7 @@ import {
 } from '../shared/roadgeom';
 import type { EndMove } from '../world/freeroads';
 import { dragCommands } from '../world/freejoin';
+import { gridBridgeTiles } from '../world/gridbridge';
 import type { KerbFrameResult } from '../world/kerbframe';
 import { PLACEMENT_REFUSALS } from '../shared/placement';
 import type { DragPlan, DragStep } from '../world/freejoin';
@@ -459,6 +460,11 @@ export interface ToolEnv {
    */
   planFreeRoad?(ask: FreeRoadAsk, profile: RoadProfile): DragPlan;
   /**
+   * Whether a tile is water, so a grid drag bridges each water body once.
+   * Optional: without it a grid drag keeps every street whole.
+   */
+  waterAt?(x: number, z: number): boolean;
+  /**
    * How a grid run over `tiles` that reaches a road off the grid is laid: the
    * runs it stops short with, and the pieces off the grid that carry its line
    * across, or the rule that refuses it. `profile` is the cross-section the
@@ -829,20 +835,26 @@ export const GRID_SPACING_TILES = 2 * ZONE_DEPTH + 1;
  * with no width at all is the straight run it looks like.
  */
 export function buildGridPath(start: TilePoint, end: TilePoint): TilePoint[] {
+  const seen = new Set<string>();
+  const tiles: TilePoint[] = [];
+  for (const street of gridStreets(start, end))
+    for (const t of street) {
+      const key = `${t.x},${t.z}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      tiles.push(t);
+    }
+  return tiles;
+}
+
+/** The straight runs a grid drag lays, each in order along its street. */
+export function gridStreets(start: TilePoint, end: TilePoint): TilePoint[][] {
   const x0 = Math.min(start.x, end.x);
   const x1 = Math.max(start.x, end.x);
   const z0 = Math.min(start.z, end.z);
   const z1 = Math.max(start.z, end.z);
-  if (x0 === x1 || z0 === z1) return straightPath(start, end);
+  if (x0 === x1 || z0 === z1) return [straightPath(start, end)];
 
-  const seen = new Set<string>();
-  const tiles: TilePoint[] = [];
-  const push = (x: number, z: number): void => {
-    const key = `${x},${z}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    tiles.push({ x, z });
-  };
   // The two edges, then a street every pitch between them — but only while a
   // whole block still fits before the far edge. Without that an internal
   // street can land a tile short of the perimeter and cut off a sliver nothing
@@ -856,9 +868,18 @@ export function buildGridPath(start: TilePoint, end: TilePoint): TilePoint[] {
   const rows = divide(z0, z1);
   const cols = divide(x0, x1);
 
-  for (const z of rows) for (let x = x0; x <= x1; x++) push(x, z);
-  for (const x of cols) for (let z = z0; z <= z1; z++) push(x, z);
-  return tiles;
+  const streets: TilePoint[][] = [];
+  for (const z of rows) {
+    const street: TilePoint[] = [];
+    for (let x = x0; x <= x1; x++) street.push({ x, z });
+    streets.push(street);
+  }
+  for (const x of cols) {
+    const street: TilePoint[] = [];
+    for (let z = z0; z <= z1; z++) street.push({ x, z });
+    streets.push(street);
+  }
+  return streets;
 }
 
 /**
@@ -2238,7 +2259,11 @@ export class ToolManager {
     // already square.
     // A motorway is never laid as a grid; with `Grid` selected it runs straight.
     const grid = this.flags.gridMode && offersGrid(this._tool);
-    if (grid) return buildGridPath(start, end);
+    if (grid) {
+      const water = this.env.waterAt;
+      if (!water) return buildGridPath(start, end);
+      return gridBridgeTiles(gridStreets(start, end), (x, z) => water(x, z));
+    }
     return this.bendsOnce() ? buildLPath(start, end, bend) : straightPath(start, end);
   }
 
