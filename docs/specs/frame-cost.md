@@ -133,7 +133,7 @@ Counted by renderer after slice 1: 5,023 standing, settled, sim paused, integrat
 | House parts | 21 and more | 133,146 | span the map, never tested against the view |
 | Lot furniture | 7 and more | 31,763 | the same |
 | Trees | 300 | 63,476 | by map cell since slice 1 |
-| Parked cars | 489 | 1,392 | by map cell since slice 1 |
+| Lot paint (first counted as parked cars) | 489 | 1,392 | one mesh a building |
 | Lot grounds, roads, terrain | 742 | — | 68 draws up close, 327 in the overview |
 | The whole frame | 1,852 | — | 483 draws up close, 1,181 in the overview |
 
@@ -189,7 +189,28 @@ BatchedMesh is ruled out: on WebGPU it issues one draw for each instance.
 - **Memory.** Instance buffers take 62.5 MB, up from 54.7 MB: every body mesh holds 1,025 slots.
 - **Two views of five now hold the target on the integrated card,** night and water; the street view is 0.7 ms over and the overview is twice it.
 
+## Where the overview goes
+
+5,023 standing, settled, sim paused, integrated card, after house pools by shape. The overview is 32.1 ms a frame, 31.0 of it the page's render call and 23.1 GPU, at 1,004 draws: bound by the page, not the card. Discrete-card ceilings are not measured yet. Tables and re-run: `tools/probes/framecost/README.md` "Slice 3".
+
+| Hidden | Frame freed | GPU freed | Draws |
+| ------ | ----------- | --------- | ----- |
+| Lot surfaces | 7.6 ms | 7.5 ms | 107 |
+| Roads | 5.8 | 5.8 | 107 |
+| Building bodies, kit and house parts | 5.2 | 2.8 | 308 |
+| The vehicles group | 4.3 | 0 | 4 |
+| Water | 4.0 | −2.3 | 2 |
+| Cars on lots and drives | 3.2 | 3.5 | 65 |
+
+- **Draws do not price the frame.** 185 body draws free 0.5 ms; the vehicles group's 4 draws free 4.3 ms of page work with the sim paused.
+- **The render call.** Shadow pass 5.4 ms, `setPipeline` 4.9 ms (under 1% up close), projecting objects 2.7, `updateMatrixWorld` 1.9, `writeBuffer` 1.7, sorting under 1%.
+- **Next, losing nothing:** fewer pipeline switches (up to 4.9 ms), no world-matrix update for meshes that never move (up to 1.9), the vehicles group's work while paused (up to 4.3), cars in one pool a kind (up to 3.2, from 2.8 to 4.2 million triangles).
+- **What would show:** the post pass off frees 6.1 ms of the page and costs 1.8 ms of GPU, and water and night bloom lose their look; antialiasing off frees 4.0 ms.
+
 ## What was measured wrong before
+
+- **A shadow switch demotes the post pass.** Turning the sun's shadow off or on in the page makes the bloom pipeline throw, and the page draws straight to the canvas from then on, 6 ms cheaper on the page at 991 draws. A read taken after a shadow switch in the same page is not the game's frame, so the shadow ceilings in "The cuts, in order" are not to be trusted until read again. No control in the game switches shadows.
+- **The 489 "parked car" meshes** are lot paint, one mesh a building. The cars are 111 pools by map cell, 20,600 instances.
 
 The figure of 29 to 47 ms for "a city of 3,000 buildings" was wrong twice. The probe's `--buildings` is a target: 3,000 stood 1,396, since the placement rules refuse more than half. And the frames were read within 30 seconds of the build, while the page's render call was still settling. Settled, the 1,396-building city holds 60 frames a second on the integrated card. Standing counts by target: 500 stood 198; 1,500 stood 681; 6,000 stood 2,812; 13,700 stood 5,023.
 
