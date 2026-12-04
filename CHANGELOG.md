@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.108.3](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.108.2...slimcity-v1.108.3) (2026-12-04)
+
+
+### Performance Improvements
+
+* **render:** house parts pooled by what they draw; house tie order ([08c93e4](https://github.com/rbenzing/SlimCityGame/commit/08c93e44b54d4391b0a8c2d1614d3dec546ad4a2))
+
+## [1.108.2](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.108.1...slimcity-v1.108.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **tools:** a grid dragged over water bridges it once ([86a0e0a](https://github.com/rbenzing/SlimCityGame/commit/86a0e0a01b134ffba2778307ef8c462f87ae81c3))
+
+## [1.108.1](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.108.0...slimcity-v1.108.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **render:** the kit's pools draw in a set order among their ties ([86474fb](https://github.com/rbenzing/SlimCityGame/commit/86474fb5000036f0a5506b4bb91590e19aef0037))
+* **render:** the ribbon band at a tier's top stands under the roof ([18f5707](https://github.com/rbenzing/SlimCityGame/commit/18f5707ceffe655c975e33641b45de2983d5b1e1))
+
+
+### Performance Improvements
+
+* **render:** body meshes start past the uniform-array size ([6383e51](https://github.com/rbenzing/SlimCityGame/commit/6383e511ad289e7d48fdb6f5c1f4ea0591f6d34f))
+* **render:** fewer building draws (frame cost slice 2) ([9ee015c](https://github.com/rbenzing/SlimCityGame/commit/9ee015cf19fb8d2698ad62c0bd2b8108eb3af4d3))
+* **render:** kit parts share one pool for each shape and material ([4bd0bc3](https://github.com/rbenzing/SlimCityGame/commit/4bd0bc3aa09d78c29d74529e12681bfcb5d2d120))
+
 ## [1.108.0](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.107.3...slimcity-v1.108.0) (2026-12-02)
 
 

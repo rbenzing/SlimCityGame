@@ -30,6 +30,7 @@
  *                  for every instanced mesh (thousands of lines);
  *   --close-shots dir  PNGs of the cost views plus a close civic block and a close mid-rise street;
  *   --order-check family  with --close-shots: each frame again into dir-reversed with that renderer file's meshes drawn in reverse order;
+ *   --house-order  with --close-shots: each frame again with the house pools' meshes made again in reverse (dir-houses-reverse) and in order (dir-houses-grown);
  *   --profile      a CPU profile of the main thread over the baseline oblique and street views;
  *   --tag name     names the files written to the out directory (ablate-name.json / .md);
  *   --traffic N    once the city has settled, stand N vehicles on its roads (dev hook fillTraffic).
@@ -187,6 +188,7 @@ const CENSUS = args.includes('--census');
 const CENSUS_MESHES = args.includes('--census-meshes');
 const CLOSE_SHOTS = flag('close-shots', undefined);
 const ORDER_CHECK = flag('order-check', undefined);
+const HOUSE_ORDER = args.includes('--house-order');
 const PROFILE = args.includes('--profile');
 const RUNS = Number(flag('runs', 3));
 const TAG = flag('tag', 'run');
@@ -1560,6 +1562,23 @@ try {
         await page.waitForTimeout(3000);
         await dismissToasts();
         await page.screenshot({ path: `${CLOSE_SHOTS}-last/${v.name}.png` });
+      }
+    }
+    if (HOUSE_ORDER) {
+      // The house pools' meshes made again in reverse, then again in order: every id changes, the frames must not.
+      for (const [name, reverse] of [
+        ['houses-reverse', true],
+        ['houses-grown', false],
+      ]) {
+        await hook('regrowHousePools', reverse);
+        mkdirSync(`${CLOSE_SHOTS}-${name}`, { recursive: true });
+        for (const v of closeViews) {
+          await setPhase(v.night ? 0.96 : 0.5);
+          await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
+          await page.waitForTimeout(3000);
+          await dismissToasts();
+          await page.screenshot({ path: `${CLOSE_SHOTS}-${name}/${v.name}.png` });
+        }
       }
     }
     await hook('setFamilyHidden', 'clouds', false);

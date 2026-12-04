@@ -381,6 +381,12 @@ export class InstancedSlotPool {
     return this.mesh.count;
   }
 
+  /** Doubles the capacity now, as running out of slots would: a new mesh, the same instances, the same render order. */
+  regrow(): void {
+    this.grow();
+    this.commit();
+  }
+
   private buildMesh(capacity: number): THREE.InstancedMesh {
     const mesh = new THREE.InstancedMesh(this.geometry, this.material, capacity);
     mesh.count = 0;

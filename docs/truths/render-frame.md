@@ -30,8 +30,8 @@ Back to [the index](../GROUND-TRUTHS.md).
   buffer cannot tell two faces apart (about 0.27 m at 3 km) a set
   `renderOrder` decides, never the order meshes were made in: three sorts
   equal depths by `renderOrder`, then mesh id, and the last drawn wins. Kit
-  parts on the body material draw before building bodies and lit parts
-  after. A band's top once lay in its roof, and each roof showed the roof or
+  and house parts on the body material draw before building bodies, each
+  pool at its own set order, and lit parts after. A band's top once lay in its roof, and each roof showed the roof or
   the band by which mesh was made later.
   — [frame-cost.md](../specs/frame-cost.md#slice-2-how-it-is-built)
 - [R-render-058] A renderer keeps its meshes while what they are drawn from is unchanged;

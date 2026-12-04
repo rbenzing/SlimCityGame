@@ -447,6 +447,71 @@ export type HousePart =
   | 'bush'
   | 'tree';
 
+/** What a part draws: parts that draw the same shape on the same material share one pool. */
+export type PoolKey =
+  | 'gable'
+  | 'panel'
+  | 'box'
+  | 'portico'
+  | 'porchRoof'
+  | 'dormer'
+  | 'carport'
+  | 'pool'
+  | 'trampoline'
+  | 'grill'
+  | 'bush'
+  | 'tree';
+
+/** The pools in the order they draw where their faces tie: each part draws over the ones before it. */
+export const HOUSE_POOL_ORDER: readonly PoolKey[] = [
+  'gable',
+  'panel',
+  'box',
+  'portico',
+  'porchRoof',
+  'dormer',
+  'carport',
+  'pool',
+  'trampoline',
+  'grill',
+  'bush',
+  'tree',
+];
+
+/**
+ * A house pool's render order. Parts stand on the body material, so they draw
+ * in the band just before the bodies (order 0), a body's wall winning a tie as
+ * a kit part's does at -1; the 0.01 steps keep the pools in HOUSE_POOL_ORDER
+ * and the whole band under 0 and clear of the lit parts at 1.
+ */
+export function houseRenderOrderOf(key: PoolKey): number {
+  return -1 + HOUSE_POOL_ORDER.indexOf(key) * 0.01;
+}
+
+const POOL_OF: Record<HousePart, PoolKey> = {
+  roof: 'gable',
+  parapetGable: 'gable',
+  fascia: 'panel',
+  chimney: 'panel',
+  stoop: 'panel',
+  porch: 'panel',
+  shutter: 'panel',
+  parapet: 'panel',
+  garageLeaf: 'panel',
+  fence: 'panel',
+  garage: 'box',
+  door: 'box',
+  portico: 'portico',
+  porchRoof: 'porchRoof',
+  dormer: 'dormer',
+  carport: 'carport',
+  pool: 'pool',
+  trampoline: 'trampoline',
+  grill: 'grill',
+  bush: 'bush',
+  tree: 'tree',
+};
+
 interface OwnedSlot {
   part: HousePart;
   slot: number;
@@ -508,7 +573,7 @@ export class HouseRoofRenderer {
   private readonly yardRows: YardLookup;
   private readonly catalogById: Map<string, BuildingCatalogEntry>;
   private readonly nightFactorUniform = uniform(0);
-  private readonly pools: Record<HousePart, InstancedSlotPool>;
+  private readonly pools: Record<PoolKey, InstancedSlotPool>;
   private readonly carPool: CellInstancePool;
   private readonly buildingSlots = new Map<number, HouseSlots>();
   private readonly lotPlans = new Map<number, { plan: HouseLotPlan; state: BuildingState }>();
@@ -521,6 +586,7 @@ export class HouseRoofRenderer {
     roadAt: (x: number, z: number) => boolean = () => false,
     street: StreetLookup = NO_STREETS,
     yardRows: YardLookup = NO_YARD,
+    poolOrder: readonly PoolKey[] = HOUSE_POOL_ORDER,
   ) {
     this.heightAt = heightAt;
     this.roadAt = roadAt;
@@ -529,35 +595,38 @@ export class HouseRoofRenderer {
     this.catalogById = new Map(catalog.map((entry) => [entry.id, entry]));
     // The structure shares one night uniform, so a house's roof, garage and
     // doors darken together with the body.
-    const kit = (geometry: THREE.BufferGeometry, vertexColors = false): InstancedSlotPool =>
-      new InstancedSlotPool(scene, geometry, this.kitMaterial(vertexColors), INITIAL_KIT_CAPACITY);
+    const plainMaterial = this.kitMaterial(false);
+    const paintedMaterial = this.kitMaterial(true);
     // Yard parts carry their colours in the geometry and are lit like trees.
     const yardMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-    const yard = (geometry: THREE.BufferGeometry): InstancedSlotPool =>
-      new InstancedSlotPool(scene, geometry, yardMaterial, INITIAL_KIT_CAPACITY);
-    this.pools = {
-      roof: kit(buildGableRoofGeometry()),
-      fascia: kit(buildPanelGeometry()),
-      chimney: kit(buildPanelGeometry()),
-      stoop: kit(buildPanelGeometry()),
-      portico: kit(buildPorticoGeometry()),
-      porch: kit(buildPanelGeometry()),
-      porchRoof: kit(buildShedRoofGeometry()),
-      dormer: kit(buildDormerGeometry(), true),
-      shutter: kit(buildPanelGeometry()),
-      parapet: kit(buildPanelGeometry()),
-      parapetGable: kit(buildGableRoofGeometry()),
-      garage: kit(buildUnitBoxGeometry()),
-      garageLeaf: kit(buildPanelGeometry()),
-      carport: kit(buildCarportGeometry()),
-      door: kit(buildUnitBoxGeometry()),
-      fence: kit(buildPanelGeometry()),
-      pool: yard(buildPoolGeometry()),
-      trampoline: yard(buildTrampolineGeometry()),
-      grill: yard(buildGrillGeometry()),
-      bush: yard(buildShrubGeometry()),
-      tree: yard(buildBroadleafGeometry()),
+    const shapes: Record<PoolKey, () => [THREE.BufferGeometry, THREE.Material]> = {
+      gable: () => [buildGableRoofGeometry(), plainMaterial],
+      panel: () => [buildPanelGeometry(), plainMaterial],
+      box: () => [buildUnitBoxGeometry(), plainMaterial],
+      portico: () => [buildPorticoGeometry(), plainMaterial],
+      porchRoof: () => [buildShedRoofGeometry(), plainMaterial],
+      dormer: () => [buildDormerGeometry(), paintedMaterial],
+      carport: () => [buildCarportGeometry(), plainMaterial],
+      pool: () => [buildPoolGeometry(), yardMaterial],
+      trampoline: () => [buildTrampolineGeometry(), yardMaterial],
+      grill: () => [buildGrillGeometry(), yardMaterial],
+      bush: () => [buildShrubGeometry(), yardMaterial],
+      tree: () => [buildBroadleafGeometry(), yardMaterial],
     };
+    // Made in the order asked, which decides each mesh's id: the draw order of
+    // a tie is the pool's own render order, never that id.
+    const pools: Partial<Record<PoolKey, InstancedSlotPool>> = {};
+    for (const key of poolOrder) {
+      const [geometry, material] = shapes[key]();
+      pools[key] = new InstancedSlotPool(
+        scene,
+        geometry,
+        material,
+        INITIAL_KIT_CAPACITY,
+        houseRenderOrderOf(key),
+      );
+    }
+    this.pools = pools as Record<PoolKey, InstancedSlotPool>;
     // Cars are real vehicle-kit models, lit naturally (they darken with the
     // scene at night, like the lot-parked cars in parked.ts) — body-only
     // palette tint, lights off.
@@ -616,17 +685,41 @@ export class HouseRoofRenderer {
       .map((p) => p.slot);
   }
 
-  /** How many instances one part's pool holds. For tests/introspection. */
+  /** How many parts of this kind stand, counted from the buildings that own them: a pool may hold several kinds. For tests/introspection. */
   partCount(part: HousePart): number {
-    return this.pools[part].instanceCount();
+    let live = 0;
+    for (const owned of this.buildingSlots.values()) {
+      for (const p of owned.parts) if (p.part === part) live += 1;
+    }
+    return live;
+  }
+
+  /** Makes every pool's mesh again, in the pools' order or the reverse, so the meshes' ids change. For tests and the frame probe. */
+  regrowPools(reverse: boolean): void {
+    const order = reverse ? [...HOUSE_POOL_ORDER].reverse() : HOUSE_POOL_ORDER;
+    for (const key of order) this.pools[key].regrow();
+  }
+
+  /** How many meshes the parts are drawn with. For tests/introspection. */
+  poolCount(): number {
+    return Object.keys(this.pools).length;
+  }
+
+  /** The mesh a part kind is drawn in. For tests/introspection. */
+  meshOf(part: HousePart): THREE.InstancedMesh {
+    return this.poolOf(part).getMesh();
   }
 
   getPartMatrix(part: HousePart, slot: number, out: THREE.Matrix4): void {
-    this.pools[part].getMatrixAt(slot, out);
+    this.poolOf(part).getMatrixAt(slot, out);
   }
 
   getPartColor(part: HousePart, slot: number, out: THREE.Color): void {
-    this.pools[part].getColorAt(slot, out);
+    this.poolOf(part).getColorAt(slot, out);
+  }
+
+  private poolOf(part: HousePart): InstancedSlotPool {
+    return this.pools[POOL_OF[part]];
   }
 
   carCount(): number {
@@ -648,13 +741,13 @@ export class HouseRoofRenderer {
     const lot = this.fenceBook.get(id);
     const owned = this.lotPlans.get(id);
     if (!slots || !lot || !owned) return;
-    for (const p of slots.parts) if (p.part === 'fence') this.pools.fence.free(p.slot);
+    for (const p of slots.parts) if (p.part === 'fence') this.poolOf('fence').free(p.slot);
     slots.parts = slots.parts.filter((p) => p.part !== 'fence');
     if (owned.state === BuildingState.Constructing) return;
     const { plan } = owned;
     const runs = trimFence(lot, this.fenceBook.neighboursOf(lot), this.roadAt);
     const fenceHex = FENCE_COLOR[plan.yard.fenceColour];
-    const pool = this.pools.fence;
+    const pool = this.poolOf('fence');
     for (const run of runs) {
       const alongU = run.v0 === run.v1;
       const length = alongU ? run.u1 - run.u0 : run.v1 - run.v0;
@@ -683,7 +776,7 @@ export class HouseRoofRenderer {
   private freeBuilding(buildingId: number): void {
     const slots = this.buildingSlots.get(buildingId);
     if (!slots) return;
-    for (const { part, slot } of slots.parts) this.pools[part].free(slot);
+    for (const { part, slot } of slots.parts) this.poolOf(part).free(slot);
     for (const slot of slots.cars) this.carPool.free(slot);
     this.buildingSlots.delete(buildingId);
   }
@@ -735,7 +828,7 @@ export class HouseRoofRenderer {
       colour: number | readonly [number, number, number],
       tinted: boolean,
     ): void => {
-      const pool = this.pools[part];
+      const pool = this.poolOf(part);
       const slot = pool.allocate();
       _position.set(x, y, z);
       _quaternion.setFromAxisAngle(_yAxis, yaw);
