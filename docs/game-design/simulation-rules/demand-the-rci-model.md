@@ -58,9 +58,10 @@ door. Only open industry supports shops: its wages start when it opens. The
 two gaps — the local jobs supported less those open or going up, and the
 basic jobs wanted less those open or going up — are the **room** the economy
 has for each sector's jobs, and the spawner reads them: a business opens
-only where its jobs fit the room, so a sector may overshoot what it supports
+only where its jobs fit the room. Industry may overshoot what it supports
 by at most the smallest building that fits a lot, the one that fills its
-last gap. A level-up reads the same room; in commerce one small step a
+last gap; a shop waits for the room its drawn kind needs, so commerce never
+overshoots. A level-up reads the same room; in commerce one small step a
 pass is allowed past it while demand is up `[R-world-061]`. A mixed-use block is
 homes over shops, so it answers to both: demand for homes, and commerce's
 room for its shop jobs `[R-world-062]`. Left unchecked, a town of 8,000

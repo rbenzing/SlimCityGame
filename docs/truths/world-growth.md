@@ -163,10 +163,15 @@ Back to [the index](../GROUND-TRUTHS.md).
 - [R-world-036] A zoned building has a `kind`, drawn when its lot grows: among the zone's
   level-1 catalog entries that are unlocked and whose footprint fits the lot,
   one roll of the growth rng against their `share` weights, in catalog
-  order. A commercial or industrial kind is a candidate only if its jobs fit
-  the sector's room — the jobs the economy still supports, counted down as
-  the pass builds — except the smallest kind that fits the lot, which always
-  is; a business levels up only with room for the jobs it adds, but for
+  order. A commercial kind is drawn for the lot, not for the room: among
+  the kinds that fit and whose jobs are within all the local jobs commerce
+  supports, by a roll seeded by the lot's tile, so the lot keeps its draw
+  from pass to pass; it grows only once the room — the jobs the economy
+  still supports, counted down as the pass builds — holds that kind's jobs.
+  An industrial kind is a candidate only if its jobs fit industry's room,
+  except the smallest kind that fits the lot, which always is. For shops
+  that exception gave the car wash, a 1.5% share, 69% of the draws made
+  with under 4 jobs of room. A business levels up only with room for the jobs it adds, but for
   the one step a pass of `[R-world-061]`. The kind is
   kept through every level-up; a level-up looks for the same zone and kind at
   the next level. The player never picks a kind. —

@@ -7,7 +7,7 @@
 **Rules:**
 
 - Draw a kind per lot: one growth-rng roll over the unlocked level-1 entries of the zone that fit, by `share`. The player never picks one. `[R-world-036]`
-- A commercial or industrial kind is a candidate only if its jobs fit the sector's room; the smallest fitting kind always is. `[R-world-036]`
+- A shop is drawn for its lot by a tile-seeded roll and opens once room holds its jobs; industry's room passes the smallest kind. `[R-world-036]`
 - Keep the kind through every level-up; the one change of kind is a house torn down for a plex. `[R-world-036]` `[R-world-038]`
 - A kind takes whole parcels; houses, plexes and rows keep their lot at every level. `[R-world-037]` `[R-world-042]`
 - Derive every zoned catalog figure from a published source; a figure with no derivation is a bug. `[R-world-043]`
@@ -140,7 +140,7 @@ A shop or office is drawn as a home is, with one more test. The demand model kno
 
 - `jobRoom(input)` returns the two gaps the demand formulas already compute, in jobs. The worker computes it beside `computeDemand` every tick and passes it to `growth.tick` as `room`, unlimited for callers with no economy.
 - Growth copies it per pass and counts it down as it builds, as `spare` does, so two lots on one pass cannot both fill it.
-- In `runSpawnScan` a `com` or `ind` candidate needs `jobs <= room[sector]`, or is the fewest-jobs candidate, so no gap smaller than a building stalls growth.
+- In `runSpawnScan` an `ind` candidate needs `jobs <= room.ind` or is the fewest-jobs one; a `com` lot draws first and waits for `jobs <= room.com`.
 - `tryLevelUp` needs the added jobs `<= room[sector]`, bar one smallest step a pass `[R-world-061]`. Homes and farms are untouched.
 - A village of forty gets a corner shop, not a shopping strip; the strip comes when the town supports its eighty jobs.
 
