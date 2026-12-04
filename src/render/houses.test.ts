@@ -11,7 +11,10 @@ import {
   buildShedRoofGeometry,
   buildTrampolineGeometry,
   GARAGE_HEIGHT_M,
+  HOUSE_POOL_ORDER,
   HOUSE_ROOF_SHARES,
+  houseRenderOrderOf,
+  type PoolKey,
   roofColorHex,
   trimColor,
   type HousePart,
@@ -919,5 +922,218 @@ describe('a house on a framed parcel', () => {
         }
       }
     }
+  });
+});
+
+describe('HouseRoofRenderer pools by what they draw', () => {
+  const catalog = [
+    entry({ id: 'res-low-1', zone: ZoneType.ResLow, footprint: { w: 2, d: 2 }, height: 4 }),
+    entry({ id: 'res-low-3', zone: ZoneType.ResLow, footprint: { w: 3, d: 3 }, height: 6.5 }),
+    entry({
+      id: 'row',
+      zone: ZoneType.ResMediumRow,
+      kind: 'townhouse',
+      footprint: { w: 1, d: 4 },
+      height: 9,
+    }),
+  ];
+  const { roadAt, street } = streetAlong(8);
+  const homes = [
+    ...Array.from({ length: 6 }, (_, i) =>
+      instance({ id: 1 + i, catalogId: 'res-low-3', x: i * 3, z: 5 }),
+    ),
+    ...Array.from({ length: 6 }, (_, i) =>
+      instance({ id: 20 + i, catalogId: 'row', x: 30 + i * 2, z: 4 }),
+    ),
+    ...Array.from({ length: 4 }, (_, i) =>
+      instance({ id: 40 + i, catalogId: 'res-low-1', x: 60 + i * 3, z: 6 }),
+    ),
+  ];
+
+  it('draws the 21 parts in 12 meshes, parts of one shape and material sharing a mesh', () => {
+    const scene = new THREE.Scene();
+    const r = new HouseRoofRenderer(scene, flatHeightAt, catalog, roadAt, street);
+    r.apply({ added: homes, updated: [], removed: [] });
+    expect(r.poolCount()).toBe(12);
+    const meshes = new Set(EVERY_PART.map((part) => r.meshOf(part)));
+    expect(meshes.size).toBe(12);
+    expect(r.meshOf('roof')).toBe(r.meshOf('parapetGable'));
+    for (const part of [
+      'chimney',
+      'stoop',
+      'porch',
+      'shutter',
+      'parapet',
+      'garageLeaf',
+      'fence',
+    ] as const) {
+      expect(r.meshOf(part)).toBe(r.meshOf('fascia'));
+    }
+    expect(r.meshOf('door')).toBe(r.meshOf('garage'));
+    expect(r.meshOf('fascia')).not.toBe(r.meshOf('garage'));
+    expect(r.meshOf('fascia').material).toBe(r.meshOf('garage').material);
+    expect(r.meshOf('roof').material).toBe(r.meshOf('fascia').material);
+    expect(r.meshOf('tree').material).toBe(r.meshOf('bush').material);
+    expect(r.meshOf('roof').material).not.toBe(r.meshOf('tree').material);
+  });
+
+  /** The parts in the order three draws their meshes among ties: render order, then mesh id. */
+  function drawOrder(r: HouseRoofRenderer): HousePart[] {
+    return [...EVERY_PART].sort((a, b) => {
+      const ma = r.meshOf(a);
+      const mb = r.meshOf(b);
+      return ma.renderOrder - mb.renderOrder || ma.id - mb.id;
+    });
+  }
+
+  it('gives each pool a set render order under the bodies, in the pools order, whatever order the meshes were made in', () => {
+    const made = (order?: readonly PoolKey[]): HouseRoofRenderer => {
+      const r = new HouseRoofRenderer(
+        new THREE.Scene(),
+        flatHeightAt,
+        catalog,
+        roadAt,
+        street,
+        undefined,
+        order,
+      );
+      r.apply({ added: homes, updated: [], removed: [] });
+      return r;
+    };
+    const inOrder = made();
+    // Gable before panel before box.
+    const orderOf = (part: HousePart): number => inOrder.meshOf(part).renderOrder;
+    expect(orderOf('roof')).toBeLessThan(orderOf('fascia'));
+    expect(orderOf('fascia')).toBeLessThan(orderOf('garage'));
+    for (const part of EVERY_PART) {
+      const order = inOrder.meshOf(part).renderOrder;
+      expect(order).toBeGreaterThanOrEqual(-1);
+      expect(order).toBeLessThan(0);
+    }
+    const orders = HOUSE_POOL_ORDER.map(houseRenderOrderOf);
+    expect([...orders].sort((a, b) => a - b)).toEqual(orders);
+    expect(new Set(orders).size).toBe(orders.length);
+
+    const reference = drawOrder(inOrder);
+    const reversed = made([...HOUSE_POOL_ORDER].reverse());
+    expect(reversed.meshOf('tree').id).toBeLessThan(reversed.meshOf('roof').id);
+    expect(drawOrder(reversed)).toEqual(reference);
+    for (const reverse of [false, true, false]) {
+      const before = EVERY_PART.map((p) => inOrder.meshOf(p).id);
+      inOrder.regrowPools(reverse);
+      expect(EVERY_PART.map((p) => inOrder.meshOf(p).id)).not.toEqual(before);
+      for (const part of EVERY_PART) {
+        expect(inOrder.meshOf(part).renderOrder).toBe(reversed.meshOf(part).renderOrder);
+      }
+      expect(drawOrder(inOrder)).toEqual(reference);
+    }
+  });
+
+  it('counts a part from the parts standing, not from the mesh it shares', () => {
+    const r = new HouseRoofRenderer(new THREE.Scene(), flatHeightAt, catalog, roadAt, street);
+    r.apply({ added: homes, updated: [], removed: [] });
+    const standing = (part: HousePart): number =>
+      homes.reduce((n, h) => n + r.slotsFor(h.id, part).length, 0);
+    expect(r.partCount('fascia')).toBe(standing('fascia'));
+    expect(r.partCount('fence')).toBe(standing('fence'));
+    expect(r.partCount('fascia')).toBeGreaterThan(0);
+    expect(r.partCount('fence')).toBeGreaterThan(0);
+    r.apply({ added: [], updated: [], removed: homes.map((h) => h.id) });
+    for (const part of EVERY_PART) expect(r.partCount(part)).toBe(0);
+  });
+
+  it('hides a freed part in place and lets the next part reuse its slot', () => {
+    const r = new HouseRoofRenderer(new THREE.Scene(), flatHeightAt, catalog, roadAt, street);
+    r.apply({ added: [homes[0]!], updated: [], removed: [] });
+    const m = new THREE.Matrix4();
+    const roofSlot = r.slotsFor(1, 'roof')[0]!;
+    r.apply({ added: [], updated: [], removed: [1] });
+    r.getPartMatrix('roof', roofSlot, m);
+    expect(new THREE.Vector3().setFromMatrixScale(m).lengthSq()).toBe(0);
+    r.apply({ added: [homes[1]!], updated: [], removed: [] });
+    expect(r.slotsFor(2, 'roof')).toContain(roofSlot);
+  });
+
+  /** A unit part's world box: the pools draw base-anchored unit boxes and gables, turned by quarter turns on a grid. */
+  function worldBounds(m: THREE.Matrix4): THREE.Box3 {
+    const box = new THREE.Box3();
+    for (const x of [-0.5, 0.5]) {
+      for (const y of [0, 1]) {
+        for (const z of [-0.5, 0.5]) box.expandByPoint(new THREE.Vector3(x, y, z).applyMatrix4(m));
+      }
+    }
+    return box;
+  }
+
+  it('keeps the draw order of parts whose faces lie in one plane, and shares no mesh between such parts', () => {
+    const r = new HouseRoofRenderer(new THREE.Scene(), flatHeightAt, catalog, roadAt, street);
+    r.apply({ added: homes, updated: [], removed: [] });
+    // The order the parts' meshes were made in when each part had its own: the later one wins a depth tie.
+    const madeFirst: HousePart[] = [
+      'roof',
+      'fascia',
+      'chimney',
+      'stoop',
+      'portico',
+      'porch',
+      'porchRoof',
+      'dormer',
+      'shutter',
+      'parapet',
+      'parapetGable',
+      'garage',
+      'garageLeaf',
+      'carport',
+      'door',
+      'fence',
+    ];
+    const m = new THREE.Matrix4();
+    const boxes: { part: HousePart; id: number; box: THREE.Box3 }[] = [];
+    for (const home of homes) {
+      for (const part of madeFirst) {
+        for (const slot of r.slotsFor(home.id, part)) {
+          r.getPartMatrix(part, slot, m);
+          boxes.push({ part, id: home.id, box: worldBounds(m) });
+        }
+      }
+    }
+    expect(new Set(boxes.map((b) => b.part)).size).toBeGreaterThan(10);
+    const axes = ['x', 'y', 'z'] as const;
+    const sharedMesh: string[] = [];
+    const flipped: string[] = [];
+    let tied = 0;
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i]!;
+        const b = boxes[j]!;
+        if (a.part === b.part) continue;
+        const meshA = r.meshOf(a.part);
+        const meshB = r.meshOf(b.part);
+        for (const axis of axes) {
+          const others = axes.filter((o) => o !== axis);
+          const overlap = others.every(
+            (o) =>
+              Math.min(a.box.max[o], b.box.max[o]) - Math.max(a.box.min[o], b.box.min[o]) > 1e-3,
+          );
+          if (!overlap) continue;
+          for (const side of ['min', 'max'] as const) {
+            if (Math.abs(a.box[side][axis] - b.box[side][axis]) >= 1e-3) continue;
+            tied += 1;
+            const label = `${a.part} ${b.part} of ${a.id}/${b.id} ${side} ${axis}`;
+            if (meshA === meshB) sharedMesh.push(label);
+            else if (
+              madeFirst.indexOf(a.part) < madeFirst.indexOf(b.part) !==
+              meshA.id < meshB.id
+            ) {
+              flipped.push(label);
+            }
+          }
+        }
+      }
+    }
+    // The guard only means something where parts do tie.
+    expect(tied).toBeGreaterThan(0);
+    expect(sharedMesh).toEqual([]);
+    expect(flipped).toEqual([]);
   });
 });
