@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.108.3](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.108.2...slimcity-v1.108.3) (2026-12-04)
+
+
+### Performance Improvements
+
+* **render:** house parts pooled by what they draw; house tie order ([08c93e4](https://github.com/rbenzing/SlimCityGame/commit/08c93e44b54d4391b0a8c2d1614d3dec546ad4a2))
+
 ## [1.108.2](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.108.1...slimcity-v1.108.2) (2026-12-04)
 
 
