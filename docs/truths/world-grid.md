@@ -231,3 +231,10 @@ Back to [the index](../GROUND-TRUTHS.md).
   river running to it, lakes, a start point on dry ground and room for a town
   on that point's own bank; no first-town step depends on the coast or the
   river. — [map-generation.md](../specs/map-generation.md)
+- [R-world-073] Traffic comes from the people who live in the town. The trips a tick
+  starts scale with its population, with no floor for a town with no one in
+  it, and the cars on the road never outnumber its people, so a congested
+  road is one many residents use. A town of 300 once started 57% of the
+  trips of one of 2,000, and only road length capped its cars. —
+  [traffic-model.md](../world-sim/traffic-model.md); `tripsForTick` and
+  `vehicleDensityCap` in `src/sim/traffic.ts`
