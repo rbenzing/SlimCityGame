@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.108.2](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.108.1...slimcity-v1.108.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **tools:** a grid dragged over water bridges it once ([86a0e0a](https://github.com/rbenzing/SlimCityGame/commit/86a0e0a01b134ffba2778307ef8c462f87ae81c3))
+
 ## [1.108.1](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.108.0...slimcity-v1.108.1) (2026-12-04)
 
 
