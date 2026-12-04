@@ -322,3 +322,10 @@ MUTCD citations below use 11th-edition section numbers.
   elevated tile, or an overpass, grants no zoning frontage. —
   [road-model.md](../world-sim/road-model/README.md),
   [constraints.md](../engineering/constraints.md)
+- [R-roads-102] A `Grid` drag bridges each water body it crosses once. Of its streets with
+  dry land on both banks, the one with the shortest run over that water
+  carries the deck, a tie going to the street nearest the drag's middle;
+  every other street stops at its last dry tile on each bank. A water body
+  is the drag's water tiles joined edge to edge. The preview and the world
+  plan it with one function. `Straight` and `L-path` drags bridge as before.
+  — [geometry-rules.md](../world-sim/road-network/geometry-rules.md#a-grid-drag-bridges-water-once)
