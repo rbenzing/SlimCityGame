@@ -3767,6 +3767,18 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       }
       sun.shadow.needsUpdate = true;
     };
+    // The sun's shadow switched by its light alone, leaving the renderer's shadow map as it is.
+    hook.setSunCasts = (on: boolean): void => {
+      const sun = world.scene.children.find(
+        (o): o is THREE.DirectionalLight => o instanceof THREE.DirectionalLight,
+      );
+      if (sun) sun.castShadow = on;
+    };
+    // Whether each post pipeline still draws the frame (a pipeline that threw while rendering stays demoted to a plain scene render).
+    hook.postActive = (): { bloom: boolean | null; scene: boolean | null } => ({
+      bloom: bloomPipeline?.isActive ?? null,
+      scene: scenePipeline?.isActive ?? null,
+    });
     // Draw-buffer pixels per CSS pixel; the page's own rule is min(devicePixelRatio, 2).
     hook.setPixelRatio = (ratio: number): void => {
       const rect = viewport.getBoundingClientRect();
