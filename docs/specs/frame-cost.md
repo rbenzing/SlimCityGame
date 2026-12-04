@@ -9,6 +9,7 @@
 - Hold 16.7 ms a frame, settled, with 5,000 buildings standing, on the integrated card, in the five probe views. Not yet met.
 - Submit only what the view or the shadow square can show: a layer that spans the map is split by map cell `[R-render-057]`.
 - An instanced pool draws its live instances; it never draws a full count with the unused slots hidden `[R-render-056]`.
+- Instances that share a shape and a material share one pool `[R-render-060]`, and a mesh that stays in the scene holds more than 1,024 slots `[R-render-061]`.
 - A frame-time figure names the buildings standing, the card and that the read was settled `[R-process-012]`.
 - Rank a cost by frame ms above the display's cap and by GPU ms below it `[R-process-012]`.
 - A cut merges with its gain measured by the probe on both cards; a cut the player can see is the user's choice.
@@ -23,12 +24,13 @@
 | `MAX_VEHICLES`         | 1,024  | slots     | `src/shared/types.ts`; drawn in full for each kind |
 | `INSTANCE_CELL_CHUNKS` | 2      | chunks    | a cell of 32 tiles, 640 m; lowest frame of 1, 2, 4 |
 | `CELL_MESH_FLOOR`      | 1,025  | slots     | three's attribute path: one pipeline for a kind    |
+| A draw on the page     | 11 to 19 | µs      | measured: building draws hidden, both cards        |
 
 **Code:** `tools/probes/frame-budget.mjs` `--ablate --census --profile` — the cost mode; `src/render/framecostprobe.ts` — dev-only switches and the mesh census; `src/render/vehicles.ts` `VehicleRenderer`, `VehicleKitPool` — the pools the first cut changes.
 
 **Tests:** `src/render/framecostprobe.test.ts` — the census counts triangles, live instances and instances in view; a switch hides its group only.
 
-**Open:** slice 1 is built and the target is not yet met; slices 2 and 3 and the items under "Not known yet" are logged in [the roadmap](../ROADMAP.md). What a change costs the page is [change-cost.md](change-cost.md).
+**Open:** slice 1 and two cuts of slice 2 are built and the target is not yet met; the two cuts left for building draws, slice 3 and the items under "Not known yet" are logged in [the roadmap](../ROADMAP.md). What a change costs the page is [change-cost.md](change-cost.md).
 
 ## What a city of 5,000 costs today
 
@@ -119,6 +121,64 @@ Splitting a layer by cell adds draws, and each draw is a buffer write on the pag
 - **With traffic.** With all 1,024 vehicles standing on the roads, the integrated card's street frame falls from 31.9 to 19.6 ms and its overview from 47.7 to 39.2 ms.
 - **The page now sets the frame up close.** On the integrated card the street view's GPU time is 9.3 ms and its frame 19.4 ms: the render call takes 18.7 ms of it. Slice 2, fewer draws, is therefore next.
 - **The overview is still far over.** Most of the map is on screen there, so skipping cells gains little: 31.1 ms of GPU time remains.
+
+## Where the draws go
+
+Counted by renderer after slice 1: 5,023 standing, settled, sim paused, integrated card. A draw is a mesh that passed the view test (main pass) or the sun's (shadow pass). The other tables are in `tools/probes/framecost/README.md`.
+
+| What draws | Meshes | Instances | What stands out |
+| ---------- | ------ | --------- | --------------- |
+| Building bodies | 117 | 5,365 | one box on 117 materials; 56 draws up close and 60 in the shadow pass |
+| Kit parts | 95 | 27,896 | twelve shapes on two materials |
+| House parts | 21 and more | 133,146 | span the map, never tested against the view |
+| Lot furniture | 7 and more | 31,763 | the same |
+| Trees | 300 | 63,476 | by map cell since slice 1 |
+| Parked cars | 489 | 1,392 | by map cell since slice 1 |
+| Lot grounds, roads, terrain | 742 | — | 68 draws up close, 327 in the overview |
+| The whole frame | 1,852 | — | 483 draws up close, 1,181 in the overview |
+
+- **A frame up close is 483 draws, and buildings are about 300 of them.** Hidden, they take 5.9 ms off the integrated card's street render call and 4.8 ms off the discrete card's: 11 to 19 µs a draw.
+- **The cost is by draw, not by material.** Bodies on 117 materials and parts on 2 cost the same range a draw.
+- **A third of the page's time is buffer writes:** 36% of the render call's sampled time is `writeBuffer`, from the uniforms every drawn object updates each pass.
+- **Ninety-five part pools draw twelve shapes on two materials.** A pool was made for each part's name, most of them the same unit box.
+- **Every body is the same box.** Its 117 materials are 16 graphs once the constants compiled into them (window grid, bands, tints) are taken out.
+- **The first count named the wrong renderer.** It filed every pool that had grown under massing, 156,129 instances; they are house parts and lot furniture, and massing itself draws one mesh.
+
+## Slice 2: how it is built
+
+Each step is kept only if the probe shows the frame fall on both cards at 5,023 standing.
+
+1. **Part pools by what they draw** `[R-render-060]`, kept. A pool is keyed by shape and material, never by the part's name: 95 pools become 14. They stay whole: a part layer is 0.28 million triangles, and cut by map cell the frame rose, 17.8 to 18.0 ms up close and 33.9 to 35.4 in the overview.
+2. **Bodies off the uniform path** `[R-render-061]`, kept. Three reads a mesh of 1,024 slots or fewer as a uniform array and writes it on every draw of every pass: the bodies' 56 and 60 draws were 117 buffer writes and 1 MB a frame. A body mesh starts at `CELL_MESH_FLOOR`, and its id, active flag and bays are one attribute so it stays within eight vertex buffers `[R-render-055]`.
+3. **House parts by map cell**, measured and not kept. The integrated card falls 3 ms and the discrete card rises: cells trade triangles for draws, and the discrete card is bound by draws.
+
+| Cells for house parts | Integrated street | Integrated overview | Discrete street | Discrete overview | Draws up close |
+| --------------------- | ----------------- | ------------------- | --------------- | ----------------- | -------------- |
+| None (kept) | 17.4 ms | 33.2 ms | 6.9 ms | 12.3 ms | 389 |
+| 640 m | 14.4 | 30.2 | 11.1 | 19.0 | 681 |
+| 1,280 m | 15.4 | 32.6 | 8.0 | 14.9 | 499 |
+
+Two cuts are left for building draws. House parts take 21 pools: merged by shape and material first, a cell costs fewer draws, and the cut may then win on both cards. And the 117 bodies fall into 16 graphs: one mesh a graph is 56 draws to about 16 up close, with the constants moved into instance data and the GPU time checked first.
+
+BatchedMesh is ruled out: on WebGPU it issues one draw for each instance.
+
+**A tie the pools exposed** `[R-render-062]`. The band round a tier's top had its top face in the roof's plane, and three settles equal depths by which mesh was made later. Ninety-five pools hid that in a mix of roofs; fourteen turned every banded roof to the band's grey. The band's top is sunk 0.02 m, which the depth buffer resolves out to about 380 m, and past that a set draw order gives the roof to the body. Far frames are now the same whichever mesh is made first, and banded roofs are the roof's colour at every distance, where some once showed the band's.
+
+## After slice 2
+
+5,023 standing, settled, sim paused, frame ms as the mean, before and after steps 1 and 2. Another user's work loaded the machine, so read each row against itself.
+
+| View     | Integrated frame | Integrated GPU | Discrete frame | Discrete GPU | Draws        |
+| -------- | ---------------- | -------------- | -------------- | ------------ | ------------ |
+| Street   | 18.6 to 17.4     | 9.0 to 8.6     | 8.6 to 6.9     | 3.6 to 3.3   | 483 to 389   |
+| Oblique  | 20.2 to 18.4     | 10.0 to 9.7    | 10.5 to 8.2    | 4.4 to 3.9   | 681 to 522   |
+| Overview | 35.6 to 33.2     | 25.0 to 23.7   | 14.1 to 12.3   | 10.6 to 8.8  | 1,181 to 1,022 |
+| Night    | 18.0 to 16.5     | 8.4 to 7.9     | 10.1 to 8.1    | 3.6 to 3.3   | 671 to 512   |
+| Water    | 16.1 to 15.1     | 7.3 to 7.2     | 8.0 to 6.5     | 4.4 to 3.9   | 446 to 303   |
+
+- **Buffer writes.** 174 calls and 2.23 MB a frame up close fall to 57 and 1.19 MB.
+- **Memory.** Instance buffers take 62.5 MB, up from 54.7 MB: every body mesh holds 1,025 slots.
+- **Two views of five now hold the target on the integrated card,** night and water; the street view is 0.7 ms over and the overview is twice it.
 
 ## What was measured wrong before
 

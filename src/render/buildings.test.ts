@@ -126,6 +126,33 @@ describe('BuildingInstancer', () => {
     expect(pickables.length).toBe(0);
   });
 
+  it('starts every body mesh past the uniform-array size, within the eight vertex buffers', () => {
+    const scene = new THREE.Scene();
+    const instancer = new BuildingInstancer(scene, CATALOG, flatHeightAt);
+    instancer.apply({ added: [instanceAt(1, 2, 3)], removed: [], updated: [] });
+    const meshes = scene.children.filter(
+      (o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh,
+    );
+    expect(meshes.length).toBe(CATALOG.length);
+    for (const mesh of meshes) {
+      // 64 bytes a matrix: more than 1,024 slots reads them as an attribute, not a uniform block written every draw.
+      expect(mesh.instanceMatrix.count).toBeGreaterThan(1024);
+      // The geometry's own attributes, plus the instance matrix and colour (the matrix is one interleaved buffer).
+      expect(Object.keys(mesh.geometry.attributes).length + 2).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it('keeps the facade shader inputs of an instance in one attribute', () => {
+    const scene = new THREE.Scene();
+    const instancer = new BuildingInstancer(scene, CATALOG, flatHeightAt);
+    instancer.apply({ added: [instanceAt(41, 2, 3)], removed: [], updated: [] });
+    const mesh = instancer.getPickables().find((p) => p.catalogId === 'house')!.mesh;
+    const body = mesh.geometry.getAttribute('aBody');
+    expect(body.itemSize).toBe(4);
+    expect(body.getX(0)).toBe(41);
+    expect(instancer.activeAt('house', 0)).toBe(body.getY(0));
+  });
+
   it('adds instances and computes matrix from footprint/height/position', () => {
     const instancer = new BuildingInstancer(new THREE.Scene(), CATALOG, flatHeightAt);
     instancer.apply({ added: [instanceAt(1, 2, 3)], removed: [], updated: [] });

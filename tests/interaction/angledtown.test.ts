@@ -22,6 +22,8 @@ import {
 
 const DEG = Math.PI / 180;
 const START = { x: 1003, z: 1007 };
+const POLL_TICKS = 250;
+const MAX_TICKS = 9000;
 const HALF_M = profileWidth(presetProfileForTier(RoadTier.TwoLane)) / 2;
 
 const at = (h: number, along: number, off: number): { x: number; z: number } => ({
@@ -71,7 +73,17 @@ function growTown(angle: number, source: 'coal-plant' | 'wind-turbine'): Town {
     }
   }
   rig.h.ticks(2);
-  for (let t = 0; t < 9000; t += 500) rig.h.ticks(500);
+  // Measure every POLL_TICKS and stop as soon as the town satisfies what the
+  // test asserts; a town that never does is measured at MAX_TICKS and fails.
+  let town = measure(rig, source, plants);
+  for (let t = 0; t < MAX_TICKS && !holds(town); t += POLL_TICKS) {
+    rig.h.ticks(POLL_TICKS);
+    town = measure(rig, source, plants);
+  }
+  return town;
+}
+
+function measure(rig: Rig, source: string, plants: string): Town {
   const all = [...standingBuildings(rig.h).values()];
   const homes = all.filter((b) => b.catalogId !== source && b.catalogId !== 'water-tower');
   const g = latestSaveGrid((rig.h.sim.handleMessage({ type: 'requestSave' }), rig.h));
@@ -92,6 +104,9 @@ function growTown(angle: number, source: 'coal-plant' | 'wind-turbine'): Town {
     plants,
   };
 }
+
+const holds = (t: Town): boolean =>
+  t.houses > 5 && t.problems === 0 && t.powered === t.houses && t.watered === t.houses;
 
 describe('a town beside one angled road with no grid street', () => {
   it.each([

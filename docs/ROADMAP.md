@@ -25,7 +25,7 @@ current behavior only and carry no dates of their own._
 
 ## Status (2026-09-29)
 
-**Test suite:** 12,518 tests passing across 356 test files, run 2026-12-04.
+**Test suite:** 12,531 tests passing across 356 test files, run 2026-12-04.
 This is the only test count in the documentation set. When the suite changes
 again, update the figure here and nowhere else.
 
@@ -65,8 +65,8 @@ again, update the figure here and nowhere else.
   harbours and boats (marinas, docks, shipyards), deferred in
   [DESIGN.md](DESIGN.md).
 - On a laptop's integrated card, the one Chrome picks, a city of 5,000
-  standing buildings draws at 46 to 56 frames a second up close and 24 in
-  the overview, against a 60 fps target; slice 1 of three is built
+  standing buildings draws at 54 to 66 frames a second up close and 30 in
+  the overview, against a 60 fps target; slice 1 and half of slice 2 are built
   ([spec](specs/frame-cost.md)). One placement there costs a frame of
   92 to 375 ms against 33: height patches, lamps and road chunks
   ([spec](specs/change-cost.md)); none has been measured with traffic.
