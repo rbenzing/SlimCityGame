@@ -166,6 +166,11 @@ export function computeDemand(input: DemandInput): DemandLevels {
   return { res, com, ind };
 }
 
+/** All the local jobs the open industry supports in commerce, before any shop is counted against them. */
+export function commerceSupported(input: DemandInput): number {
+  return input.jobs.ind * (BASE_MULTIPLIER - 1);
+}
+
 /**
  * The jobs each business sector still has room for: the local jobs the open
  * industry supports less those open or going up, and the basic jobs the
@@ -177,7 +182,7 @@ export function jobRoom(input: DemandInput): JobsBySector {
   const { population, jobs: open, pipeline } = input;
   const workforce = workforceOf(population);
   return {
-    com: open.ind * (BASE_MULTIPLIER - 1) - open.com - pipeline.com,
+    com: commerceSupported(input) - open.com - pipeline.com,
     ind: workforce / BASE_MULTIPLIER - open.ind - pipeline.ind,
   };
 }

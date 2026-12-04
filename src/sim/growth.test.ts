@@ -22,6 +22,7 @@ import {
   type GrowthRoom,
   ABANDONED_MIN_PASSES,
   drawKind,
+  drawShop,
   farmKindFor,
   footprintsOf,
   lotGrade,
@@ -2549,6 +2550,7 @@ describe('a business opens where the town has room for its jobs', () => {
       com: 10,
       ind: 0,
       res: Infinity,
+      comSupported: 10,
     });
     const grown = registry.all().map((b) => b.catalogId);
     expect(grown.length).toBeGreaterThan(0);
@@ -2567,6 +2569,7 @@ describe('a business opens where the town has room for its jobs', () => {
       com: 60,
       ind: 0,
       res: Infinity,
+      comSupported: 60,
     });
     expect(registry.all().map((b) => b.catalogId)).toEqual(['strip-1-lot5x2', 'shop-1']);
   });
@@ -2648,19 +2651,14 @@ describe('a business opens where the town has room for its jobs', () => {
   it('lets a corner shop and a deeper kind compete at the same south-front street-row tile', () => {
     const fuel = business('fuel-1', 'fuel', ZoneType.ComLow, 1, 1, 2, 9, 1);
     const one = business('shop-1', 'shop', ZoneType.ComLow, 1, 1, 1, 9, 1);
-    const draw = (roll: number): BuildingCatalogEntry => {
-      const registry = growAcrossPasses(
-        fronting('S', 2),
-        [one, fuel],
-        constantRng(roll),
-        { com: 9, ind: 0, res: Infinity },
-        1,
-      );
-      expect(registry.all()).toHaveLength(1);
-      return catalog.concat([one, fuel]).find((e) => e.id === registry.all()[0]!.catalogId)!;
-    };
-    expect(draw(0).id).toBe('shop-1');
-    expect(draw(0.99).id).toBe('fuel-1');
+    // Each street-row lot rolls its own kind by its tile, so a row of lots shows both.
+    const registry = growAcrossPasses(fronting('S', 2), [one, fuel], constantRng(0), {
+      com: 900,
+      ind: 0,
+      res: Infinity,
+      comSupported: 900,
+    });
+    expect(new Set(registry.all().map((b) => b.catalogId))).toEqual(new Set(['shop-1', 'fuel-1']));
   });
 
   describe('a shop levels up deeper on its own street edge', () => {
@@ -2728,6 +2726,7 @@ describe('a business opens where the town has room for its jobs', () => {
       com: 500,
       ind: 0,
       res: Infinity,
+      comSupported: 500,
     });
     expect(registry.get(inst.id)!.level).toBe(1);
 
@@ -2735,6 +2734,7 @@ describe('a business opens where the town has room for its jobs', () => {
       com: 592,
       ind: 0,
       res: Infinity,
+      comSupported: 592,
     });
     expect(registry.get(inst.id)).toBeUndefined();
     expect(registry.all().map((b) => b.catalogId)).toEqual(['office-2']);
@@ -2749,6 +2749,7 @@ describe('a business opens where the town has room for its jobs', () => {
       com: -100,
       ind: -100,
       res: Infinity,
+      comSupported: 0,
     });
     expect(registry.all().length).toBeGreaterThan(0);
   });
@@ -2798,7 +2799,7 @@ describe('a business opens where the town has room for its jobs', () => {
           3,
           0,
           UNMETERED_SUPPLY,
-          { com, ind: 0, res },
+          { com, ind: 0, res, comSupported: com },
         );
         return registry.all().length;
       };
@@ -4053,5 +4054,71 @@ describe('every kind that takes a run of parcels or no lot grows beside a road o
     const grown = registry.all();
     expect(grown.length, key).toBeGreaterThan(0);
     for (const inst of grown) expect(inst.frame, `${inst.catalogId}`).toBeDefined();
+  });
+});
+
+describe('a shop is drawn for its lot and waits for room', () => {
+  const shipped = (catalogData as { buildings: BuildingCatalogEntry[] }).buildings;
+  const everyKind = spawnCandidates(shipped, ZoneType.ComLow, 2, () => true);
+  const roomOf = (com: number, comSupported: number): GrowthRoom => ({
+    ...UNLIMITED_ROOM,
+    com,
+    comSupported,
+  });
+  const lots = Array.from({ length: 4000 }, (_, i) => 1000 + i * 7);
+
+  it('draws a car wash by its share of the catalog, whatever the room, not by the smallest job count', () => {
+    // Under today's room filter, room 1 leaves only the two four-job kinds.
+    expect(withinRoom(everyKind, 'com', roomOf(1, 500)).map((e) => e.kind)).toEqual([
+      'quicklube',
+      'carwash',
+    ]);
+    const drawn = lots.map((l) => drawShop(everyKind, roomOf(1, 500), l)!.kind);
+    const washes = drawn.filter((k) => k === 'carwash').length / lots.length;
+    const total = everyKind.reduce((s, e) => s + (e.share ?? 1), 0);
+    const expected = everyKind.find((e) => e.kind === 'carwash')!.share! / total;
+    expect(Math.abs(washes - expected)).toBeLessThan(0.01);
+    expect(drawn.filter((k) => k === 'shop').length).toBeGreaterThan(washes * lots.length);
+  });
+
+  it('gives the same lot the same kind on every pass', () => {
+    for (const lot of lots.slice(0, 50)) {
+      const first = drawShop(everyKind, roomOf(3, 500), lot)!.id;
+      expect(drawShop(everyKind, roomOf(40, 500), lot)!.id).toBe(first);
+      expect(drawShop(everyKind, roomOf(0, 500), lot)!.id).toBe(first);
+    }
+  });
+
+  it('leaves a lot waiting while its drawn kind is over the room, then opens it when the room grows', () => {
+    const lot = everyKind.find((e) => e.id === 'com-low-1')!;
+    const g = makeGrid();
+    for (let x = 0; x < 4; x++) g.roadTier[tileIndex(x, 0)] = RoadTier.TwoLane;
+    const i = tileIndex(1, 1);
+    g.zone[i] = ZoneType.ComLow;
+    g.power[i] = 1;
+    g.watered[i] = 1;
+    g.sewered[i] = 1;
+    g.fields[FieldId.LandValue]!.fill(255);
+    const registry = new BuildingRegistry([lot]);
+    const growth = new GrowthSystem([lot], constantRng(0.5), () => true);
+    const wants = { res: 0, com: 1, ind: 0 };
+    const passAt = (pass: number, com: number): void => {
+      growth.tick(g, registry, wants, 1, pass * GROWTH_INTERVAL, UNMETERED_SUPPLY, {
+        ...UNLIMITED_ROOM,
+        com,
+        comSupported: 500,
+      });
+    };
+    for (let pass = 0; pass < 40; pass++) passAt(pass, (lot.jobs ?? 0) - 1);
+    expect(registry.all()).toHaveLength(0);
+    for (let pass = 40; pass < 80; pass++) passAt(pass, lot.jobs ?? 0);
+    expect(registry.all()).toHaveLength(1);
+  });
+
+  it('never draws a kind whose jobs exceed all that commerce supports', () => {
+    for (const lot of lots.slice(0, 500)) {
+      expect(drawShop(everyKind, roomOf(10, 10), lot)!.jobs!).toBeLessThanOrEqual(10);
+    }
+    expect(drawShop(everyKind, roomOf(0, 3), 1234)).toBeNull();
   });
 });

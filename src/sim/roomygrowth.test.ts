@@ -126,7 +126,9 @@ describe('a block grows the lot its town and land call for', () => {
     registry = new BuildingRegistry(catalog),
     passes = 40,
   ): BuildingRegistry {
-    const growth = new GrowthSystem(catalog, constantRng(0), onBlock);
+    // A shop lot draws its kind by its tile, so only the corner shop is offered the lots.
+    const cornerShops = catalog.filter((e) => e.zone === ZoneType.ComLow && e.kind === 'shop');
+    const growth = new GrowthSystem(cornerShops, constantRng(0), onBlock);
     for (let pass = 0; pass < passes; pass++) {
       growth.tick(g, registry, wantsShops, milestone, pass * 10, UNMETERED_SUPPLY, UNLIMITED_ROOM);
     }

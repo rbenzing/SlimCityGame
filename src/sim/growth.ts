@@ -52,6 +52,7 @@ import type {
 import { farmKindOf } from '../shared/buildingkind';
 import { LOT_EXTENT, LOT_STANDING_FLOOR, PLATTED_ZONES, platCandidates } from '../shared/lots';
 import { footprintForRotation } from '../shared/footprint';
+import { createRng } from '../core/rng';
 import { BuildingRegistry, lotTiles, standingTiles } from './buildings';
 import type { ProfileLookup } from '../world/freeroads';
 import { canPlaceTiles } from '../world/grid';
@@ -370,10 +371,37 @@ interface HeldForRoom {
  */
 export interface GrowthRoom extends JobsBySector {
   res: number;
+  /** All the jobs commerce is supported in, whatever shops already stand; a shop above it is never drawn. */
+  comSupported: number;
 }
 
 /** An economy with room for any business and any home, for callers that run no demand model. */
-export const UNLIMITED_ROOM: GrowthRoom = { com: Infinity, ind: Infinity, res: Infinity };
+export const UNLIMITED_ROOM: GrowthRoom = {
+  com: Infinity,
+  ind: Infinity,
+  res: Infinity,
+  comSupported: Infinity,
+};
+
+/** The stream a lot's kind is rolled on, apart from every other draw. */
+const LOT_DRAW_STREAM = 0x5c0b;
+
+/**
+ * The shop a lot is drawn for, or null where none of its kinds fits within
+ * all the jobs commerce is supported in. The roll is seeded by the lot's
+ * first tile, so the lot draws the same kind on every pass while its
+ * candidates are unchanged; the caller grows it once `room.com` holds that
+ * kind's jobs.
+ */
+export function drawShop(
+  candidates: readonly BuildingCatalogEntry[],
+  room: GrowthRoom,
+  lotIndex: number,
+): BuildingCatalogEntry | null {
+  const supported = candidates.filter((e) => (e.jobs ?? 0) <= room.comSupported);
+  if (supported.length === 0) return null;
+  return drawKind(supported, createRng(lotIndex).fork(LOT_DRAW_STREAM).next());
+}
 
 /** The people `entry` houses for the housing room: a home's residents; a farmhouse, and anything that is no home, none. */
 function housedBy(entry: BuildingCatalogEntry): number {
@@ -1744,9 +1772,16 @@ export class GrowthSystem {
               e.lot === undefined ||
               takesWholeParcels(plat, x, z, e.footprint.w, e.footprint.d, e.lot),
           );
-      const candidates = withinJobRoom(platted, sector, demand, room);
-      if (candidates.length === 0) continue;
-      const kind = drawKind(candidates, candidates.length > 1 ? this.rng.next() : 0);
+      let kind: BuildingCatalogEntry;
+      if (sector === 'com') {
+        const shop = drawShop(platted, room, flat);
+        if (shop === null || (shop.jobs ?? 0) > room.com) continue;
+        kind = shop;
+      } else {
+        const candidates = withinJobRoom(platted, sector, demand, room);
+        if (candidates.length === 0) continue;
+        kind = drawKind(candidates, candidates.length > 1 ? this.rng.next() : 0);
+      }
 
       const { entry, x: ax, z: az, rotation } = placements.get(kind)!;
       const { w, d } = footprintForRotation(entry, rotation);
@@ -1886,9 +1921,16 @@ export class GrowthSystem {
         return false;
       },
     );
-    const candidates = withinJobRoom(fitting, sector, demand, room);
-    if (candidates.length === 0) return;
-    const kind = drawKind(candidates, candidates.length > 1 ? this.rng.next() : 0);
+    let kind: BuildingCatalogEntry;
+    if (sector === 'com') {
+      const shop = drawShop(fitting, room, tileIndex(first.x, first.z));
+      if (shop === null || (shop.jobs ?? 0) > room.com) return;
+      kind = shop;
+    } else {
+      const candidates = withinJobRoom(fitting, sector, demand, room);
+      if (candidates.length === 0) return;
+      kind = drawKind(candidates, candidates.length > 1 ? this.rng.next() : 0);
+    }
     const { entry, frame, tiles } = sites.get(kind)!;
     if (!this.servedOn(g, entry, tiles, milestoneLevel)) return;
     const demandForSector = demand[sector];
