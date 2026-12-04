@@ -167,7 +167,7 @@ Each step is kept only if the probe shows the frame fall on both cards at 5,023 
 | 640 m | 544 | 14.5 / 15.4 / 30.8 | 12.1 / 13.3 / 23.1 |
 | 1,280 m | 452 | 15.4 / 15.6 / 32.3 | 10.8 / 13.1 / 18.2 |
 
-One cut is left for building draws: the 117 bodies fall into 16 graphs, and one mesh a graph is 56 draws to about 16 up close. It needs the graphs' constants in instance data, and a body already uses 7 of its 8 vertex buffers `[R-render-055]`.
+One cut is left for building draws: the 117 bodies fall into 16 graphs, and one mesh a graph is 56 draws to about 16 up close, about 0.6 ms. It is not taken: a graph reads about 35 constants (window grid, panes, bands, storefront, tints, flags; `createMaterial` in `src/render/buildings.ts`), 9 `vec4`s an instance, and a body already uses 7 of its 8 vertex buffers `[R-render-055]`. Only a storage buffer would hold them, which nothing here uses yet and the WebGL2 fallback cannot read.
 
 BatchedMesh is ruled out: on WebGPU it issues one draw for each instance.
 
