@@ -142,7 +142,7 @@ corner-rounding is a render/animation concern — see
 Per trip, one A* search's state space is at most twice the edge count (node
 **and** arriving edge). Per tick, the number of searches issued is bounded
 by whatever calls `findPath` — for civilian traffic that is at most 10
-(`BASE_TRIPS_PER_TICK + POP_TRIPS_SPAN`, see
+(`FULL_TRIPS_PER_TICK`, see
 [traffic-model.md](traffic-model.md)) regardless of city size; transit
 recomputes one route per line every tick; dispatch and garbage trucks each
 issue a bounded number of probe searches while placing a new vehicle. None

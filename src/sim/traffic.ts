@@ -54,17 +54,15 @@ export const TRIPS_PER_TICK = 4;
 // (more people -> more commuters) and ebb/flow over the visual day on a
 // rush-hour curve (morning + evening commute peaks, near-empty overnight).
 // This is the SPAWN RATE; concurrent vehicles are still bounded by
-// vehicleDensityCap -- so roads fill toward the cap at rush hour and thin out
-// to almost nothing at 3am. Every trip is a resident<->job (com/ind) commute
+// vehicleDensityCap and by the population -- so roads fill toward the cap at
+// rush hour and thin out to almost nothing at 3am. Every trip is a resident<->job (com/ind) commute
 // already (see the worker's origin/destination lists), so no car exists that
 // isn't a person going to or from work.
 // ---------------------------------------------------------------------------
 
-/** Baseline trips/tick (population-independent) at full activity — a lone active neighborhood still has commuters. */
-export const BASE_TRIPS_PER_TICK = 5;
-/** Extra trips/tick added as the city fills toward POP_FULL_TRAFFIC, at full activity. */
-export const POP_TRIPS_SPAN = 5;
-/** Resident population at (and above) which the population bonus saturates. */
+/** Trips/tick at full activity once the population reaches POP_FULL_TRAFFIC. */
+export const FULL_TRIPS_PER_TICK = 10;
+/** Resident population at (and above) which trips/tick stop growing with it. */
 export const POP_FULL_TRAFFIC = 2000;
 /** Overnight activity floor (fraction of peak) so a city is never 100% dead. */
 export const NIGHT_ACTIVITY_FLOOR = 0.04;
@@ -88,18 +86,24 @@ export function rushHourActivity(hour: number): number {
   return Math.max(NIGHT_ACTIVITY_FLOOR, morning, evening, daytime);
 }
 
+/** Fractional part of tickNo x the golden ratio: an even, repeatable spread over [0, 1). */
+function tickPhase(tickNo: number): number {
+  const x = tickNo * 0.6180339887498949;
+  return x - Math.floor(x);
+}
+
 /**
- * Deterministic integer trips to attempt this tick: a population-scaled trip
- * ceiling times the rush-hour curve. Population only ADDS on top of a baseline,
- * so a small-but-active town still shows daytime traffic while a metropolis at
- * rush hour spawns markedly more. The people-gate (no homes or no jobs -> no
- * trips) lives in sampleTrips; concurrent count is bounded by vehicleDensityCap,
- * so a bigger road network also carries more cars.
+ * Deterministic integer trips to attempt this tick: the rate
+ * FULL_TRIPS_PER_TICK x rush-hour curve x min(1, population / POP_FULL_TRAFFIC),
+ * with its fractional part carried from tick to tick by a phase derived from
+ * the tick number (no state, no RNG), so a small town starts a trip every few
+ * ticks rather than none or one a tick. No population, no trips. The people-gate
+ * (no homes or no jobs -> no trips) lives in sampleTrips.
  */
 export function tripsForTick(population: number, tickNo: number): number {
   const popFactor = Math.min(1, Math.max(0, population / POP_FULL_TRAFFIC));
-  const ceiling = BASE_TRIPS_PER_TICK + POP_TRIPS_SPAN * popFactor;
-  return Math.round(ceiling * rushHourActivity(dayHourFromTick(tickNo)));
+  const rate = FULL_TRIPS_PER_TICK * popFactor * rushHourActivity(dayHourFromTick(tickNo));
+  return Math.floor(rate + tickPhase(tickNo));
 }
 
 /**
@@ -353,14 +357,19 @@ export class TrafficSystem {
     if (roadAt) this.dropVehiclesOffRoad(roadAt);
     this.advanceVehicles();
     const tripBudget = population === undefined ? TRIPS_PER_TICK : tripsForTick(population, tickNo);
-    this.sampleTrips(origins, destinations, tripBudget);
+    this.sampleTrips(origins, destinations, tripBudget, population);
   }
 
   private activeVehicleCount(): number {
     return MAX_VEHICLES - this.freeSlots.length;
   }
 
-  private sampleTrips(origins: TilePoint[], destinations: TilePoint[], tripCount: number): void {
+  private sampleTrips(
+    origins: TilePoint[],
+    destinations: TilePoint[],
+    tripCount: number,
+    population?: number,
+  ): void {
     if (origins.length === 0 || destinations.length === 0 || tripCount <= 0) return;
 
     // Lazily built (and cached for the rest of this tick) only if a route
@@ -398,6 +407,8 @@ export class TrafficSystem {
 
       if (densityCap === null) {
         densityCap = vehicleDensityCap(countRoadTiles(this.network.getEdges()));
+        // A car carries a person: never more cars on the road than people in town.
+        if (population !== undefined) densityCap = Math.min(densityCap, Math.floor(population));
       }
       if (this.activeVehicleCount() >= densityCap) continue; // density cap reached; volume already counted above
 

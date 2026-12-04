@@ -14,6 +14,7 @@ import type {
   GridState,
   MainToWorker,
   MapData,
+  RoadNetworkApi,
   RoadSpec,
   SimSnapshot,
   TilePoint,
@@ -181,6 +182,18 @@ export function pondAndDrain(pond: TilePoint, drain: TilePoint): Command[] {
     { kind: 'terraform', mode: 'lower', center: pond, radius: 2, strength: 12 },
     { kind: 'placeBuilding', catalogId: 'water-drain', x: drain.x, z: drain.z, rotation: 0 },
   ];
+}
+
+/**
+ * Puts `volume` assigned trips on every road run of `tier`: the day's traffic
+ * a town of a few homes is too small to send itself, so a test of what busy
+ * roads do (noise) stands it in.
+ */
+export function assignVolume(h: Harness, tier: RoadTier, volume: number): void {
+  const { network } = h.sim as unknown as { network: RoadNetworkApi };
+  for (const edge of network.getEdges()) {
+    if (edge.tier === tier) network.addVolume([edge.id], volume);
+  }
 }
 
 /** A fresh sim in the sandbox, where every road and building is unlocked. */

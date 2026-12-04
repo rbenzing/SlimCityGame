@@ -6,7 +6,7 @@ only exist at those points; a long uninterrupted avenue is one edge
 regardless of its tile length. Per trip, the search is one binary-heap A\*
 whose state space is at most twice the edge count (node **and** arriving
 edge). Per tick, at most `tripsForTick` searches run — bounded at 10 by
-`BASE_TRIPS_PER_TICK` + `POP_TRIPS_SPAN` regardless of population — so at
+`FULL_TRIPS_PER_TICK` regardless of population — so at
 `TICK_RATE` = 20 ticks/second the assignment loop never issues more than
 roughly 200 path searches a second, independent of city size.
 
