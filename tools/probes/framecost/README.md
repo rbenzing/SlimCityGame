@@ -635,6 +635,102 @@ Mean lay at 5,023: 41.1 ms (69 lays) before, 29.3 ms (21 lays) after. One lay is
 
 Results: `chunk-5023-base.json` and `chunk-5023-after.json`, `chunk-1396-base.json` and `chunk-1396-after.json` (per action and rep: frames, `lays`), `chunk-5023-prof.json` and `chunk-5023-prof-after.json` (CPU profiles per window). Re-run: `node tools/probes/frame-budget.mjs http://localhost:5274 --webgpu --buildings 13700 --place --tag chunk-5023-after --out tools/probes/framecost` (`--buildings 3000` for 1,396).
 
+## Slice 2
+
+Every figure: 5,023 buildings standing (`--buildings 13700`), settled (20 s after the build, sim paused), WebGPU, 1280x800, `--ablate --cases base --runs 3`. Frame ms is the mean (sd) over the runs; draws are the renderer's count in both passes. Integrated is the Intel Arc card, discrete the NVIDIA one (`SHOTS_DISCRETE_GPU=1`). Another user's dev servers and browsers were running on the machine throughout; a discrete read of step 2 was taken twice for that reason (10.2 ms in the street the first time, 6.9 the second: the first is not used). Result files are `.scratch`-only; the tables below are the record.
+
+**The census was wrong about what "massing" is.** The probe filed every mesh made by a grown `InstancedSlotPool` under `massing`, because the pool's `grow` is a `massing.ts` frame. The 17 meshes and 156,129 instances listed as "Massing" are the grown pools of every renderer. With the owner named by the first file that is not `massing.ts` (and a stack limit of 60): houses 21 meshes / 133,146 instances (14.7 MB of buffers), lot grounds 7 / 31,763, kit parts 14 / 27,896 (after step 1), `MassingRenderer` itself 1 mesh / 7 instances. Fixed in `framecostprobe.ts`; the table in the spec for these rows is not the one above.
+
+### Step 1: kit parts by shape and material
+
+Pools by `PART_SHAPE` and lit or body material: 95 meshes become 14 (12 shapes after the grown ones are counted). Whole-map pools against cells of 640 m and 1,280 m (`--cell 4`, which also moves trees and parked cars to 1,280 m cells), integrated:
+
+| View | Build | frame ms | render call ms | GPU ms | draws |
+| ---- | ---- | ---- | ---- | ---- | ---- |
+| 1-street | before | 18.6 (0.1) | 18.1 | 9.0 | 483 |
+| 1-street | whole | 17.8 (0.3) | 17.4 | 8.7 | 389 |
+| 1-street | cells 640 m | 18.0 (0.1) | 17.6 | 8.6 | 391 |
+| 1-street | cells 1,280 m | 18.6 (0.1) | 18.1 | 9.1 | 365 |
+| 3-overview | before | 35.6 (1.4) | 35.1 | 25.0 | 1181 |
+| 3-overview | whole | 33.9 (0.1) | 33.4 | 24.0 | 1022 |
+| 3-overview | cells 640 m | 35.4 (0.9) | 34.9 | 25.5 | 1114 |
+| 3-overview | cells 1,280 m | 36.8 (0.6) | 36.4 | 26.2 | 974 |
+
+Whole is lowest on every view; cells were only read on the integrated card. Whole on the discrete card: street 8.6 -> 7.0 ms (render call 8.1 -> 6.4, GPU 3.6 -> 3.8), oblique 10.5 -> 8.6, overview 14.1 -> 14.0, night 10.1 -> 8.5, water 8.0 -> 7.4. Kept: whole pools. `writeBuffer` calls and MB a frame did not move (174 and 2.23 in the street).
+
+### Step 2: bodies off the uniform path
+
+Cause, proven three ways. (1) In three 0.185.1 a mesh of 1,024 slots or fewer reads its matrices from a uniform buffer (`Instance.js`); the buffer's group updates per object (`UniformGroupNode`, `objectGroup`) and `Buffer.update()` returns true, so it is written on every draw of every pass. (2) The bodies' 56 main and 60 shadow draws in the street are the 116 of the 117 `writeBuffer` calls. (3) The change below takes 117 calls off exactly (174 -> 57; 239 -> 60). `enlargeFamily` did not engage because a render object's cache key is the material's properties plus the mesh uuid: a cloned material on the same mesh finds the old compiled state.
+
+A body mesh on the attribute path had 9 vertex buffers (position, normal, uv, `aBuildingId`, `aActive`, `aTier`, `aBays`, matrix, colour) against WebGPU's 8, so the id, active flag and bays are one `aBody` vec4 (7 buffers); the shader reads the same numbers.
+
+| Card | View | Build | frame ms | render call ms | GPU ms | draws | writeBuffer calls | MB a frame |
+| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| integrated | 1-street | step 1 | 17.8 (0.3) | 17.4 | 8.7 | 389 | 174 | 2.23 |
+| integrated | 1-street | step 2 | 17.4 (0.1) | 16.9 | 8.6 | 389 | 57 | 1.19 |
+| integrated | 3-overview | step 1 | 33.9 (0.1) | 33.4 | 24.0 | 1022 | 247 | 2.52 |
+| integrated | 3-overview | step 2 | 33.2 (0.8) | 32.7 | 23.7 | 1022 | 60 | 1.21 |
+| discrete | 1-street | step 1 | 7.0 (0.1) | 6.4 | 3.8 | 389 | 174 | 2.23 |
+| discrete | 1-street | step 2 | 6.9 (0.3) | 6.4 | 3.3 | 389 | 57 | 1.19 |
+| discrete | 3-overview | step 1 | 14.0 (0.2) | 13.4 | 10.5 | 1022 | 247 | 2.52 |
+| discrete | 3-overview | step 2 | 12.3 (0.5) | 11.7 | 8.8 | 1022 | 60 | 1.21 |
+
+Instance buffers 54.7 -> 62.5 MB (the 1,025-slot floor for every catalog entry's body mesh). Kept.
+
+### Step 3: the grown pools by map cell
+
+The ticket named `massing.ts`; the 156k instances are houses (133,146) and lot grounds. The house parts were put on cells (`CellInstancePool` behind the integer slots the renderer keeps), 640 m and 1,280 m:
+
+| Card | View | step 2 | cells 640 m | cells 1,280 m |
+| ---- | ---- | ---- | ---- | ---- |
+| integrated | 1-street frame / GPU / draws | 17.4 / 8.6 / 389 | 14.4 / 6.5 / 681 | 15.4 / 7.4 / 499 |
+| integrated | 3-overview frame / GPU / draws | 33.2 / 23.7 / 1022 | 30.2 / 22.5 / 1522 | 32.6 / 24.0 / 1189 |
+| discrete | 1-street frame / GPU / draws | 6.9 / 3.3 / 389 | 11.1 / 2.3 / 681 | 8.0 / 3.3 / 499 |
+| discrete | 3-overview frame / GPU / draws | 12.3 / 8.8 / 1022 | 19.0 / 7.4 / 1522 | 14.9 / 11.5 / 1189 |
+
+The integrated card falls 3 ms; the discrete card, which is bound by the page's work a draw (about 14 us), rises 4 ms at 640 m and 1.1 ms at 1,280 m. Neither wins on both cards: **reverted, nothing kept.** The 1,280 m column was read with `--cell 4`, which also moves trees and parked cars. A way through is fewer draws a cell (merge the 21 house pools by shape and material, as in step 1) before cutting by cell; not tried.
+
+### Step 4: the body graphs
+
+117 standing catalog entries (the 5,023 city). Structure = which branches the graph has once every constant that could be instance data (grid size, margins, band heights, palette entries, colours, storefront bays) is taken out; the glass tint, palettes and shares are tables of constants.
+
+| Graph (branches) | Entries | Examples |
+| ---- | ---- | ---- |
+| punched, house panes, residential, share-table wall, rotating roof | 32 | res-low-1, res-normal-1, res-duplex-1, res-half-1, res-estate-t-1 |
+| punched, industrial, palette wall and roof | 11 | ind-warehouse-1, heavy-metals-2, heavy-chem-1 |
+| punched, storefront, commercial, lit storefront, spandrel | 24 | com-low-1, com-restaurant-1, com-market-1, com-strip-1 |
+| punched, industrial, accent stripe | 8 | ind-1, ind-flex-1, ind-workshop-2 |
+| punched, block-pane (sash), residential, spandrel | 5 | res-multiplex-1, res-medium-1, res-high-1 |
+| curtain wall, storefront, commercial, office glass | 5 | com-high-2, com-office-2 |
+| curtain wall, residential, catalog colour | 5 | mixed-2, mixed-3 |
+| punched, house panes, residential, spandrel | 4 | res-medium-row-1, res-medium-row-2 |
+| punched, storefront, commercial (hotel), no lit storefront | 4 | com-hotel-1, com-hotel-2 |
+| curtain wall, residential, share-table wall | 4 | res-tower-2, res-high-3-up2x2 |
+| plain slab (no facade graph) | 4 | water-pump, water-drain, solar-farm, wind-turbine |
+| curtain wall, storefront, commercial (hotel) | 3 | com-hotel-3 |
+| punched, windowless, industrial | 3 | heavy-food-1, -2, -3 |
+| punched, block-pane (sash), residential | 2 | res-multiplex-3, res-medium-3 |
+| punched, storefront, commercial, office glass | 2 | com-high-1, com-office-2-up4x4 |
+| punched, residential, spandrel, catalog colour wall | 1 | mixed-1 |
+
+**16 structural graphs** (15 facade graphs and the plain slab) for 117 entries; 22 when the lengths of the palette and share tables are counted as structure (they are select cascades). The compile-time constants make 97 distinct tuples (grid, panes, storefront, bands, curtain cut, colour, level) for the same 117. Merging by structure needs those constants in instance data, and the three graph families that carry the most draws are residential house (32), commercial storefront (24+) and industrial (22).
+
+### What the frames show
+
+`--close-shots` writes the five probe views and a close civic block and mid-rise street, with clouds hidden and the wave clock held (without both, no two runs match). Step 1 against the tree before it: 1-street, 5-water, 6-close-civic identical; 2-oblique 21,562 px, 3-overview 24,106 px, 4-oblique-night 25,925 px and 7-close-midrise 144 px differ (max channel delta 53 to 117); the differences are the roofs and walls of the downtown commercial bodies (a 2% to 3% shade) and the interface's blurred backdrop over them. Cause, proven (below). Step 2 against step 1: 1, 19 and 1 px in three views, the rest identical. Step 3 (reverted): 107, 26, 895, 26 and 2 px.
+
+**The step 1 pixels: cause.** Two surfaces in one plane are drawn in the order three.js sorts the meshes: `renderOrder`, then the depth of the geometry's bounding-sphere centre (the same for every unit-box mesh, since an instanced mesh is not sorted by its instances), then the mesh's `id`, which is its creation order and changes when a pool grows (`Renderer.js` project step, `painterSortStable`). The scene's child order is not read, which is why reversing it (`--order-check`) and moving a family last moved no pixel. The two surfaces are the top face of the ribbon band at a tier's top (`ribbonBand`, `src/render/buildingkit.ts`, offset `box.yOffset + rows * pitch - height / 2`, so its top is the tier roof's plane to the float; 1.2 m precast, 1.0 m dark spandrel on a tower; 0.1 m wider than the tier all round, so it covers the roof) and the body's roof. Evidence, 2-oblique, one downtown roof (1055,126): kit family hidden 137/142/147 (the body roof, the old picture); shared box pool hidden 137/142/147; pool drawn first (`renderOrder` -1) 137/142/147; pool drawn last (`renderOrder` 1) 157/157/151 (the precast band, today's picture, the same as the build without either). The shared pool (23,062 boxes in 32,768 slots, mesh id 3,316) was made after every body bucket (ids 288 on), so it draws after them and the band wins; before step 1 the ribbon pool was one of 95 meshes, and where its id fell among the body meshes that had grown decided each roof: the old frame shows the body on some roofs and the band on others (at 1080,340 the old frame shows the band's grey, 142/148/152, and the fix shows the roof, 136/142/147). An instance colour, a shadow flag or a pool bound is ruled out: `renderOrder` alone moves the roof between the two values. Not run: the bulldoze-and-regrow check; the order follows mesh ids, so a pool that grows (a new mesh, a higher id) moves it.
+
+What a player should see: the roof. A ribbon band is a ring round the tier (test "keeps every part against the street wall or on the roof"), so its top face inside the wall is never meant to show. Today's picture was not stable: with the pool drawn first or last the 2-oblique frame changes by 12,474 px or 29, the 3-overview by 26,516 or 207 (scene area, above the toolbar). The old build changes by 12,983 and 27,435 the same way. At 3,000 m a 24-bit depth step is about 0.27 m by calculation (near plane 2 m; not measured), more than any detail the kit draws, so the overview's picture is a draw-order accident in every build; no offset the kit can use settles it.
+
+Fix: the ribbon band at each tier's top stands `RIBBON_BAND_HIDDEN_M` (0.02 m, the offset the kit already uses to hide a band's face inside a wall) under the roof, `buildingkit.ts` in the `ribbonBand` case. A guard test lays out every catalog entry at four turns and fails on any part whose top is within half of that of a tier roof it covers (180 ribbon bands failed before the fix; self-storage's rows are skipped because its body is only a slab). With the fix the pool drawn first or last moves 191 and 29 px in 2-oblique and 69 and 0 in 7-close-midrise: the roofs no longer depend on order. Against the tree before step 1 the frames are not byte-identical, because that tree showed the band on some roofs: scene pixels above the toolbar, 1-street 0, 2-oblique 8,648 (12,442 before the fix), 3-overview 20,247, 4-oblique-night 19,934, 5-water 0, 6-close-civic 0, 7-close-midrise 1,101. What remains in 2-oblique and 7-close-midrise is roofs and upper tiers that the old frame showed as the band's grey. The 3-overview and 4-oblique-night remainder is the depth-step ties of the paragraph above, unchanged by any offset. The toolbar's blurred backdrop differs by itself (5-water: 13,160 px, all under the toolbar, none in the scene).
+
+**Order made explicit.** Beyond about 380 m the 0.02 m sink is inside the depth step, so a tie went to the higher mesh id and a body bucket made after the shared pool (a catalog entry that first appears later, a pool that grows) flipped its roofs. The depth function is less-or-equal (`Material.js:210`, `LessEqualDepth`; no material of ours sets another), so the mesh drawn last wins a tie. The kit's pools now carry a render order that every mesh a pool makes keeps, growth included (`InstancedSlotPool`'s `renderOrder`, `massing.ts`): `BODY_PART_RENDER_ORDER` = -1 (`buildingkit.ts`) for parts on the body material, drawn before the bodies (order 0), so a body's roof or wall wins a tie, which is many pixels at 3 km where a band's lip is under one; `LIT_PART_RENDER_ORDER` = 1 for the lit parts, drawn after, so a window or sign is never lost in a wall at night. Transparent and water materials sort in the transparent list and are not moved; the sky dome (-10) and stars (-1) stay first or equal and are far behind. Same frames four ways (2-oblique, 3-overview, 4-oblique-night; scene pixels above the toolbar, vehicles are not held still and the toolbar's glints move): the shared kit pools made older than every body bucket and massing box (the bodies' meshes made again) against newer than every body (the pools' meshes made again): 0, 0 and 0 px differ. A banded block (`com-high-1`) bulldozed and put back, against those two: 2-oblique 5,639 px (all parked cars on the street and lot and the toolbar's icons; no building pixel), 3-overview 31, 4-oblique-night 0. The regrown block is not the same as the original (a new id picks another precast grey or buff): 6,460 px in 2-oblique inside that block and its cars, 331 in 3-overview, within 266 to 481 px of it. The night frame after the bulldoze differs from before it all over (a global lighting contour; the same in all three later builds, so not order). Against the tree before step 1 (a0), scene pixels: 2-oblique 8,561, 3-overview 11,249 (19,680 before the order), 4-oblique-night 12,303, 7-close-midrise 1,164, 1-street 0, 6-close-civic 0; against the sunk-band frames (`b-fix`): 192, 27,767, 8,699, 69. The far frames show every banded block's roof as its roof colour, the bands on the walls up close, and the lit parts lit at night (looked at: `keep/c-order/3-overview.png`, `4-oblique-night.png`).
+
+Churn (`sim-cost.mjs --churn --runs 1 --speeds 1 --seconds 10`, the grown town of 133 buildings, 20 s warm at each speed): 0.00, 0.15, 0.00 pipelines a second at speed 1, 2, 4. The earlier run timed out because `--churn` also runs the whole speed table first (four speeds, three runs, 64 s each: about 13 minutes) before the three 40 s churn windows; with one run at one speed the whole probe takes about 5 minutes.
+
+Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --cases base --runs 3 --tag <t> --out <dir> --close-shots <dir>/shots` (`--cell 4`, `--census --census-meshes`, `--order-check buildingkit`).
+
 ## Files
 
 `ablate-<tag>.json` and `.md` (all cases, per view, with spreads), `census-<tag>.json` (triangles by group and mesh, all views), `profile-<tag>.json` (main-thread profile), `result-<tag>.json` and `.md` (the probe's standard report for the run, including the empty-map baseline and the first city read). Tags: `integrated`, `discrete`, `noaa-integrated`, `noaa-discrete`, `scale-500`, `scale-1500`, `scale-6000`. Re-run: `node tools/probes/frame-budget.mjs http://localhost:5173 --webgpu --buildings 3000 --out tools/probes/framecost --ablate --census --profile --tag <name>`.

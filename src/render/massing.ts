@@ -302,6 +302,8 @@ export class InstancedSlotPool {
   private readonly scene: THREE.Scene;
   private readonly geometry: THREE.BufferGeometry;
   private readonly material: THREE.Material;
+  /** Kept on every mesh the pool makes, so growth never changes where the pool draws among its ties. */
+  private readonly renderOrder: number;
   private mesh: THREE.InstancedMesh;
   private capacity: number;
   private used = 0;
@@ -312,10 +314,12 @@ export class InstancedSlotPool {
     geometry: THREE.BufferGeometry,
     material: THREE.Material,
     initialCapacity: number,
+    renderOrder = 0,
   ) {
     this.scene = scene;
     this.geometry = geometry;
     this.material = material;
+    this.renderOrder = renderOrder;
     this.capacity = Math.max(MIN_INSTANCE_CAPACITY, initialCapacity);
     this.mesh = this.buildMesh(this.capacity);
     this.scene.add(this.mesh);
@@ -380,6 +384,7 @@ export class InstancedSlotPool {
   private buildMesh(capacity: number): THREE.InstancedMesh {
     const mesh = new THREE.InstancedMesh(this.geometry, this.material, capacity);
     mesh.count = 0;
+    mesh.renderOrder = this.renderOrder;
     mesh.visible = false; // empty until commit() says otherwise — see commit()
     // Shadow sweep: pooled building-massing tiers + prop/landmark/utility
     // kits both cast and receive the sun's shadow (one instanced draw each,

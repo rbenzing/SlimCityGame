@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { meshCensus, setGroupHidden, showAllGroups, watchSceneOwners } from './framecostprobe';
+import {
+  enlargeFamily,
+  familyCensus,
+  meshCensus,
+  projectMerge,
+  reverseFamilyOrder,
+  setFamilyHidden,
+  setFamilyThinned,
+  setGroupHidden,
+  showAllFamilies,
+  showAllGroups,
+  watchSceneOwners,
+} from './framecostprobe';
 
 /** A camera at the origin looking down -Z, with its matrices current. */
 function cameraAtOrigin(): THREE.PerspectiveCamera {
@@ -73,5 +85,127 @@ describe('group switches', () => {
     expect(untracked.visible).toBe(true);
     showAllGroups();
     expect(tracked.visible).toBe(true);
+  });
+});
+
+/** A scene whose meshes the family table owns, with the camera at the origin looking down -Z. */
+function watchedScene(): THREE.Scene {
+  const scene = new THREE.Scene();
+  watchSceneOwners(scene);
+  return scene;
+}
+
+const boxAt = (z: number): THREE.Mesh => {
+  const mesh = new THREE.Mesh(indexed(), new THREE.MeshBasicMaterial());
+  mesh.position.set(0, 0, z);
+  mesh.updateMatrixWorld();
+  return mesh;
+};
+
+describe('family switches', () => {
+  it('hide a family and give back each mesh its own visibility', () => {
+    const scene = watchedScene();
+    const shown = boxAt(-10);
+    const alreadyHidden = boxAt(-10);
+    alreadyHidden.visible = false;
+    scene.add(shown, alreadyHidden);
+    const family = familyCensus(scene, cameraAtOrigin())[0]!.family;
+    setFamilyHidden(family, true);
+    expect(shown.visible).toBe(false);
+    showAllFamilies();
+    expect(shown.visible).toBe(true);
+    expect(alreadyHidden.visible).toBe(false);
+  });
+
+  it('thin a family to every n-th mesh and restore it', () => {
+    const scene = watchedScene();
+    const meshes = [boxAt(-10), boxAt(-11), boxAt(-12), boxAt(-13)];
+    scene.add(...meshes);
+    const family = familyCensus(scene, cameraAtOrigin())[0]!.family;
+    setFamilyThinned(family, 2);
+    expect(meshes.filter((m) => m.visible)).toHaveLength(2);
+    setFamilyThinned(family, 1);
+    expect(meshes.every((m) => m.visible)).toBe(true);
+  });
+
+  it('reverse the draw order of a family and leave the rest of the scene in place', () => {
+    const scene = watchedScene();
+    const a = boxAt(-10);
+    const b = boxAt(-11);
+    const c = boxAt(-12);
+    scene.add(a, b, c);
+    const family = familyCensus(scene, cameraAtOrigin())[0]!.family;
+    const other = boxAt(-13);
+    other.name = 'other';
+    scene.children.splice(1, 0, other);
+    expect(reverseFamilyOrder(scene, family)).toBe(3);
+    expect(scene.children.map((o) => o.name || o.id)).toEqual(
+      [c, other, b, a].map((o) => o.name || o.id),
+    );
+    reverseFamilyOrder(scene, family);
+    expect(scene.children[0]).toBe(a);
+  });
+});
+
+describe('familyCensus', () => {
+  it('counts a mesh out of view or empty as not drawn, and shapes by content', () => {
+    const scene = watchedScene();
+    const inView = boxAt(-10);
+    const behind = boxAt(10);
+    const empty = new THREE.InstancedMesh(indexed(), new THREE.MeshBasicMaterial(), 4);
+    empty.count = 0;
+    scene.add(inView, behind, empty);
+    const [row] = familyCensus(scene, cameraAtOrigin());
+    expect(row).toMatchObject({ meshes: 3, drawnMain: 1, shapes: 1, geometries: 3 });
+  });
+
+  it('counts a drawn mesh in the shadow pass only when it casts and the sun sees it', () => {
+    const scene = watchedScene();
+    const sun = new THREE.DirectionalLight();
+    sun.castShadow = true;
+    sun.shadow.camera.position.set(0, 0, 0);
+    sun.shadow.camera.updateMatrixWorld();
+    scene.children.push(sun);
+    const caster = boxAt(-10);
+    caster.castShadow = true;
+    const plain = boxAt(-10);
+    scene.add(caster, plain);
+    const [row] = familyCensus(scene, cameraAtOrigin());
+    expect(row).toMatchObject({ drawnMain: 2, drawnShadow: 1 });
+  });
+});
+
+describe('projectMerge', () => {
+  it('merges meshes of one shape into one draw a map cell', () => {
+    const scene = watchedScene();
+    const make = (x: number): THREE.InstancedMesh => {
+      const mesh = new THREE.InstancedMesh(indexed(), new THREE.MeshBasicMaterial(), 2);
+      mesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(x, 0, -10));
+      mesh.count = 1;
+      return mesh;
+    };
+    scene.add(make(0), make(1), make(300));
+    const family = familyCensus(scene, cameraAtOrigin())[0]!.family;
+    const whole = projectMerge(scene, cameraAtOrigin(), [family], 0, true);
+    expect(whole.before.meshes).toBe(3);
+    expect(whole.after.meshes).toBe(1);
+    const cells = projectMerge(scene, cameraAtOrigin(), [family], 100, true);
+    expect(cells.after.meshes).toBe(2);
+    const byMaterial = projectMerge(scene, cameraAtOrigin(), [family], 0, false);
+    expect(byMaterial.after.meshes).toBe(3);
+  });
+});
+
+describe('enlargeFamily', () => {
+  it('gives small instanced meshes room for more slots and keeps their matrices', () => {
+    const scene = watchedScene();
+    const mesh = new THREE.InstancedMesh(indexed(), new THREE.MeshBasicMaterial(), 4);
+    mesh.setMatrixAt(1, new THREE.Matrix4().makeTranslation(7, 0, 0));
+    scene.add(mesh);
+    const family = familyCensus(scene, cameraAtOrigin())[0]!.family;
+    expect(enlargeFamily(family, 1025)).toBeGreaterThanOrEqual(1);
+    expect(mesh.instanceMatrix.count).toBe(1025);
+    expect(mesh.instanceMatrix.array[16 + 12]).toBe(7);
+    expect(enlargeFamily(family, 1025)).toBe(0);
   });
 });

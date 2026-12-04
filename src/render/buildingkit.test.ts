@@ -81,6 +81,9 @@ import {
   MENU_BOARD_HEIGHT_M,
   PARAPET_STEP_M,
   PORTE_COCHERE_UNDERSIDE_M,
+  BODY_PART_RENDER_ORDER,
+  LIT_PART_RENDER_ORDER,
+  RIBBON_BAND_HIDDEN_M,
   RIBBON_BAND_M,
   SIGN_HEIGHT_M,
   AWNING_UNDERSIDE_M,
@@ -1177,10 +1180,10 @@ describe('an office and a hotel', () => {
         else expect(precast).toContainEqual(band.color);
         expect(band.color).toEqual(bands[0]!.color);
       }
-      // The top band of each tier ends at that tier's top, wrapping the tier 0.1 m proud.
+      // The top band of each tier ends just under that tier's top, wrapping the tier 0.1 m proud.
       for (const box of boxes) {
         const top = box.yOffset + box.h;
-        const ring = bands.find((b) => Math.abs(topOf(b) - top) < 1e-6)!;
+        const ring = bands.find((b) => Math.abs(topOf(b) - (top - RIBBON_BAND_HIDDEN_M)) < 1e-6)!;
         expect(ring, `${id} tier at ${top}`).toBeDefined();
         expect(ring.size[0]).toBeCloseTo(box.w + 0.2, 9);
         expect(ring.size[2]).toBeCloseTo(box.d + 0.2, 9);
@@ -1531,6 +1534,66 @@ describe('the storefront and industrial kits on the map', () => {
     // The office corner is a wall: it stands on the tinted body material, not the lit one.
     expect(r.instanceCount('officeCorner')).toBeGreaterThan(0);
     expect(r.materialOf('officeCorner')).not.toBe(lit);
+  });
+
+  it('orders every pool by its material, a pool that grows included: body parts before the bodies, lit parts after', () => {
+    const scene = new THREE.Scene();
+    const r = new BuildingKitRenderer(scene, () => 0, row, road);
+    // Enough buildings to double the pools past their first capacity.
+    const many = Array.from({ length: 40 }, (_, i) => row[i % row.length]!);
+    r.apply({ added: many.map((e, i) => inst(e, i)), updated: [], removed: [] });
+    const lit = r.litMaterialOf();
+    const meshes = scene.children.filter(
+      (o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh,
+    );
+    expect(meshes.length).toBeGreaterThan(0);
+    expect(meshes.some((m) => m.instanceMatrix.count > 32)).toBe(true);
+    for (const m of meshes) {
+      const expected = m.material === lit ? LIT_PART_RENDER_ORDER : BODY_PART_RENDER_ORDER;
+      expect(m.renderOrder).toBe(expected);
+    }
+    expect(BODY_PART_RENDER_ORDER).toBeLessThan(0);
+    expect(LIT_PART_RENDER_ORDER).toBeGreaterThan(0);
+  });
+
+  it('draws parts that share a shape and a material from one mesh', () => {
+    const scene = new THREE.Scene();
+    const r = new BuildingKitRenderer(scene, () => 0, row, road);
+    r.apply({ added: row.map((e, i) => inst(e, i)), updated: [], removed: [] });
+    const meshes = scene.children.filter(
+      (o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh && o.count > 0,
+    );
+    const placed = allParts.filter((p) => r.instanceCount(p) > 0);
+    expect(placed.length).toBeGreaterThan(meshes.length * 2);
+    // No two meshes draw the same shape on the same material.
+    const drawn = meshes.map((m) => {
+      const position = m.geometry.getAttribute('position');
+      return `${position.count}/${m.geometry.index?.count}/${position.getX(0)},${position.getY(0)},${position.getZ(0)}|${(m.material as THREE.Material).uuid}`;
+    });
+    expect(new Set(drawn).size).toBe(meshes.length);
+    // Two box parts on the body material stand in the same mesh.
+    const boxes = placed.filter(
+      (p) => !LIT_PARTS.has(p) && r.materialOf(p) === r.materialOf('officeCorner'),
+    );
+    const live = meshes.reduce((n, m) => n + m.count, 0);
+    expect(boxes.length).toBeGreaterThan(1);
+    expect(live).toBeGreaterThanOrEqual(placed.reduce((n, p) => n + r.instanceCount(p), 0));
+  });
+
+  it('frees a part into its shared mesh and reuses the slot', () => {
+    const scene = new THREE.Scene();
+    const r = new BuildingKitRenderer(scene, () => 0, row, road);
+    const first = row.map((e, i) => inst(e, i));
+    r.apply({ added: first, updated: [], removed: [] });
+    const count = (): number =>
+      scene.children
+        .filter((o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh)
+        .reduce((n, m) => n + m.count, 0);
+    const before = count();
+    r.apply({ added: [], updated: [], removed: first.map((b) => b.id) });
+    expect(r.trackedIds()).toEqual([]);
+    r.apply({ added: first, updated: [], removed: [] });
+    expect(count()).toBe(before);
   });
 
   it('glows the lit parts at a daytime floor, rising to full at night, and only them', () => {
@@ -2894,5 +2957,39 @@ describe('a kit on a framed parcel', () => {
     same(framed.lot!.lot, grid.lot!.lot);
     same(framed.lot!.curbCut, grid.lot!.curbCut);
     expect(framed.placements.map((p) => p.part)).toEqual(grid.placements.map((p) => p.part));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Coplanar faces
+// ---------------------------------------------------------------------------
+
+describe('a kit part against the body it stands on', () => {
+  it('never lays a top face in the plane of a roof it covers, which draw order would else decide', () => {
+    const tied: string[] = [];
+    for (const e of (catalogData as { buildings: BuildingCatalogEntry[] }).buildings) {
+      // Self-storage's rows are its body: what is drawn under them is only a slab, with no roof to tie.
+      if (e.kind === 'storage') continue;
+      for (const rotation of TURNS) {
+        const lot = footprintForRotation(e, rotation);
+        const plan = kitPlanFor(e, { id: 7, x: 10, z: 10, rotation }, streetOn('S', lot.w, lot.d));
+        if (!plan) continue;
+        for (const box of computeSetbacks(e, 7, plan.frontage).boxes) {
+          const roofY = box.yOffset + box.h;
+          const roof = { x0: -box.w / 2, x1: box.w / 2, z0: -box.d / 2, z1: box.d / 2 };
+          for (const p of plan.placements) {
+            if (p.pitch) continue;
+            const b = placementBounds(p);
+            const covers =
+              Math.min(b.x1, roof.x1) - Math.max(b.x0, roof.x0) > 1e-6 &&
+              Math.min(b.z1, roof.z1) - Math.max(b.z0, roof.z0) > 1e-6;
+            if (covers && Math.abs(topOf(p) - roofY) < RIBBON_BAND_HIDDEN_M / 2) {
+              tied.push(`${e.id} turn ${rotation} ${p.part} top ${topOf(p)} roof ${roofY}`);
+            }
+          }
+        }
+      }
+    }
+    expect(tied).toEqual([]);
   });
 });

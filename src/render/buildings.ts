@@ -95,8 +95,14 @@ import {
   type MaterialShare,
 } from './facade';
 import { PLINTH_TOP } from './plotground';
+import { CELL_MESH_FLOOR } from './cellpool';
 
-const INITIAL_CAPACITY = 64;
+/**
+ * A body mesh starts at the floor of the cell pools: three reads a mesh of
+ * 1,024 slots or fewer as a uniform array it writes to the GPU on every draw
+ * of every pass, and a larger one as a vertex attribute written when it changes.
+ */
+const INITIAL_CAPACITY = CELL_MESH_FLOOR;
 /** A farm's barn under construction renders at this fraction of its final height. */
 const CONSTRUCTING_HEIGHT_SCALE = 0.25;
 /**
@@ -396,23 +402,30 @@ interface Bucket {
   idToSlots: Map<number, number[]>;
   /** slot -> normalized (0..1) RGB, encodeId(id)/255. Not yet GPU-uploaded. */
   idColor: Float32Array;
-  /** Per-instance building id (float), read by the window-emissive shader. */
-  windowSeed: THREE.InstancedBufferAttribute;
-  /** Per-instance 1=Active/0=Constructing|Abandoned; gates window emissive so only Active buildings light up. */
-  windowActive: THREE.InstancedBufferAttribute;
+  /**
+   * Per-instance vec4 read by the facade shader, in one attribute so a body
+   * mesh stays within WebGPU's eight vertex buffers: the building id (the
+   * window seed), 1=Active/0=Constructing|Abandoned (gates window emissive so
+   * only Active buildings light up), and the curtain-wall modules across the
+   * box's local x and z faces. See BODY_ID .. BODY_BAYS_Z.
+   */
+  body: THREE.InstancedBufferAttribute;
   /** Per-instance tier index, 0 for the base: the ground floor and entrance are its alone, and each tier's windows are its own. */
   tier: THREE.InstancedBufferAttribute;
-  /** Per-instance curtain-wall modules across the box's local x and z faces (two floats), read by a modern building's facade. */
-  bays: THREE.InstancedBufferAttribute;
 }
 
 interface BucketMesh {
   mesh: THREE.InstancedMesh;
-  windowSeed: THREE.InstancedBufferAttribute;
-  windowActive: THREE.InstancedBufferAttribute;
+  body: THREE.InstancedBufferAttribute;
   tier: THREE.InstancedBufferAttribute;
-  bays: THREE.InstancedBufferAttribute;
 }
+
+/** Offsets of one instance's values in a bucket's `body` attribute. */
+const BODY_STRIDE = 4;
+const BODY_ID = 0;
+const BODY_ACTIVE = 1;
+const BODY_BAYS_X = 2;
+const BODY_BAYS_Z = 3;
 
 // Reused scratch objects: apply()/copySlot() run synchronously and never
 // interleave, so a single shared instance per type avoids per-call allocation.
@@ -492,10 +505,8 @@ export class BuildingInstancer {
       bucket.mesh.visible = bucket.count > 0;
       bucket.mesh.instanceMatrix.needsUpdate = true;
       if (bucket.mesh.instanceColor) bucket.mesh.instanceColor.needsUpdate = true;
-      bucket.windowSeed.needsUpdate = true;
-      bucket.windowActive.needsUpdate = true;
+      bucket.body.needsUpdate = true;
       bucket.tier.needsUpdate = true;
-      bucket.bays.needsUpdate = true;
       // Invalidate the frustum-culling sphere so three.js recomputes it from
       // the new instance set on the next cull pass (it caches the sphere the
       // first time it's null — a bucket first rendered empty would otherwise
@@ -519,7 +530,7 @@ export class BuildingInstancer {
     const bucket = this.buckets.get(catalogId);
     if (!bucket) return null;
     if (instanceIndex < 0 || instanceIndex >= bucket.count) return null;
-    return bucket.windowActive.array[instanceIndex] ?? null;
+    return bucket.body.array[instanceIndex * BODY_STRIDE + BODY_ACTIVE] ?? null;
   }
 
   instanceCount(): number {
@@ -563,10 +574,7 @@ export class BuildingInstancer {
       this.plinthIds.has(entry.id) || isFarmEntry(entry)
         ? this.createPlinthMaterial(entry)
         : this.createMaterial(entry);
-    const { mesh, windowSeed, windowActive, tier, bays } = this.createMesh(
-      material,
-      INITIAL_CAPACITY,
-    );
+    const { mesh, body, tier } = this.createMesh(material, INITIAL_CAPACITY);
     this.scene.add(mesh);
     return {
       entry,
@@ -577,10 +585,8 @@ export class BuildingInstancer {
       slotToId: new Array(INITIAL_CAPACITY).fill(0),
       idToSlots: new Map(),
       idColor: new Float32Array(INITIAL_CAPACITY * 3),
-      windowSeed,
-      windowActive,
+      body,
       tier,
-      bays,
     };
   }
 
@@ -617,8 +623,9 @@ export class BuildingInstancer {
     // storefront: its ground floor is cut like the floors above it.
     const housePane = housePaneMargins(entry, tierHeight);
 
-    const buildingIdAttr = attribute<'float'>('aBuildingId', 'float');
-    const activeAttr = attribute<'float'>('aActive', 'float');
+    const bodyAttr = attribute<'vec4'>('aBody', 'vec4');
+    const buildingIdAttr = bodyAttr.x;
+    const activeAttr = bodyAttr.y;
     const tierAttr = attribute<'float'>('aTier', 'float');
     const isBaseTier = tierAttr.lessThan(0.5);
 
@@ -628,9 +635,8 @@ export class BuildingInstancer {
     // vertex normal, so a face whose normal runs along local x spans z.
     const curtain = isModernTall(entry) ? curtainWallCut(entry) : null;
     const gridRows = curtain ? curtain.rows : rows;
-    const baysAttr = attribute<'vec2'>('aBays', 'vec2');
     const gridCols: Node<'float'> = curtain
-      ? select(abs(normalGeometry.x).greaterThan(0.5), baysAttr.y, baysAttr.x)
+      ? select(abs(normalGeometry.x).greaterThan(0.5), bodyAttr.w, bodyAttr.z)
       : float(cols);
 
     const uvNode = uv();
@@ -896,14 +902,13 @@ export class BuildingInstancer {
 
   private createMesh(material: MeshStandardNodeMaterial, capacity: number): BucketMesh {
     const geometry = this.geometry.clone(); // per-bucket: each archetype's window-seed attribute is its own
-    const windowSeed = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
-    const windowActive = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
+    const body = new THREE.InstancedBufferAttribute(
+      new Float32Array(capacity * BODY_STRIDE),
+      BODY_STRIDE,
+    );
     const tier = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
-    geometry.setAttribute('aBuildingId', windowSeed);
-    geometry.setAttribute('aActive', windowActive);
+    geometry.setAttribute('aBody', body);
     geometry.setAttribute('aTier', tier);
-    const bays = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
-    geometry.setAttribute('aBays', bays);
 
     const mesh = new THREE.InstancedMesh(geometry, material, capacity);
     mesh.count = 0;
@@ -915,7 +920,7 @@ export class BuildingInstancer {
     mesh.receiveShadow = true;
     const colorArray = new Float32Array(capacity * 3).fill(1);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(colorArray, 3);
-    return { mesh, windowSeed, windowActive, tier, bays };
+    return { mesh, body, tier };
   }
 
   private grow(bucket: Bucket): void {
@@ -923,20 +928,16 @@ export class BuildingInstancer {
     const newCapacity = oldCapacity * 2;
     const {
       mesh: newMesh,
-      windowSeed: newWindowSeed,
-      windowActive: newWindowActive,
+      body: newBody,
       tier: newTier,
-      bays: newBays,
     } = this.createMesh(bucket.material, newCapacity);
 
     newMesh.instanceMatrix.array.set(bucket.mesh.instanceMatrix.array);
     if (bucket.mesh.instanceColor && newMesh.instanceColor) {
       newMesh.instanceColor.array.set(bucket.mesh.instanceColor.array);
     }
-    newWindowSeed.array.set(bucket.windowSeed.array);
-    newWindowActive.array.set(bucket.windowActive.array);
+    newBody.array.set(bucket.body.array);
     newTier.array.set(bucket.tier.array);
-    newBays.array.set(bucket.bays.array);
     newMesh.count = bucket.mesh.count;
     newMesh.visible = bucket.mesh.visible;
 
@@ -946,10 +947,8 @@ export class BuildingInstancer {
     bucket.mesh.geometry.dispose();
     this.scene.add(newMesh);
     bucket.mesh = newMesh;
-    bucket.windowSeed = newWindowSeed;
-    bucket.windowActive = newWindowActive;
+    bucket.body = newBody;
     bucket.tier = newTier;
-    bucket.bays = newBays;
     bucket.capacity = newCapacity;
 
     bucket.slotToId.length = newCapacity;
@@ -1119,11 +1118,9 @@ export class BuildingInstancer {
     bucket.idColor[to * 3] = bucket.idColor[from * 3] ?? 0;
     bucket.idColor[to * 3 + 1] = bucket.idColor[from * 3 + 1] ?? 0;
     bucket.idColor[to * 3 + 2] = bucket.idColor[from * 3 + 2] ?? 0;
-    bucket.windowSeed.array[to] = bucket.windowSeed.array[from] ?? 0;
-    bucket.windowActive.array[to] = bucket.windowActive.array[from] ?? 0;
+    for (let k = 0; k < BODY_STRIDE; k++)
+      bucket.body.array[to * BODY_STRIDE + k] = bucket.body.array[from * BODY_STRIDE + k] ?? 0;
     bucket.tier.array[to] = bucket.tier.array[from] ?? 0;
-    bucket.bays.array[to * 2] = bucket.bays.array[from * 2] ?? 0;
-    bucket.bays.array[to * 2 + 1] = bucket.bays.array[from * 2 + 1] ?? 0;
   }
 
   private writeInstance(
@@ -1247,8 +1244,8 @@ export class BuildingInstancer {
     _matrix.compose(_position, _quaternion, _scale);
     bucket.mesh.setMatrixAt(slot, _matrix);
     this.writeIdentity(bucket, slot, instance, tier);
-    bucket.bays.array[slot * 2] = curtainBays(box.w);
-    bucket.bays.array[slot * 2 + 1] = curtainBays(box.d);
+    bucket.body.array[slot * BODY_STRIDE + BODY_BAYS_X] = curtainBays(box.w);
+    bucket.body.array[slot * BODY_STRIDE + BODY_BAYS_Z] = curtainBays(box.d);
   }
 
   /**
@@ -1288,8 +1285,10 @@ export class BuildingInstancer {
     bucket.idColor[slot * 3 + 1] = g / 255;
     bucket.idColor[slot * 3 + 2] = b / 255;
 
-    bucket.windowSeed.array[slot] = instance.id;
-    bucket.windowActive.array[slot] = isBuildingLitEligible(instance.state) ? 1 : 0;
+    bucket.body.array[slot * BODY_STRIDE + BODY_ID] = instance.id;
+    bucket.body.array[slot * BODY_STRIDE + BODY_ACTIVE] = isBuildingLitEligible(instance.state)
+      ? 1
+      : 0;
     bucket.tier.array[slot] = tier;
   }
 }

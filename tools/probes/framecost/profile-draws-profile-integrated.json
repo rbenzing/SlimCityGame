@@ -1,0 +1,69 @@
+{
+  "1-street": {
+    "frameMs": 17.89133333333341,
+    "jsFrameMs": 17.474000000158945,
+    "jsRenderMs": 17.258666665554045,
+    "sampledMs": 5766.11,
+    "idleOrProgramMs": 537.844,
+    "top": [
+      [
+        "writeBuffer :-1",
+        2096.183
+      ],
+      [
+        "setPipeline :-1",
+        805.047
+      ],
+      [
+        "(program) :-1",
+        481.286
+      ],
+      [
+        "updateMatrixWorld deps/three.core-BSRHhj7W.js?v=28551159:9908",
+        267.927
+      ],
+      [
+        "_projectObject deps/three_webgpu.js?v=2bd75cda:42992",
+        162.23
+      ],
+      [
+        "intersectsObject deps/three.core-BSRHhj7W.js?v=28551159:18495",
+        135.801
+      ],
+      [
+        "setVertexBuffer :-1",
+        129.192
+      ],
+      [
+        "get deps/three_webgpu.js?v=2bd75cda:20744",
+        124.634
+      ],
+      [
+        "_update deps/three_webgpu.js?v=2bd75cda:22245",
+        120.607
+      ],
+      [
+        "updateAttribute deps/three_webgpu.js?v=2bd75cda:21139",
+        111.494
+      ],
+      [
+        "_renderObjectDirect deps/three_webgpu.js?v=2bd75cda:43281",
+        79.657
+      ],
+      [
+        "updateForRender deps/three_webgpu.js?v=2bd75cda:38854",
+        77.325
+      ]
+    ],
+    "writeBufferCallers": [
+      [
+        "GPUQueue.writeBuffer :5 < updateBinding deps/three_webgpu.js?v=2bd75cda:55289 < _update deps/three_webgpu.js?v=2bd75cda:22245",
+        2095.18
+      ],
+      [
+        "GPUQueue.writeBuffer :5 < updateAttribute deps/three_webgpu.js?v=2bd75cda:54971 < updateAttribute deps/three_webgpu.js?v=2bd75cda:58067",
+        1.003
+      ]
+    ]
+  }
+}

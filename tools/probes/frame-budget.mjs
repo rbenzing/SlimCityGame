@@ -25,8 +25,11 @@
  *   --cases a,b    only these cases (see CASES); --views 1-street,3-overview only these views;
  *   --noaa         load the page with antialiasing off (a fresh renderer, so a separate run);
  *   --cell N       load the page with the parked-car and tree cells N chunks a side (dev only);
- *   --census       list the triangles each group and the five largest meshes submit, and how many
- *                  instances are in view;
+ *   --census       list the triangles each group submits, the draws each renderer file makes and how
+ *                  many instances are in view; `--census-meshes` adds the largest meshes and a row
+ *                  for every instanced mesh (thousands of lines);
+ *   --close-shots dir  PNGs of the cost views plus a close civic block and a close mid-rise street;
+ *   --order-check family  with --close-shots: each frame again into dir-reversed with that renderer file's meshes drawn in reverse order;
  *   --profile      a CPU profile of the main thread over the baseline oblique and street views;
  *   --tag name     names the files written to the out directory (ablate-name.json / .md);
  *   --traffic N    once the city has settled, stand N vehicles on its roads (dev hook fillTraffic).
@@ -166,6 +169,8 @@ const flagValues = new Set([
   '--place-reps',
   '--load-seconds',
   '--place-shots',
+  '--close-shots',
+  '--order-check',
 ]);
 const base =
   args.find((a, i) => !a.startsWith('--') && !flagValues.has(args[i - 1] ?? '')) ??
@@ -179,6 +184,9 @@ const WEBGPU = args.includes('--webgpu');
 const ABLATE = args.includes('--ablate');
 const NOAA = args.includes('--noaa');
 const CENSUS = args.includes('--census');
+const CENSUS_MESHES = args.includes('--census-meshes');
+const CLOSE_SHOTS = flag('close-shots', undefined);
+const ORDER_CHECK = flag('order-check', undefined);
 const PROFILE = args.includes('--profile');
 const RUNS = Number(flag('runs', 3));
 const TAG = flag('tag', 'run');
@@ -1447,6 +1455,36 @@ try {
       off: () => hook('showAllGroups'),
     },
   };
+  // `fam-a+b` hides every mesh the renderer files a and b added (family names are in the census).
+  for (const name of ONLY_CASES ?? []) {
+    if (!name.startsWith('fam-')) continue;
+    const fams = name.slice(4).split('+');
+    CASES[name] = {
+      on: async () => {
+        for (const f of fams) await hook('setFamilyHidden', f, true);
+      },
+      off: async () => {
+        for (const f of fams) await hook('setFamilyHidden', f, false);
+      },
+    };
+  }
+  // Gives a family's meshes room for 1,025 instances, so their matrices are read as an attribute; cannot be undone, so run it as the only case.
+  CASES['enlarge-buildings'] = {
+    on: async () => {
+      console.log('enlarged meshes', await hook('enlargeFamily', 'buildings', 1025));
+      await page.waitForTimeout(5000);
+    },
+    off: async () => {},
+  };
+  // `thin-<family>-<n>` keeps every n-th mesh of a family: draws fall, its materials stay.
+  for (const name of ONLY_CASES ?? []) {
+    const m = /^thin-(.+)-(\d+)$/.exec(name);
+    if (!m) continue;
+    CASES[name] = {
+      on: () => hook('setFamilyThinned', m[1], Number(m[2])),
+      off: () => hook('setFamilyThinned', m[1], 1),
+    };
+  }
   const stat = (xs) => {
     const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
     const sd = Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, xs.length - 1));
@@ -1455,7 +1493,79 @@ try {
   const costViews = VIEWS.filter((v) => !ONLY_VIEWS || ONLY_VIEWS.includes(v.name));
   // The renderers lay their chunks over the frames after a build; the first reads include that work, so the cost runs wait it out.
   // The renderers lay their chunks over the frames after a build; the cost runs wait it out.
-  if (ABLATE || CENSUS || PROFILE) await page.waitForTimeout(20000);
+  if (ABLATE || CENSUS || PROFILE || CLOSE_SHOTS) await page.waitForTimeout(20000);
+
+  if (CLOSE_SHOTS) {
+    // The probe views plus a close frame of the kit-heavy civic block and of a mid-rise street, at fixed cameras, for a byte comparison between builds.
+    const civic =
+      all.find((p) => p.catalogId === 'hospital') ?? all.find((p) => p.district === 'kit');
+    const midrise = standing.find((b) => byId.get(b.catalogId)?.kind === 'midrise');
+    const closeViews = [
+      ...VIEWS,
+      ...(civic
+        ? [{ name: '6-close-civic', tx: civic.x, tz: civic.z, distance: 110, yaw: 0.5, pitch: 0.6 }]
+        : []),
+      ...(midrise
+        ? [
+            {
+              name: '7-close-midrise',
+              tx: midrise.x,
+              tz: midrise.z,
+              distance: 70,
+              yaw: 0.4,
+              pitch: 0.35,
+            },
+          ]
+        : []),
+    ];
+    mkdirSync(CLOSE_SHOTS, { recursive: true });
+    // Clouds drift and waves run on the wall clock: a frame is only repeatable with the clouds out and the wave clock held.
+    await hook('setFamilyHidden', 'clouds', true);
+    await hook('pinWaterClock', 1);
+    for (const v of closeViews) {
+      await setPhase(v.night ? 0.96 : 0.5);
+      await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
+      await page.waitForTimeout(3000);
+      await dismissToasts();
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `${CLOSE_SHOTS}/${v.name}.png` });
+      if (ORDER_CHECK) {
+        // The same frame with a family hidden and with its draw order reversed, to tell what each one alone is responsible for.
+        const variant = async (name, on, off) => {
+          await on();
+          await page.waitForTimeout(700);
+          mkdirSync(`${CLOSE_SHOTS}-${name}`, { recursive: true });
+          await page.screenshot({ path: `${CLOSE_SHOTS}-${name}/${v.name}.png` });
+          await off();
+        };
+        await variant(
+          'hidden',
+          () => hook('setFamilyHidden', ORDER_CHECK, true),
+          () => hook('setFamilyHidden', ORDER_CHECK, false),
+        );
+        await variant(
+          'reversed',
+          () => hook('reverseFamilyOrder', ORDER_CHECK),
+          () => hook('reverseFamilyOrder', ORDER_CHECK),
+        );
+      }
+    }
+    if (ORDER_CHECK) {
+      // The family after every other mesh of the scene.
+      await hook('moveFamilyLast', ORDER_CHECK, true);
+      mkdirSync(`${CLOSE_SHOTS}-last`, { recursive: true });
+      for (const v of closeViews) {
+        await setPhase(v.night ? 0.96 : 0.5);
+        await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
+        await page.waitForTimeout(3000);
+        await dismissToasts();
+        await page.screenshot({ path: `${CLOSE_SHOTS}-last/${v.name}.png` });
+      }
+    }
+    await hook('setFamilyHidden', 'clouds', false);
+    await hook('pinWaterClock', null);
+    console.log('close shots in', CLOSE_SHOTS, closeViews.map((v) => v.name).join(' '));
+  }
 
   if (ABLATE) {
     const names = (ONLY_CASES ?? Object.keys(CASES)).filter((n) => n in CASES);
@@ -1531,6 +1641,23 @@ try {
       await page.waitForTimeout(2500);
       await dismissToasts();
       const rows = await hook('meshCensus');
+      const familyRows = await hook('familyCensus');
+      const projection = {};
+      const OTHERS = [
+        'builtins',
+        'houses',
+        'massing',
+        'props',
+        'garages',
+        'lotgrounds',
+        'utilitykits',
+      ];
+      for (const cell of [0, 320, 640, 1280])
+        projection[cell] = {
+          bodies: await hook('projectMerge', ['buildings'], cell, true),
+          kit: await hook('projectMerge', ['buildingkit'], cell, false),
+          others: await hook('projectMerge', OTHERS, cell, false),
+        };
       const full = await measure(30);
       await hook('setShadows', false);
       await page.waitForTimeout(700);
@@ -1571,22 +1698,27 @@ try {
         rendererTrianglesNoShadow: noShadow.triangles,
         drawCalls: full.drawCalls,
         drawCallsNoShadow: noShadow.drawCalls,
+        families: familyRows,
+        projection,
         sceneMeshes: rows.length,
         sceneTriangles: rows.reduce((a, r) => a + r.instances * r.trianglesEach, 0),
         sceneTrianglesInView: rows.reduce((a, r) => a + r.inView * r.trianglesEach, 0),
         byGroup,
-        top,
-        instancedRows: rows
-          .filter((r) => r.instanced && r.instances > 0)
-          .map((r) => [
-            r.group,
-            r.instances,
-            r.trianglesEach,
-            r.inView,
-            r.culledWhole ? 1 : 0,
-            r.castsShadow ? 1 : 0,
-            r.bufferBytes ?? 0,
-          ]),
+        // The per-mesh lists run to thousands of lines: only on request.
+        ...(CENSUS_MESHES && {
+          top,
+          instancedRows: rows
+            .filter((r) => r.instanced && r.instances > 0)
+            .map((r) => [
+              r.group,
+              r.instances,
+              r.trianglesEach,
+              r.inView,
+              r.culledWhole ? 1 : 0,
+              r.castsShadow ? 1 : 0,
+              r.bufferBytes ?? 0,
+            ]),
+        }),
         instanceBufferMB: rows.reduce((a, r) => a + (r.bufferBytes ?? 0), 0) / 1048576,
       };
       console.log('census', v.name, JSON.stringify(census[v.name]));

@@ -11,8 +11,29 @@ Back to [the index](../GROUND-TRUTHS.md).
 - [R-render-057] A layer of instances that spans the map is one InstancedMesh a kind a
   map cell, so the view and the sun's shadow square skip the cells they
   cannot show. A freed slot is hidden inside its own cell, never at the
-  origin, or the cell's bounds reach across the map.
+  origin, or the cell's bounds reach across the map. A layer is cut only
+  where the probe shows the frame fall on both cards: cells trade triangles
+  for draws, so kit parts, 0.28 million triangles, stay whole.
   — [frame-cost.md](../specs/frame-cost.md)
+- [R-render-060] Instances that share a geometry and a material share one pool: a pool is
+  keyed by what it draws, never by the name of the part it holds. Each pool
+  is a draw in each pass, about 15 µs of the page's render call, and 95 part
+  pools once drew twelve shapes on two materials.
+  — [frame-cost.md](../specs/frame-cost.md#slice-2-how-it-is-built)
+- [R-render-061] An InstancedMesh that stays in the scene holds more than 1,024 slots
+  (`CELL_MESH_FLOOR`). Three reads a smaller one's matrices as a uniform
+  array and writes it on every draw of every pass: 117 body meshes of 64
+  slots were 117 buffer writes and 1 MB a frame.
+  — [frame-cost.md](../specs/frame-cost.md#slice-2-how-it-is-built)
+- [R-render-062] No face of a kit part lies in the plane of a body face it covers: it
+  stands off by `RIBBON_BAND_HIDDEN_M` (0.02 m) or more. Where the depth
+  buffer cannot tell two faces apart (about 0.27 m at 3 km) a set
+  `renderOrder` decides, never the order meshes were made in: three sorts
+  equal depths by `renderOrder`, then mesh id, and the last drawn wins. Kit
+  parts on the body material draw before building bodies and lit parts
+  after. A band's top once lay in its roof, and each roof showed the roof or
+  the band by which mesh was made later.
+  — [frame-cost.md](../specs/frame-cost.md#slice-2-how-it-is-built)
 - [R-render-058] A renderer keeps its meshes while what they are drawn from is unchanged;
   it never takes them down and lays them again on each snapshot. Every mesh
   made again costs a new render pipeline, about 14.5 ms each in the GPU
