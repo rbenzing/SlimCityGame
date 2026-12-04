@@ -158,11 +158,20 @@ Each step is kept only if the probe shows the frame fall on both cards at 5,023 
 | 640 m | 14.4 | 30.2 | 11.1 | 19.0 | 681 |
 | 1,280 m | 15.4 | 32.6 | 8.0 | 14.9 | 499 |
 
-Two cuts are left for building draws. House parts take 21 pools: merged by shape and material first, a cell costs fewer draws, and the cut may then win on both cards. And the 117 bodies fall into 16 graphs: one mesh a graph is 56 draws to about 16 up close, with the constants moved into instance data and the GPU time checked first.
+4. **House pools by what they draw** `[R-render-060]`, kept. 21 house pools become 12: up close 389 draws to 371, overview 1,022 to 1,004. The 0.3 ms that 18 draws cost is inside the spread of a loaded machine; no view rose past it.
+5. **House parts by map cell, again**, measured on the 12 pools and not kept: fewer pools did not save the cut on the discrete card.
+
+| Cells for house parts, 12 pools | Draws up close | Integrated street / oblique / overview | Discrete street / oblique / overview |
+| ------------------------------- | -------------- | -------------------------------------- | ------------------------------------ |
+| None (kept) | 371 | 16.0 / 17.8 / 32.8 ms | 9.9 / 11.8 / 17.0 ms |
+| 640 m | 544 | 14.5 / 15.4 / 30.8 | 12.1 / 13.3 / 23.1 |
+| 1,280 m | 452 | 15.4 / 15.6 / 32.3 | 10.8 / 13.1 / 18.2 |
+
+One cut is left for building draws: the 117 bodies fall into 16 graphs, and one mesh a graph is 56 draws to about 16 up close. It needs the graphs' constants in instance data, and a body already uses 7 of its 8 vertex buffers `[R-render-055]`.
 
 BatchedMesh is ruled out: on WebGPU it issues one draw for each instance.
 
-**A tie the pools exposed** `[R-render-062]`. The band round a tier's top had its top face in the roof's plane, and three settles equal depths by which mesh was made later. Ninety-five pools hid that in a mix of roofs; fourteen turned every banded roof to the band's grey. The band's top is sunk 0.02 m, which the depth buffer resolves out to about 380 m, and past that a set draw order gives the roof to the body. Far frames are now the same whichever mesh is made first, and banded roofs are the roof's colour at every distance, where some once showed the band's.
+**A tie the pools exposed** `[R-render-062]`. The band round a tier's top had its top face in the roof's plane, and three settles equal depths by which mesh was made later. Ninety-five pools hid that in a mix of roofs; fourteen turned every banded roof to the band's grey. The band's top is sunk 0.02 m, which the depth buffer resolves out to about 380 m, and past that a set draw order gives the roof to the body. Far frames are now the same whichever mesh is made first, and banded roofs are the roof's colour at every distance, where some once showed the band's. House parts tied the same way across their pools, by mesh id, which moves when a pool grows. Each house pool now has a set order between the kit's body-material parts and the bodies (`houseRenderOrderOf`, `src/render/houses.ts`); the 7 frames are 0 px apart with the pools made in reverse or grown.
 
 ## After slice 2
 
