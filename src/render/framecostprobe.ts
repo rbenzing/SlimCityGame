@@ -67,6 +67,11 @@ const filesOfStack = (stack: string): string[] =>
 /** The renderer that owns a mesh: the first file in the stack that is not the shared slot pool (massing.ts), which makes the mesh whether it first allocated or grew; massing itself when nothing else is there. */
 function familyOfStack(stack: string): string {
   const files = filesOfStack(stack);
+  // A cell pool's meshes belong to the renderer that asked for the pool, named apart from that renderer's own meshes.
+  if (files.includes('cellpool')) {
+    const owner = files.find((f) => f !== 'massing' && f !== 'cellpool' && f !== 'vehicles');
+    if (owner) return `${owner}:cells`;
+  }
   return files.find((f) => f !== 'massing') ?? files[0] ?? 'main';
 }
 
@@ -370,6 +375,11 @@ export interface FamilyCensusRow {
   /** Instances in the drawn meshes' submissions (a drawn mesh submits all of its instances). */
   instancesDrawnMain: number;
   trianglesDrawnMain: number;
+  /** Instances and triangles the drawn shadow-pass meshes submit. */
+  instancesDrawnShadow: number;
+  trianglesDrawnShadow: number;
+  /** Meshes that are InstancedMeshes (the rest are single objects). */
+  instancedMeshes: number;
   bufferBytes: number;
 }
 
@@ -422,6 +432,9 @@ export function familyCensus(scene: THREE.Scene, camera: THREE.Camera): FamilyCe
       drawnShadow: 0,
       instancesDrawnMain: 0,
       trianglesDrawnMain: 0,
+      instancesDrawnShadow: 0,
+      trianglesDrawnShadow: 0,
+      instancedMeshes: 0,
       bufferBytes: 0,
     };
     by.set(family, row);
@@ -431,9 +444,11 @@ export function familyCensus(scene: THREE.Scene, camera: THREE.Camera): FamilyCe
     row.meshes++;
     row.instances += instances;
     row.triangles += triangles;
-    if (obj instanceof THREE.InstancedMesh)
+    if (obj instanceof THREE.InstancedMesh) {
+      row.instancedMeshes++;
       row.bufferBytes +=
         obj.instanceMatrix.array.byteLength + (obj.instanceColor?.array.byteLength ?? 0);
+    }
     const ids = materialIds.get(family) ?? new Set<number>();
     for (const m of [obj.material].flat()) ids.add(m.id);
     materialIds.set(family, ids);
@@ -457,8 +472,11 @@ export function familyCensus(scene: THREE.Scene, camera: THREE.Camera): FamilyCe
       row.instancesDrawnMain += instances;
       row.trianglesDrawnMain += triangles;
     }
-    if (obj.castShadow && shadow && (!obj.frustumCulled || shadow.intersectsObject(obj)))
+    if (obj.castShadow && shadow && (!obj.frustumCulled || shadow.intersectsObject(obj))) {
       row.drawnShadow++;
+      row.instancesDrawnShadow += instances;
+      row.trianglesDrawnShadow += triangles;
+    }
   });
   for (const row of by.values()) {
     row.materials = materialIds.get(row.family)?.size ?? 0;
