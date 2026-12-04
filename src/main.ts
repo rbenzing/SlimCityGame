@@ -2309,6 +2309,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
         ask.roadSnap,
       );
     },
+    waterAt: (x, z) => inBounds(x, z) && clientGrid.water[z * clientGrid.size + x] === 1,
     // A grid drag that reaches a road off the grid, planned by the same
     // function the tests send their batches from.
     planGridDrag: (tiles, road, profile) => {
