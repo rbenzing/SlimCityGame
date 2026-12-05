@@ -36,7 +36,12 @@ Back to [the index](../GROUND-TRUTHS.md).
   `zonedUnserved` in `src/sim/growth.ts`
 - [R-design-008] A tool preview reads back before commit: invalid tint plus a cursor-chip
   reason ("Insufficient funds", "Locked", "Overlapping items"), never a red tint
-  alone. — [ux-design.md](../ux/ux-design.md), [interaction.md](../ux/interaction.md)
+  alone. A building's ghost refused for its ground says the worker's sentence
+  for it ("Part of it would stand in water.", "Something already stands
+  here."), from `footprintBlocker` on the mirror, never "Overlapping items":
+  over a pond the ghost once said one thing and the click another. —
+  [ux-design.md](../ux/ux-design.md), [interaction.md](../ux/interaction.md);
+  `plopRefusal` in `src/app/clientgrid.ts`
 - [R-design-009] A road off the grid is previewed by the same `planSegment` its command runs,
   against the render thread's mirror of the grid and the road network, so the
   ghost and the command never disagree about what may be laid. A motorway
