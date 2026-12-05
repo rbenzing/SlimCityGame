@@ -247,7 +247,7 @@ import { PLACEMENT_REFUSALS } from '../shared/placement';
 import { BuildingRegistry, settleBuildingDelta, standingTiles } from './buildings';
 import { gridFootprintOverlapsFramed, kerbFrameRefusal } from '../world/kerbframe';
 import { platSourceOf } from '../world/plat';
-import { computeDemand, housingRoom, jobRoom } from './demand';
+import { commerceSupported, computeDemand, housingRoom, jobRoom } from './demand';
 import { GrowthSystem, levelReadTile, schoolsMissingAt, type GrowthSupply } from './growth';
 import { gridKerbSurroundings } from './kerbsurroundings';
 import { ServiceSim, nearestRoadTile, openSpaceOf } from './services';
@@ -1111,7 +1111,11 @@ class SimWorld implements WorkerSim {
       this.stats.milestoneLevel,
       t,
       this.supply,
-      { ...jobRoom(demandInput), res: housingRoom(demandInput) },
+      {
+        ...jobRoom(demandInput),
+        res: housingRoom(demandInput),
+        comSupported: commerceSupported(demandInput),
+      },
       // The stalls the streets paint, which a car park counts toward its code.
       () => gridKerbSurroundings(g, this.network.getNodes(), (id) => this.profileForId(id)),
     );
