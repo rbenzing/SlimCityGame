@@ -1640,13 +1640,13 @@ describe('CursorChip payload (UI-SPEC §6)', () => {
     expect(previews.at(-1)?.invalidReason).toBe('Overlapping items');
   });
 
-  it('an off-map plop footprint reports "Overlapping items"', () => {
+  it('an off-map plop footprint says it would stand off the map', () => {
     const { env, previews } = makeEnv();
     const tm = new ToolManager(env);
     tm.setTool('plop.long-shed');
     tm.pointerMove(255, 0, -1);
     expect(previews.at(-1)?.valid).toBe(false);
-    expect(previews.at(-1)?.invalidReason).toBe('Overlapping items');
+    expect(previews.at(-1)?.invalidReason).toBe(PLACEMENT_REFUSALS.offMap);
   });
 
   it('zone and bulldoze tools are never locked or over-budget (zero cost, no unlockMilestone)', () => {

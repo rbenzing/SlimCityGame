@@ -44,7 +44,13 @@ import { runsAlongZ, type BridgeDeckTile } from '../render/bridges';
 import type { PlacedWall } from '../render/soundwalls';
 import { soundWallsAt, type SoundWallReader } from '../shared/soundwallsites';
 import { PLACEMENT_NEEDS, PLACEMENT_REFUSALS } from '../shared/placement';
-import { frontingTurns, frontTouchesStreet, touchesStreet, type FrontingTurn } from '../world/grid';
+import {
+  footprintBlocker,
+  frontingTurns,
+  frontTouchesStreet,
+  touchesStreet,
+  type FrontingTurn,
+} from '../world/grid';
 import { deriveRoadFootprint } from '../world/freeroads';
 import { gridFootprintOverlapsFramed, kerbFrameAt, type KerbFrameResult } from '../world/kerbframe';
 import { platSourceOf, type KerbSource } from '../world/plat';
@@ -1205,6 +1211,7 @@ export class ClientGridMirror {
   ): boolean {
     return (
       this.isFreeForPlop(tiles) &&
+      footprintBlocker(this, tiles) === null &&
       !this.overlapsFramed(tiles) &&
       this.placeRefusal(entry, tiles, rotation) === null
     );
@@ -1217,6 +1224,8 @@ export class ClientGridMirror {
     rotation: 0 | 1 | 2 | 3,
   ): string | null {
     if (this.overlapsFramed(tiles)) return PLACEMENT_REFUSALS.occupied;
+    const blocker = footprintBlocker(this, tiles);
+    if (blocker !== null) return PLACEMENT_REFUSALS[blocker];
     return this.isFreeForPlop(tiles) ? this.placeRefusal(entry, tiles, rotation) : null;
   }
 
