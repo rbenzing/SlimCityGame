@@ -828,6 +828,46 @@ Not done: the discrete card, `--cell 16` (cars one pool, measured), `--cases bas
 
 Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --census --profile --profile-views 3-overview,2-oblique --cases <list> --runs 3 --tag <t> --out <dir>`; `--drift 3-overview` shows the demotion; `--exact` and `--case-wait ms` order a case list; dev hooks added: `setSunCasts`, `postActive` (`src/main.ts`), `<owner>:cells` families and shadow-pass instance and triangle counts in `framecostprobe.ts`.
 
+## Slice 3a: page work that loses nothing
+
+5,023 standing (`--buildings 13700`), settled, sim paused, WebGPU, 1280x800, overview and oblique, mean of 3 runs (6 reads), `--profile` in the same page. States: A before (68789571), B step 1 (0200311a), C steps 1 and 2 (7f5fa383). Another project's vitest was still running (CPU 28 to 38% at the start), and the profile columns are inclusive time per frame from one 150-frame profile, so read them as relative only.
+
+| Card       | State | View       | frame ms (sd) | render call ms | GPU ms | draws | upload MB | setPipeline ms | updateMatrixWorld ms |
+| ---------- | ----- | ---------- | ------------- | -------------- | ------ | ----- | --------- | -------------- | -------------------- |
+| integrated | A     | 3-overview | 32.0 (0.1)    | 31.2           | 23.1   | 1,004 | 1.21      | 9.3            | 1.6                  |
+| integrated | A     | 2-oblique  | 16.7 (0.2)    | 15.7           | 8.3    | 504   | 1.21      | 1.3            | 1.4                  |
+| integrated | B     | 3-overview | 31.8 (0.1)    | 30.6           | 22.9   | 1,004 | 0.07      | 0.3            | 1.4                  |
+| integrated | B     | 2-oblique  | 16.5 (0.1)    | 15.2           | 7.9    | 504   | 0.07      | 0.5            | 1.3                  |
+| integrated | C     | 3-overview | 31.5 (0.9)    | 29.2           | 22.9   | 1,004 | 0.07      | 0.3            | 1.6                  |
+| integrated | C     | 2-oblique  | 16.6 (0.1)    | 15.4           | 7.9    | 504   | 0.07      | 0.5            | 1.3                  |
+| discrete   | A     | 3-overview | 15.0 (1.2)    | 14.3           | 9.5    | 1,004 | 1.21      | 0.0            | 1.3                  |
+| discrete   | A     | 2-oblique  | 9.8 (0.9)     | 9.2            | 4.4    | 504   | 1.21      | 0.0            | 1.1                  |
+| discrete   | B     | 3-overview | 14.3 (0.8)    | 13.6           | 9.0    | 1,004 | 0.07      | 0.0            | 1.2                  |
+| discrete   | B     | 2-oblique  | 9.3 (0.7)     | 8.7            | 4.2    | 504   | 0.07      | 0.0            | 1.1                  |
+| discrete   | C     | 3-overview | 15.1 (1.4)    | 14.1           | 8.3    | 1,004 | 0.07      | 0.0            | 1.3                  |
+| discrete   | C     | 2-oblique  | 9.5 (0.4)     | 8.9            | 4.0    | 504   | 0.07      | 0.0            | 1.3                  |
+
+**Step 1, kept: moving vehicle meshes hold 1,025 slots.** The 3 vehicle and 6 service-vehicle meshes held 1,024, so three read their matrices as a uniform array and wrote it for every draw of every pass: 1.21 MB a frame with the sim paused (6 x 64 KB x 2 passes = 0.79 MB service, 3 x 64 KB x 2 = 0.39 MB vehicles; hiding each family freed 0.77 and 0.38 MB). Now 0.07 MB. The frame falls on both cards (integrated 0.2 ms in each view, discrete 0.7 and 0.5 ms), but far short of the 4.3 ms ceiling of the vehicles group: most of that ceiling is not the uploads.
+
+**Step 2, reverted: `matrixAutoUpdate = false` on static meshes.** `updateMatrixWorld` did not fall (1.4 to 1.6 ms overview): three still walks every object, and composing the matrices was the small part. The integrated frame moved 0.3 ms down in the overview (inside its sd of 0.9) and 0.1 ms up in the oblique; the discrete frame rose in both views (14.3 to 15.1 and 9.3 to 9.5). Under the rule (falls on integrated, does not rise on discrete) it is reverted by a new commit.
+
+**Step 3, not built: pipeline switches** (`--pipes`, one frame, integrated; the probe's wrapper slows the frame, so counts only):
+
+| View       | Pass   | draws | setPipeline | distinct pipelines |
+| ---------- | ------ | ----- | ----------- | ------------------ |
+| 3-overview | shadow | 165   | 107         | 79                 |
+| 3-overview | main   | 825   | 295         | 123                |
+| 2-oblique  | shadow | 182   | 112         | 83                 |
+| 2-oblique  | main   | 308   | 166         | 111                |
+| 1-street   | shadow | 137   | 86          | 58                 |
+| 1-street   | main   | 220   | 128         | 75                 |
+
+Three sorts opaque draws by renderOrder, material id, then depth. The extra switches are the same material over different vertex layouts, interleaved by depth. Grouping by layout would change the draw order among meshes of one renderOrder, which settles coplanar ties, so it needs its own frame comparison; the ceiling is under 200 sets of about 12 µs. Not tried.
+
+**Running sim:** at 7f5fa383, `sim-cost.mjs --churn --runs 1 --speeds 1 --seconds 10`, integrated: 0.0 pipelines made a second (one window read 0.15), 14.1 ms mean frame, no page errors. The 7 close-shot frames of the overview, oblique, street, night, water and two close views were byte-identical between A and C.
+
+Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --views 3-overview,2-oblique --cases base --runs 3 --profile --profile-views 3-overview,2-oblique --tag <t> --out <dir>` at each state, `--pipes` for the counts.
+
 ## Files
 
 `ablate-<tag>.json` and `.md` (all cases, per view, with spreads), `census-<tag>.json` (triangles by group and mesh, all views), `profile-<tag>.json` (main-thread profile), `result-<tag>.json` and `.md` (the probe's standard report for the run, including the empty-map baseline and the first city read). Tags: `integrated`, `discrete`, `noaa-integrated`, `noaa-discrete`, `scale-500`, `scale-1500`, `scale-6000`. Re-run: `node tools/probes/frame-budget.mjs http://localhost:5173 --webgpu --buildings 3000 --out tools/probes/framecost --ablate --census --profile --tag <name>`.
