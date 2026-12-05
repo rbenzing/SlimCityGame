@@ -17,7 +17,7 @@ How to use it:
 | Roads: junctions, signs, ramps         | [roads-junctions.md](truths/roads-junctions.md) | 35  | `R-roads-029–036, 056, 061–067, 070–075, 078, 079, 083–086, 093–095, 097, 098, 100, 101` |
 | Roads: markings and kerb parking       | [roads-markings.md](truths/roads-markings.md) | 13    | `R-roads-044–050, 068, 069, 087, 089–091` |
 | Roads: rail, tram and transit          | [roads-transit.md](truths/roads-transit.md)   | 12    | `R-roads-007, 008, 011–014, 037–039, 082, 088, 096` |
-| World: grid and simulation core        | [world-grid.md](truths/world-grid.md)         | 26    | `R-world-001–006, 019–024, 027, 030–035, 049–054, 069` |
+| World: grid and simulation core        | [world-grid.md](truths/world-grid.md)         | 27    | `R-world-001–006, 019–024, 027, 030–035, 049–054, 069, 073` |
 | World: growth and population           | [world-growth.md](truths/world-growth.md)     | 36    | `R-world-007–018, 025, 026, 028, 029, 036, 043–048, 055–063, 065–068` |
 | World: lots and parcels                | [world-lots.md](truths/world-lots.md)         | 10    | `R-world-037–042, 064, 070–072`      |
 | Utilities and services                 | [services.md](truths/services.md)             | 44    | `R-services-001` to `R-services-044` |
