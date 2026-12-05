@@ -64,7 +64,6 @@ import { parksInGarage, PODIUM_OVERHANG_M } from '../shared/garage';
 import { isDenseLotEntry } from '../shared/parkingcode';
 import { isFarmEntry } from './archetypes';
 import type { KerbSurroundings } from '../shared/kerblayout';
-import { holdStill } from './staticmesh';
 
 // ---------------------------------------------------------------------------
 // computeSetbacks (pure)
@@ -406,7 +405,7 @@ export class InstancedSlotPool {
     if (this.geometry.getAttribute('vehicleRegion')) {
       this.geometry.setAttribute('vehicleInstanceTint', mesh.instanceColor);
     }
-    return holdStill(mesh);
+    return mesh;
   }
 
   private grow(): void {

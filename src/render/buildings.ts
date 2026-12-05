@@ -96,7 +96,6 @@ import {
 } from './facade';
 import { PLINTH_TOP } from './plotground';
 import { CELL_MESH_FLOOR } from './cellpool';
-import { holdStill } from './staticmesh';
 
 /**
  * A body mesh starts at the floor of the cell pools: three reads a mesh of
@@ -921,7 +920,6 @@ export class BuildingInstancer {
     mesh.receiveShadow = true;
     const colorArray = new Float32Array(capacity * 3).fill(1);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(colorArray, 3);
-    holdStill(mesh);
     return { mesh, body, tier };
   }
 

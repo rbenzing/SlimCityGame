@@ -24,7 +24,6 @@
 import * as THREE from 'three';
 import { uniform } from 'three/tsl';
 import { nightBodyMaterial } from './nightlook';
-import { holdStill } from './staticmesh';
 import { BuildingState } from '../shared/types';
 import type { BuildingCatalogEntry, BuildingDelta, BuildingInstance } from '../shared/types';
 import { CHUNK_TILES, CHUNKS_PER_SIDE, TILE_METERS } from '../shared/constants';
@@ -792,7 +791,6 @@ export class LotRenderer {
       const mesh = new THREE.Mesh(geometry, this.material);
       mesh.receiveShadow = true;
       mesh.visible = this.visible;
-      holdStill(mesh);
       this.scene.add(mesh);
       chunk.mesh = mesh;
     }

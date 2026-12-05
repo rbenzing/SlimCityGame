@@ -238,7 +238,6 @@ import {
   type KerbRamp,
 } from '../shared/kerbramps';
 import { cutKerbRamps } from './kerbrampmesh';
-import { holdStill } from './staticmesh';
 
 /**
  * Where a tile's planned lines sit at ONE end of its run, parallel to the
@@ -10216,7 +10215,6 @@ export class RoadMeshRenderer {
     const mesh = new THREE.Mesh(geometry, this.material);
     mesh.receiveShadow = true; // pavement takes cast shadows from cars/lamps/buildings
     mesh.userData['underground'] = 'road';
-    holdStill(mesh);
     chunk.mesh = mesh;
     this.scene.add(mesh);
   }

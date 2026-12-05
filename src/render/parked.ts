@@ -70,7 +70,6 @@ import { materialUnit } from './palette';
 import { pushConformingPolygon, pushConformingQuad, pushConformingTurnedQuad } from './groundquad';
 import { carParkShape, type CarBody } from '../shared/carparkshape';
 import { roundedRect, type CornerRadii } from '../shared/roundedoutline';
-import { holdStill } from './staticmesh';
 
 // ---------------------------------------------------------------------------
 // Tunables
@@ -1633,7 +1632,6 @@ export class ParkedCarRenderer {
     geometry.computeVertexNormals(); // Lambert lighting needs normals (flat +Y apron)
     const mesh = new THREE.Mesh(geometry, this.stripeMaterial);
     mesh.receiveShadow = true; // apron takes the parked cars' shadows
-    holdStill(mesh);
     this.scene.add(mesh);
     this.buildingStripes.set(building.id, mesh);
   }

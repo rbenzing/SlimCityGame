@@ -16,7 +16,6 @@ import { uniform } from 'three/tsl';
 import { nightBodyMaterial, nightTintNode } from './nightlook';
 import { materialUnit } from './palette';
 import type { MapData, TilePoint } from '../shared/types';
-import { holdStill } from './staticmesh';
 import {
   CHUNK_TILES,
   CHUNKS_PER_SIDE,
@@ -568,7 +567,7 @@ export class TerrainRenderer {
     mesh.castShadow = false;
     // The ground stays solid underground: it is what the pipes run under.
     mesh.userData['underground'] = 'keep';
-    return holdStill(mesh);
+    return mesh;
   }
 
   private makeChunkGeometry(cx: number, cz: number): THREE.BufferGeometry {
@@ -633,7 +632,7 @@ export class TerrainRenderer {
     mesh.userData['underground'] = 'keep';
     mesh.receiveShadow = true;
     mesh.castShadow = false;
-    return holdStill(mesh);
+    return mesh;
   }
 
   /**

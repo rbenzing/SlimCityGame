@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { CHUNK_TILES, INSTANCE_CELL_CHUNKS, TILE_METERS } from '../shared/constants';
-import { holdStill } from './staticmesh';
 
 /**
  * The uniform block limit WebGPU grants a device that asks for no more
@@ -58,7 +57,7 @@ export class InstanceSlots {
     const mesh = this.build(capacity);
     mesh.count = 0;
     mesh.visible = false; // empty until finalize() says otherwise
-    return holdStill(mesh);
+    return mesh;
   }
 
   allocate(): number {
