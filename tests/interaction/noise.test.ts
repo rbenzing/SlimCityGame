@@ -11,6 +11,7 @@ import {
 import { soundWallPrice } from '../../src/shared/soundwall';
 import { FieldId, RoadTier, type Command } from '../../src/shared/types';
 import {
+  assignVolume,
   catalog,
   initialized,
   initializedAtMilestone5,
@@ -127,8 +128,12 @@ describe('road noise: a busy road is loud and a quiet one is not', () => {
       { kind: 'placeBuilding', catalogId: 'com-low-1', x: 120, z: 101, rotation: 0 },
     ]);
     // 24 ticks: several %4==3 emission slots and %4==1 Noise diffusion slots,
-    // while staying under growth's 3-pass abandonment horizon (tick 30).
-    h.ticks(24);
+    // while staying under growth's 3-pass abandonment horizon (tick 30). One
+    // home sends too few trips in that time to make the road busy, so its
+    // day's traffic is assigned once the road is in the graph.
+    h.ticks(2);
+    assignVolume(h, RoadTier.Highway, 100);
+    h.ticks(22);
     expect(h.ackFor(1)!.ok).toBe(true);
 
     h.sim.handleMessage({ type: 'requestField', field: FieldId.Noise });
@@ -168,7 +173,9 @@ describe('a sound wall along a busy motorway', () => {
       { kind: 'placeBuilding', catalogId: 'res-low-1', x: 100, z: 101, rotation: 0 },
       { kind: 'placeBuilding', catalogId: 'com-low-1', x: 120, z: 101, rotation: 0 },
     ]);
-    h.ticks(24);
+    h.ticks(2);
+    assignVolume(h, RoadTier.Highway, 100);
+    h.ticks(22);
     expect(h.ackFor(1)!.ok).toBe(true);
     h.sim.handleMessage({ type: 'requestField', field: FieldId.Noise });
     return { h, noise: latestNoiseField(h)! };

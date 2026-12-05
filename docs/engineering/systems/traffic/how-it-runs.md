@@ -26,8 +26,8 @@ Inside `TrafficSystem.tick`:
   `speedMps * TICK_SECONDS`, clamped by a headway check against whatever else
   shares its segment.
 - `tripsForTick(population, tickNo)` sets the trip budget for this tick: a
-  population-scaled ceiling (`BASE_TRIPS_PER_TICK` plus up to
-  `POP_TRIPS_SPAN` more as population approaches `POP_FULL_TRAFFIC`)
+  population-scaled ceiling (`FULL_TRIPS_PER_TICK` times
+  `population / POP_FULL_TRAFFIC`, capped at 1, none for an empty town)
   multiplied by a rush-hour activity curve that floors at
   `NIGHT_ACTIVITY_FLOOR` overnight (see [traffic-model.md](../../../world-sim/traffic-model.md) for the
   curve's shape) — at most 10 trips a tick even for a full city at rush hour.
