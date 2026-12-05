@@ -27,7 +27,9 @@ and one centred on 17:30 with σ = 2) riding a 0.4 daytime plateau between
 completely dead. Concurrent cosmetic vehicles are separately capped at
 `round(0.35 × live road tile count)`, no more than the fixed vehicle pool
 size, and no more than `PEAK_DRIVING_SHARE` (16%) of the population: a town
-of 48 shows at most 7 cars, one of 1,150 at most 184. US travel surveys put
+of 48 starts no car while 7 are out, one of 1,150 none while 184 are. A car
+already driving finishes its trip, so a town that loses people may hold a
+car or two over the share until they arrive. US travel surveys put
 roughly 5% to 16% of people on the road at the busiest moment, a figure
 derived here, not published: 2.28 trips a person a day (NHTS 2022, by way
 of an FHWA brief), 8% to 12% of a day's traffic in the busiest hour (the

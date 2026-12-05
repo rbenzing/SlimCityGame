@@ -233,8 +233,8 @@ Back to [the index](../GROUND-TRUTHS.md).
   river. — [map-generation.md](../specs/map-generation.md)
 - [R-world-073] Traffic comes from the people who live in the town. The trips a tick
   starts scale with its population, with no floor for a town with no one in
-  it, and the cars on the road at once are at most `PEAK_DRIVING_SHARE`
-  (16%) of its people, so a congested road is one many residents use. A
+  it, and a car starts only while fewer than `PEAK_DRIVING_SHARE` (16%) of
+  its people are on the road, so a congested road is one many residents use. A
   town of 300 once started 57% of the trips of one of 2,000, and a town of
   48 showed 24 cars, half its people. —
   [traffic-model.md](../world-sim/traffic-model.md); `tripsForTick` and
