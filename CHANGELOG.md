@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.109.1](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.0...slimcity-v1.109.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **tools:** the placement ghost says the worker's reason for its ground ([f8aaf02](https://github.com/rbenzing/SlimCityGame/commit/f8aaf029075c63b6e4c64f0d222c3a1f1fe747ad))
+
 ## [1.109.0](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.108.5...slimcity-v1.109.0) (2026-12-05)
 
 
