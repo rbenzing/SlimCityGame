@@ -18,6 +18,7 @@ const KINDS = ['water-tower', 'police-station', 'fire-station-district', 'high-s
 /** A strip of water on the row beside the road at x 6..25 (a footprint at PARTIAL_X is part on it), and a pond block clear of it. */
 const PARTIAL_X = 12;
 const POND_X = 30;
+const STEEP_X = 120;
 
 function mapWithWater() {
   const map = flatMap();
@@ -26,6 +27,11 @@ function mapWithWater() {
   };
   for (let x = 6; x < 26; x++) wet(x, ROAD_Z - 1);
   for (let z = ROAD_Z - 10; z < ROAD_Z; z++) for (let x = POND_X; x < POND_X + 8; x++) wet(x, z);
+  // A chequerboard of 20 m steps: no footprint or slide in it stands on level ground.
+  for (let z = ROAD_Z - 24; z < ROAD_Z; z++) {
+    for (let x = STEEP_X - 8; x < STEEP_X + 14; x++)
+      map.height[z * MAP_SIZE + x] = (x + z) % 2 ? 25 : 5;
+  }
   return map;
 }
 
@@ -52,6 +58,7 @@ const CASES: Case[] = [
   { name: 'wholly on water', x: POND_X },
   { name: 'on a road tile', x: 60, onRoad: true },
   { name: 'on another building', x: 90, occupied: true },
+  { name: 'on steep ground', x: STEEP_X },
 ];
 
 interface Said {

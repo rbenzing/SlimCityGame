@@ -2514,7 +2514,7 @@ export class ToolManager {
             ? PLACEMENT_REFUSALS[kerbRefusal]
             : geometryOk
               ? (this.env.placeRefusal?.(entry.id, tiles, rotation) ?? judged.invalidReason)
-              : judged.invalidReason
+              : PLACEMENT_REFUSALS.offMap
           : judged.invalidReason;
       this.env.onPreview({
         tiles,
