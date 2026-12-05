@@ -14,22 +14,30 @@ residential buildings and its destination list from active
 commercial/industrial buildings, and sampling no-ops when either list is
 empty.
 
-**Trip volume ties to people and to the time of day.** The trips attempted
-each tick are
-`round( rushHourActivity(hour) × (5 + 5 · min(1, population / 2000)) )` —
-a baseline of 5 trips/tick that a lone active neighbourhood still
-generates, rising to 10 as the city's population approaches 2,000 and
-beyond (population only adds on top of the baseline, so a small but active
-town still shows daytime traffic while a metropolis at rush hour spawns
-markedly more). `rushHourActivity(hour)` is a pure function of the visual
-clock's hour: two commute peaks (a Gaussian centred on 8:00 with σ = 1.5,
+**Trip volume ties to people and to the time of day** `[R-world-073]`. The
+trips started each tick are
+`rushHourActivity(hour) × 10 × min(1, population / 2000)`, the fraction
+carried from tick to tick with no random draw, so a town of 100 starts a
+trip every few ticks at rush hour and a city of 2,000 or more starts 10.
+There is no floor: a town with no one in it sends no one out, where a
+baseline of 5 trips a tick once filled a hamlet's streets like a town's.
+`rushHourActivity(hour)` is a pure function of the visual clock's hour: two commute peaks (a Gaussian centred on 8:00 with σ = 1.5,
 and one centred on 17:30 with σ = 2) riding a 0.4 daytime plateau between
 7:00 and 20:00, dropping to a 0.04 overnight floor so a city is never
 completely dead. Concurrent cosmetic vehicles are separately capped at
-`round(0.35 × live road tile count)`, clamped between 24 and the fixed
-vehicle pool size, so a tiny town's handful of roads can never fill the
-whole pool into a visual gridlock, and a bigger road network carries more
-cars at the same rush-hour intensity. Assigned volume itself decays by half
+`round(0.35 × live road tile count)`, no more than the fixed vehicle pool
+size, and no more than `PEAK_DRIVING_SHARE` (16%) of the population: a town
+of 48 starts no car while 7 are out, one of 1,150 none while 184 are. A car
+already driving finishes its trip, so a town that loses people may hold a
+car or two over the share until they arrive. US travel surveys put
+roughly 5% to 16% of people on the road at the busiest moment, a figure
+derived here, not published: 2.28 trips a person a day (NHTS 2022, by way
+of an FHWA brief), 8% to 12% of a day's traffic in the busiest hour (the
+urban design-hour factor, [TxDOT Roadway Design Manual
+4.3.1](https://www.txdot.gov/manuals/des/rdw/chapter-4--basic-design-criteria/4-3-traffic-characteristics/4-3-1-traffic-volume.html)),
+and a trip of 15 to 35 minutes. The cap takes the top of that range, the
+player's choice. There is no floor of 24 cars any more: a hamlet's roads
+stay as quiet as its people make them. Assigned volume itself decays by half
 once per game day, so an edge's congestion reading tracks recent traffic
 rather than an ever-accumulating total.
 

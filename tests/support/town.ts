@@ -617,7 +617,7 @@ export function townSteps(): TownStep[] {
  * so, and this leaves room for farms to level, with their construction done,
  * and trash to pile up where no truck reaches.
  */
-export const GROW_TICKS = 2200;
+export const GROW_TICKS = 2800;
 
 export interface BuiltTown {
   h: Harness;

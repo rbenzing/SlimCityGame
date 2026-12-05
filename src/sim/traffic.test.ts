@@ -2,14 +2,12 @@ import { describe, it, expect } from 'vitest';
 import {
   TrafficSystem,
   TRIPS_PER_TICK,
-  BASE_TRIPS_PER_TICK,
+  FULL_TRIPS_PER_TICK,
   MIN_HEADWAY_M,
-  POP_TRIPS_SPAN,
   POP_FULL_TRAFFIC,
   NIGHT_ACTIVITY_FLOOR,
   SPEED_JITTER_MIN,
   SPEED_JITTER_SPAN,
-  VEHICLE_DENSITY_MIN_CAP,
   VEHICLES_PER_ROAD_TILE,
   dayHourFromTick,
   isCardinallyAdjacent,
@@ -112,7 +110,7 @@ function makePath(points: TilePoint[], edges: number[]): PathResult {
   return { nodes: [], edges, points, cost: 0 };
 }
 
-function makeEdge(id: number, tier: RoadTier, length = 0): GraphEdge {
+function makeEdge(id: number, tier: RoadTier, length = 100): GraphEdge {
   return { id, a: 0, b: 0, tier, tiles: [], length, volume: 0 };
 }
 
@@ -614,13 +612,12 @@ describe('TrafficSystem vehicle slot pool', () => {
         Array.from({ length: 101 }, (_, i) => ({ x: i, z: from.z })),
         [1],
       );
-    // A tiny network (20 road tiles) -> vehicleDensityCap(20) clamps to the
-    // documented floor, VEHICLE_DENSITY_MIN_CAP, well under MAX_VEHICLES.
+    // A tiny network (20 road tiles) -> vehicleDensityCap(20) is 7, well under MAX_VEHICLES.
     const network = createFakeNetwork((from) => laneFor(from), [makeEdge(1, RoadTier.TwoLane, 20)]);
     const sys = new TrafficSystem(createSeededRng(99), network);
 
     const expectedCap = vehicleDensityCap(20);
-    expect(expectedCap).toBe(VEHICLE_DENSITY_MIN_CAP);
+    expect(expectedCap).toBe(Math.round(20 * VEHICLES_PER_ROAD_TILE));
     expect(expectedCap).toBeLessThan(MAX_VEHICLES);
 
     const origins = Array.from({ length: 10 }, (_, k) => ({ x: 0, z: k }));
@@ -643,12 +640,19 @@ describe('TrafficSystem vehicle slot pool', () => {
 // ---------------------------------------------------------------------------
 
 describe('vehicleDensityCap (§6.20 #2 pure density-cap function)', () => {
-  it('clamps to VEHICLE_DENSITY_MIN_CAP for a tiny or empty road network', () => {
-    expect(vehicleDensityCap(0)).toBe(VEHICLE_DENSITY_MIN_CAP);
-    expect(vehicleDensityCap(10)).toBe(VEHICLE_DENSITY_MIN_CAP);
+  it('allows no cars on no road, with no floor under a small network', () => {
+    expect(vehicleDensityCap(0)).toBe(0);
+    expect(vehicleDensityCap(10)).toBe(Math.round(10 * VEHICLES_PER_ROAD_TILE));
   });
 
-  it('scales proportionally to road tile count once it exceeds the floor', () => {
+  it('caps at PEAK_DRIVING_SHARE of the population: 7 cars for 48 people, 184 for 1,150, none for nobody', () => {
+    expect(vehicleDensityCap(10_000, 48)).toBe(7);
+    expect(vehicleDensityCap(10_000, 1150)).toBe(184);
+    expect(vehicleDensityCap(10_000, 0)).toBe(0);
+    expect(vehicleDensityCap(100, 100_000)).toBe(Math.round(100 * VEHICLES_PER_ROAD_TILE));
+  });
+
+  it('scales proportionally to road tile count', () => {
     expect(vehicleDensityCap(200)).toBe(Math.round(200 * VEHICLES_PER_ROAD_TILE));
     expect(vehicleDensityCap(500)).toBe(Math.round(500 * VEHICLES_PER_ROAD_TILE));
   });
@@ -929,7 +933,10 @@ describe('TrafficSystem determinism', () => {
     // sampled (`to` can't be used directly here since it's fixed
     // at (0,0) and rarely adjacent to `from`).
     const buildNetwork = () =>
-      createFakeNetwork((from) => makePath([from, { x: from.x + 1, z: from.z }], []), []);
+      createFakeNetwork(
+        (from) => makePath([from, { x: from.x + 1, z: from.z }], []),
+        [makeEdge(1, RoadTier.TwoLane)],
+      );
 
     const sysA = new TrafficSystem(createSeededRng(1), buildNetwork());
     const sysB = new TrafficSystem(createSeededRng(2), buildNetwork());
@@ -967,16 +974,78 @@ describe('trip-volume model (people + work rhythm)', () => {
     }
   });
 
-  it('tripsForTick keeps a population-independent baseline at rush hour, adds more for a big city, and drops to 0 overnight', () => {
-    // Morning peak (activity 1): baseline at pop 0, saturating to BASE+SPAN.
-    expect(tripsForTick(0, 2300)).toBe(BASE_TRIPS_PER_TICK); // lone active town still has commuters
-    expect(tripsForTick(POP_FULL_TRAFFIC, 2300)).toBe(BASE_TRIPS_PER_TICK + POP_TRIPS_SPAN); // full city
-    expect(tripsForTick(POP_FULL_TRAFFIC, 2300)).toBeGreaterThan(tripsForTick(0, 2300));
-    // 03:00 -> essentially no new trips, whatever the size.
-    expect(tripsForTick(0, 1800)).toBe(0);
-    expect(tripsForTick(POP_FULL_TRAFFIC, 1800)).toBe(0);
-    // Deterministic.
-    expect(tripsForTick(800, 2300)).toBe(tripsForTick(800, 2300));
+  it('tripsForTick starts no trip for an empty town and the full rate for a city of POP_FULL_TRAFFIC', () => {
+    for (let t = 0; t < 2400; t += 1) expect(tripsForTick(0, t)).toBe(0);
+    expect(tripsForTick(POP_FULL_TRAFFIC, 2300)).toBe(FULL_TRIPS_PER_TICK); // 08:00, activity 1
+    expect(tripsForTick(5 * POP_FULL_TRAFFIC, 2300)).toBe(FULL_TRIPS_PER_TICK); // no growth past it
+  });
+
+  it('tripsForTick scales with population and carries the fraction without a random draw', () => {
+    const sumOver = (pop: number, from: number, ticks: number): number => {
+      let sum = 0;
+      for (let t = from; t < from + ticks; t += 1) sum += tripsForTick(pop, t);
+      return sum;
+    };
+    // Rush hour 07:00-09:00 (ticks 2200-2400): activity near 1, so the rate is 10 x pop / 2000.
+    const expected = (pop: number): number => {
+      let sum = 0;
+      for (let t = 2200; t < 2400; t += 1) {
+        sum +=
+          FULL_TRIPS_PER_TICK * (pop / POP_FULL_TRAFFIC) * rushHourActivity(dayHourFromTick(t));
+      }
+      return sum;
+    };
+    for (const pop of [50, 300, 1000, POP_FULL_TRAFFIC]) {
+      expect(Math.abs(sumOver(pop, 2200, 200) - expected(pop))).toBeLessThanOrEqual(3);
+    }
+    // A town of 300 starts 15% of the trips of one of 2,000, not 57%.
+    expect(sumOver(300, 2200, 200) / sumOver(POP_FULL_TRAFFIC, 2200, 200)).toBeCloseTo(0.15, 2);
+    // Same tick, same population: same answer, and over a whole day the overnight trickle still totals its share.
+    expect(sumOver(300, 0, 2400)).toBe(sumOver(300, 0, 2400));
+    expect(sumOver(POP_FULL_TRAFFIC, 1800, 100)).toBeGreaterThan(0); // 03:00 floor of 0.4 a tick is carried, not rounded away
+    expect(sumOver(POP_FULL_TRAFFIC, 1800, 100)).toBeLessThanOrEqual(41);
+  });
+
+  it('never has more cosmetic cars on the road than PEAK_DRIVING_SHARE of the town, at any size of road network', () => {
+    const laneFor = (from: TilePoint): PathResult =>
+      makePath(
+        Array.from({ length: 101 }, (_, i) => ({ x: i, z: from.z })),
+        [1],
+      );
+    const network = createFakeNetwork(
+      (from) => laneFor(from),
+      [makeEdge(1, RoadTier.TwoLane, MAX_VEHICLES * 3)],
+    );
+    const sys = new TrafficSystem(createSeededRng(5), network);
+    const origins = Array.from({ length: 64 }, (_, k) => ({ x: 0, z: k }));
+    const destinations = Array.from({ length: 64 }, (_, k) => ({ x: 100, z: k }));
+    for (let t = 2000; t < 2400; t += 1) {
+      sys.tick({ origins, destinations, tickNo: t, population: 250 });
+      expect(countActiveSlots(sys.vehicleBuffer)).toBeLessThanOrEqual(40);
+    }
+    expect(countActiveSlots(sys.vehicleBuffer)).toBe(40);
+  });
+
+  it('starts no trip and no car for a town of nobody', () => {
+    const path = makePath(
+      [
+        { x: 0, z: 0 },
+        { x: 1, z: 0 },
+      ],
+      [11],
+    );
+    const network = createFakeNetwork(() => path, [makeEdge(11, RoadTier.TwoLane)]);
+    const sys = new TrafficSystem(createSeededRng(3), network);
+    for (let t = 2200; t < 2400; t += 1) {
+      sys.tick({
+        origins: [{ x: 0, z: 0 }],
+        destinations: [{ x: 1, z: 0 }],
+        tickNo: t,
+        population: 0,
+      });
+    }
+    expect(network.addVolumeCalls.length).toBe(0);
+    expect(countActiveSlots(sys.vehicleBuffer)).toBe(0);
   });
 
   it('generates far more trips at a rush-hour tick than an overnight tick for the same city', () => {
