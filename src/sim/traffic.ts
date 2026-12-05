@@ -228,20 +228,21 @@ export function truncateToAdjacentChain(points: readonly TilePoint[]): TilePoint
 // spawn itself is skipped.
 // ---------------------------------------------------------------------------
 
-/** Concurrent-vehicle cap floor, regardless of how small the road network is. */
-export const VEHICLE_DENSITY_MIN_CAP = 24;
 /** Concurrent cosmetic vehicles allowed per live road tile, before clamping. */
 export const VEHICLES_PER_ROAD_TILE = 0.35;
+/** Largest share of the population on the road in cars at once. */
+export const PEAK_DRIVING_SHARE = 0.16;
 
 /**
- * Pure: the concurrent cosmetic-vehicle cap for a network with
- * `roadTileCount` live road tiles -- proportional to network size, clamped
- * to [VEHICLE_DENSITY_MIN_CAP, MAX_VEHICLES] so it never drops below a small
- * town's minimum nor exceeds the fixed pool.
+ * Pure: the concurrent cosmetic-vehicle cap -- proportional to the network's
+ * `roadTileCount` live road tiles, no more than the fixed pool, and, when a
+ * `population` is given, no more than PEAK_DRIVING_SHARE of it (none for an
+ * empty town).
  */
-export function vehicleDensityCap(roadTileCount: number): number {
-  const proportional = Math.round(roadTileCount * VEHICLES_PER_ROAD_TILE);
-  return Math.min(MAX_VEHICLES, Math.max(VEHICLE_DENSITY_MIN_CAP, proportional));
+export function vehicleDensityCap(roadTileCount: number, population?: number): number {
+  const byRoad = Math.min(MAX_VEHICLES, Math.round(roadTileCount * VEHICLES_PER_ROAD_TILE));
+  if (population === undefined) return byRoad;
+  return Math.min(byRoad, Math.floor(PEAK_DRIVING_SHARE * Math.max(0, population)));
 }
 
 /** Sums each edge's tile-length -- an approximation of live road tile count. */
@@ -406,9 +407,7 @@ export class TrafficSystem {
       if (animPoints.length < 2) continue; // nothing to animate (degenerate, or the chain broke immediately)
 
       if (densityCap === null) {
-        densityCap = vehicleDensityCap(countRoadTiles(this.network.getEdges()));
-        // A car carries a person: never more cars on the road than people in town.
-        if (population !== undefined) densityCap = Math.min(densityCap, Math.floor(population));
+        densityCap = vehicleDensityCap(countRoadTiles(this.network.getEdges()), population);
       }
       if (this.activeVehicleCount() >= densityCap) continue; // density cap reached; volume already counted above
 

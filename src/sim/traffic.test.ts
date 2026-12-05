@@ -8,7 +8,6 @@ import {
   NIGHT_ACTIVITY_FLOOR,
   SPEED_JITTER_MIN,
   SPEED_JITTER_SPAN,
-  VEHICLE_DENSITY_MIN_CAP,
   VEHICLES_PER_ROAD_TILE,
   dayHourFromTick,
   isCardinallyAdjacent,
@@ -111,7 +110,7 @@ function makePath(points: TilePoint[], edges: number[]): PathResult {
   return { nodes: [], edges, points, cost: 0 };
 }
 
-function makeEdge(id: number, tier: RoadTier, length = 0): GraphEdge {
+function makeEdge(id: number, tier: RoadTier, length = 100): GraphEdge {
   return { id, a: 0, b: 0, tier, tiles: [], length, volume: 0 };
 }
 
@@ -613,13 +612,12 @@ describe('TrafficSystem vehicle slot pool', () => {
         Array.from({ length: 101 }, (_, i) => ({ x: i, z: from.z })),
         [1],
       );
-    // A tiny network (20 road tiles) -> vehicleDensityCap(20) clamps to the
-    // documented floor, VEHICLE_DENSITY_MIN_CAP, well under MAX_VEHICLES.
+    // A tiny network (20 road tiles) -> vehicleDensityCap(20) is 7, well under MAX_VEHICLES.
     const network = createFakeNetwork((from) => laneFor(from), [makeEdge(1, RoadTier.TwoLane, 20)]);
     const sys = new TrafficSystem(createSeededRng(99), network);
 
     const expectedCap = vehicleDensityCap(20);
-    expect(expectedCap).toBe(VEHICLE_DENSITY_MIN_CAP);
+    expect(expectedCap).toBe(Math.round(20 * VEHICLES_PER_ROAD_TILE));
     expect(expectedCap).toBeLessThan(MAX_VEHICLES);
 
     const origins = Array.from({ length: 10 }, (_, k) => ({ x: 0, z: k }));
@@ -642,12 +640,19 @@ describe('TrafficSystem vehicle slot pool', () => {
 // ---------------------------------------------------------------------------
 
 describe('vehicleDensityCap (§6.20 #2 pure density-cap function)', () => {
-  it('clamps to VEHICLE_DENSITY_MIN_CAP for a tiny or empty road network', () => {
-    expect(vehicleDensityCap(0)).toBe(VEHICLE_DENSITY_MIN_CAP);
-    expect(vehicleDensityCap(10)).toBe(VEHICLE_DENSITY_MIN_CAP);
+  it('allows no cars on no road, with no floor under a small network', () => {
+    expect(vehicleDensityCap(0)).toBe(0);
+    expect(vehicleDensityCap(10)).toBe(Math.round(10 * VEHICLES_PER_ROAD_TILE));
   });
 
-  it('scales proportionally to road tile count once it exceeds the floor', () => {
+  it('caps at PEAK_DRIVING_SHARE of the population: 7 cars for 48 people, 184 for 1,150, none for nobody', () => {
+    expect(vehicleDensityCap(10_000, 48)).toBe(7);
+    expect(vehicleDensityCap(10_000, 1150)).toBe(184);
+    expect(vehicleDensityCap(10_000, 0)).toBe(0);
+    expect(vehicleDensityCap(100, 100_000)).toBe(Math.round(100 * VEHICLES_PER_ROAD_TILE));
+  });
+
+  it('scales proportionally to road tile count', () => {
     expect(vehicleDensityCap(200)).toBe(Math.round(200 * VEHICLES_PER_ROAD_TILE));
     expect(vehicleDensityCap(500)).toBe(Math.round(500 * VEHICLES_PER_ROAD_TILE));
   });
@@ -928,7 +933,10 @@ describe('TrafficSystem determinism', () => {
     // sampled (`to` can't be used directly here since it's fixed
     // at (0,0) and rarely adjacent to `from`).
     const buildNetwork = () =>
-      createFakeNetwork((from) => makePath([from, { x: from.x + 1, z: from.z }], []), []);
+      createFakeNetwork(
+        (from) => makePath([from, { x: from.x + 1, z: from.z }], []),
+        [makeEdge(1, RoadTier.TwoLane)],
+      );
 
     const sysA = new TrafficSystem(createSeededRng(1), buildNetwork());
     const sysB = new TrafficSystem(createSeededRng(2), buildNetwork());
@@ -998,7 +1006,7 @@ describe('trip-volume model (people + work rhythm)', () => {
     expect(sumOver(POP_FULL_TRAFFIC, 1800, 100)).toBeLessThanOrEqual(41);
   });
 
-  it('never has more cosmetic cars on the road than the town has people, at any size of road network', () => {
+  it('never has more cosmetic cars on the road than PEAK_DRIVING_SHARE of the town, at any size of road network', () => {
     const laneFor = (from: TilePoint): PathResult =>
       makePath(
         Array.from({ length: 101 }, (_, i) => ({ x: i, z: from.z })),
@@ -1012,7 +1020,7 @@ describe('trip-volume model (people + work rhythm)', () => {
     const origins = Array.from({ length: 64 }, (_, k) => ({ x: 0, z: k }));
     const destinations = Array.from({ length: 64 }, (_, k) => ({ x: 100, z: k }));
     for (let t = 2000; t < 2400; t += 1) {
-      sys.tick({ origins, destinations, tickNo: t, population: 40 });
+      sys.tick({ origins, destinations, tickNo: t, population: 250 });
       expect(countActiveSlots(sys.vehicleBuffer)).toBeLessThanOrEqual(40);
     }
     expect(countActiveSlots(sys.vehicleBuffer)).toBe(40);
