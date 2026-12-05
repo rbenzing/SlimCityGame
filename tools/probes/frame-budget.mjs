@@ -31,7 +31,10 @@
  *   --close-shots dir  PNGs of the cost views plus a close civic block and a close mid-rise street;
  *   --order-check family  with --close-shots: each frame again into dir-reversed with that renderer file's meshes drawn in reverse order;
  *   --house-order  with --close-shots: each frame again with the house pools' meshes made again in reverse (dir-houses-reverse) and in order (dir-houses-grown);
- *   --profile      a CPU profile of the main thread over the baseline oblique and street views;
+ *   --profile      a CPU profile of the main thread over the baseline oblique and street views
+ *                  (`--profile-views 3-overview,2-oblique` names others); self and inclusive time;
+ *   --drift view   the view read 16 times from the settled state, then after suncast-off, post-off, bloom-off and shadows-off are each put back, with whether the post pipelines still draw (drift-name.json);
+ *   --exact        run `--cases` in the order given, base only where named; `--case-wait ms` waits that long after a case's switch (default 700; a shadow change recompiles for seconds);
  *   --tag name     names the files written to the out directory (ablate-name.json / .md);
  *   --traffic N    once the city has settled, stand N vehicles on its roads (dev hook fillTraffic).
  *
@@ -172,6 +175,9 @@ const flagValues = new Set([
   '--place-shots',
   '--close-shots',
   '--order-check',
+  '--profile-views',
+  '--drift',
+  '--case-wait',
 ]);
 const base =
   args.find((a, i) => !a.startsWith('--') && !flagValues.has(args[i - 1] ?? '')) ??
@@ -188,6 +194,9 @@ const CENSUS = args.includes('--census');
 const CENSUS_MESHES = args.includes('--census-meshes');
 const CLOSE_SHOTS = flag('close-shots', undefined);
 const ORDER_CHECK = flag('order-check', undefined);
+const DRIFT = flag('drift', undefined);
+const EXACT = args.includes('--exact');
+const CASE_WAIT = Number(flag('case-wait', 700));
 const HOUSE_ORDER = args.includes('--house-order');
 const PROFILE = args.includes('--profile');
 const RUNS = Number(flag('runs', 3));
@@ -885,8 +894,10 @@ try {
     const drawn = frames + WARMUP;
     const samples = await page.evaluate(() => window.__slimcity.sampleGpuMs(12));
     const sorted = (samples ?? []).sort((a, b) => a - b);
+    const post = await page.evaluate(() => window.__slimcity.postActive?.() ?? null);
     return {
       ...paced,
+      post,
       gpuMs: sorted.length ? sorted[sorted.length >> 1] : null,
       uploadMs: up.ms / drawn,
       uploadMB: up.bytes / drawn / 1048576,
@@ -1431,6 +1442,31 @@ try {
       on: () => hook('setDirectRender', true),
       off: () => hook('setDirectRender', false),
     },
+    // The sun's light alone stops casting (the shadow map stays enabled). Any change to the shadow
+    // demotes the post pipeline for good, so measure it drawn direct, with and without the shadow.
+    'suncast-off': {
+      on: () => hook('setSunCasts', false),
+      off: () => hook('setSunCasts', true),
+    },
+    // Drawn direct with the water hidden: what the post pipeline costs once the water's screen read is out of it.
+    'direct-nowater': {
+      on: async () => {
+        await hook('setDirectRender', true);
+        await hook('setFamilyHidden', 'water', true);
+      },
+      off: async () => {
+        await hook('setFamilyHidden', 'water', false);
+        await hook('setDirectRender', false);
+      },
+    },
+    'direct-shadow': { on: () => hook('setDirectRender', true), off: async () => {} },
+    'direct-noshadow': {
+      on: async () => {
+        await hook('setDirectRender', true);
+        await hook('setSunCasts', false);
+      },
+      off: () => hook('setSunCasts', true),
+    },
     'bloom-off': { on: () => hook('setBloom', false), off: () => hook('setBloom', true) },
     'ratio-1': {
       on: () => hook('setPixelRatio', 1),
@@ -1586,6 +1622,44 @@ try {
     console.log('close shots in', CLOSE_SHOTS, closeViews.map((v) => v.name).join(' '));
   }
 
+  if (DRIFT) {
+    // The overview read again and again from the settled state, then after each switch is put back: whether a read depends on what was done before it.
+    const v = VIEWS.find((x) => x.name === DRIFT);
+    await setPhase(v.night ? 0.96 : 0.5);
+    await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
+    const reads = [];
+    const read = async (label) => {
+      const m = await measure(60);
+      const row = {
+        label,
+        at: Math.round((Date.now() - t0) / 1000),
+        meanMs: m.meanMs,
+        jsRenderMs: m.jsRenderMs,
+        gpuMs: m.gpuMs,
+        draws: m.drawCalls,
+        post: m.post,
+      };
+      reads.push(row);
+      console.log('drift', JSON.stringify(row));
+    };
+    const t0 = Date.now();
+    for (let i = 0; i < 16; i++) {
+      await read('idle');
+      await page.waitForTimeout(3000);
+    }
+    for (const name of ['suncast-off', 'post-off', 'bloom-off', 'shadows-off']) {
+      await CASES[name].on();
+      await page.waitForTimeout(700);
+      await read(`${name} on`);
+      await CASES[name].off();
+      for (let i = 0; i < 4; i++) {
+        await page.waitForTimeout(i === 0 ? 700 : 4000);
+        await read(`${name} restored ${i}`);
+      }
+    }
+    writeFileSync(`${out}/drift-${TAG}.json`, `${JSON.stringify(reads, null, 2)}\n`);
+  }
+
   if (ABLATE) {
     const names = (ONLY_CASES ?? Object.keys(CASES)).filter((n) => n in CASES);
     const samples = {};
@@ -1599,14 +1673,24 @@ try {
         await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
         await page.waitForTimeout(2500);
         await dismissToasts();
-        const order = ['base', ...names.filter((n) => n !== 'base'), 'base'];
+        // A `--cases` list that names base more than once, or `--exact`, is run in the order given.
+        const order =
+          EXACT || names.filter((n) => n === 'base').length > 1
+            ? names
+            : ['base', ...names.filter((n) => n !== 'base'), 'base'];
         for (const name of order) {
           await CASES[name].on();
-          await page.waitForTimeout(700);
+          await page.waitForTimeout(CASE_WAIT);
           const m = await measure(Math.min(FRAMES, 120));
           await CASES[name].off();
           keep(v.name, name, m);
-          console.log('run', run, v.name, name, JSON.stringify({ mean: m.meanMs, p95: m.p95Ms }));
+          console.log(
+            'run',
+            run,
+            v.name,
+            name,
+            JSON.stringify({ mean: m.meanMs, p95: m.p95Ms, post: m.post }),
+          );
         }
       }
     }
@@ -1625,6 +1709,7 @@ try {
         uploadCalls: stat(list.map((m) => m.uploadCalls)),
         drawCalls: last.drawCalls,
         triangles: last.triangles,
+        post: last.post,
       };
     }
     result.ablate = {
@@ -1678,10 +1763,16 @@ try {
           others: await hook('projectMerge', OTHERS, cell, false),
         };
       const full = await measure(30);
-      await hook('setShadows', false);
-      await page.waitForTimeout(700);
-      const noShadow = await measure(30);
-      await hook('setShadows', true, 4096);
+      // Switching the sun's shadow off and on demotes the post pipeline for the rest of the page's life
+      // (the frame is then drawn straight to the canvas), so the draws without the shadow pass are
+      // read only on request, and last. The families' drawnMain and drawnShadow give the same split.
+      let noShadow = { triangles: null, drawCalls: null };
+      if (args.includes('--census-noshadow')) {
+        await hook('setShadows', false);
+        await page.waitForTimeout(700);
+        noShadow = await measure(30);
+        await hook('setShadows', true, 4096);
+      }
       const byGroup = {};
       for (const r of rows) {
         const g = (byGroup[r.group] ??= {
@@ -1751,7 +1842,8 @@ try {
     await cdp.send('Profiler.enable');
     await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
     const profiles = {};
-    for (const v of costViews.filter((x) => x.name === '2-oblique' || x.name === '1-street')) {
+    const profileViews = flag('profile-views', '2-oblique,1-street').split(',');
+    for (const v of costViews.filter((x) => profileViews.includes(x.name))) {
       await setPhase(0.5);
       await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
       await page.waitForTimeout(2500);
@@ -1784,6 +1876,17 @@ try {
           chains.set(chain, (chains.get(chain) ?? 0) + (profile.timeDeltas[i] ?? 0));
         }
       });
+      // Inclusive time: each function counted once per sample however deep it sits in the stack.
+      const inclusive = new Map();
+      profile.samples.forEach((id, i) => {
+        const seen = new Set();
+        for (let at = id; at !== undefined; at = parentOf.get(at)) {
+          const key = nameOf(at);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          inclusive.set(key, (inclusive.get(key) ?? 0) + (profile.timeDeltas[i] ?? 0));
+        }
+      });
       const total = [...self.values()].reduce((a, b) => a + b, 0);
       const idle = (self.get('(idle) :-1') ?? 0) + (self.get('(program) :-1') ?? 0);
       profiles[v.name] = {
@@ -1794,7 +1897,11 @@ try {
         idleOrProgramMs: idle / 1000,
         top: [...self.entries()]
           .sort((a, b) => b[1] - a[1])
-          .slice(0, 12)
+          .slice(0, 25)
+          .map(([k, us]) => [k, us / 1000]),
+        inclusive: [...inclusive.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 45)
           .map(([k, us]) => [k, us / 1000]),
         writeBufferCallers: [...chains.entries()]
           .sort((a, b) => b[1] - a[1])

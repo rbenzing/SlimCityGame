@@ -19,34 +19,34 @@ Intel Core Ultra 7 265H, 16 logical cores; Windows 11. Adapters: integrated Inte
 
 Baseline per view (mean, sd over six readings):
 
-| Card | View | GPU ms | render call ms | frame ms | draw calls | triangles |
-| ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| integrated | street | 12.8 (3.4) | 9.9 | 17.9 | 378 | 15.1M |
-| integrated | oblique | 14.1 (0.3) | 5.9 | 17.4 | 513 | 15.6M |
-| integrated | overview | 14.3 (0.2) | 6.8 | 17.4 | 633 | 15.8M |
-| integrated | night | 13.8 (0.4) | 5.9 | 17.4 | 514 | 15.7M |
-| integrated | water | 11.4 (0.1) | 2.8 | 17.4 | 214 | 13.6M |
-| discrete | street | 4.9 (0.4) | 4.8 | 17.5 | 378 | 15.1M |
-| discrete | oblique | 5.6 (0.1) | 5.8 | 17.5 | 513 | 15.6M |
-| discrete | overview | 5.9 (0.1) | 7.6 | 17.5 | 633 | 15.8M |
-| discrete | night | 5.7 (0.1) | 5.9 | 17.5 | 514 | 15.7M |
-| discrete | water | 5.1 (0.1) | 3.0 | 17.5 | 214 | 13.6M |
+| Card       | View     | GPU ms     | render call ms | frame ms | draw calls | triangles |
+| ---------- | -------- | ---------- | -------------- | -------- | ---------- | --------- |
+| integrated | street   | 12.8 (3.4) | 9.9            | 17.9     | 378        | 15.1M     |
+| integrated | oblique  | 14.1 (0.3) | 5.9            | 17.4     | 513        | 15.6M     |
+| integrated | overview | 14.3 (0.2) | 6.8            | 17.4     | 633        | 15.8M     |
+| integrated | night    | 13.8 (0.4) | 5.9            | 17.4     | 514        | 15.7M     |
+| integrated | water    | 11.4 (0.1) | 2.8            | 17.4     | 214        | 13.6M     |
+| discrete   | street   | 4.9 (0.4)  | 4.8            | 17.5     | 378        | 15.1M     |
+| discrete   | oblique  | 5.6 (0.1)  | 5.8            | 17.5     | 513        | 15.6M     |
+| discrete   | overview | 5.9 (0.1)  | 7.6            | 17.5     | 633        | 15.8M     |
+| discrete   | night    | 5.7 (0.1)  | 5.9            | 17.5     | 514        | 15.7M     |
+| discrete   | water    | 5.1 (0.1)  | 3.0            | 17.5     | 214        | 13.6M     |
 
 Change in GPU ms from the baseline, oblique and overview (mean change, sd of the case). The other views and the render-call tables are in `ablate-*.md` and `ablate-*.json`.
 
-| Case | integrated oblique | integrated overview | discrete oblique | discrete overview |
-| ---- | ---- | ---- | ---- | ---- |
-| shadows off | -4.1 (1.8) | n.m. (-1.1, sd 2.5) | -2.0 | -1.9 |
-| shadow map 2048 / 1024 | n.m. | n.m. | n.m. | n.m. |
-| post pass off (direct render) | n.m. | n.m. | n.m. | n.m. |
-| bloom off | -2.5 | -2.6 | -1.7 | -1.8 |
-| antialiasing off (page reload) | -4.9 | -4.5 | -1.2 | -1.6 |
-| pixel ratio 1 / 2, canvas 0.75 / 0.5 | n.m. | n.m. | n.m. | n.m. |
-| hide terrain, water, sea, roads, furniture, lots, power | n.m. | n.m. | n.m. (terrain, lots -0.4 overview) | n.m. |
-| hide trees | n.m. (-1.5, sd 1.6) | n.m. (-1.6, sd 1.6) | -1.5 | -1.6 |
-| hide buildings | n.m. (-1.2, sd 1.9) | n.m. (-0.8, sd 2.1) | -1.0 | -1.1 |
-| hide vehicles | -2.9 | -2.7 | -2.5 | -2.7 |
-| hide everything (sky and post only) | -13.9 | -14.2 | -5.2 | -5.5 |
+| Case                                                    | integrated oblique  | integrated overview | discrete oblique                   | discrete overview |
+| ------------------------------------------------------- | ------------------- | ------------------- | ---------------------------------- | ----------------- |
+| shadows off                                             | -4.1 (1.8)          | n.m. (-1.1, sd 2.5) | -2.0                               | -1.9              |
+| shadow map 2048 / 1024                                  | n.m.                | n.m.                | n.m.                               | n.m.              |
+| post pass off (direct render)                           | n.m.                | n.m.                | n.m.                               | n.m.              |
+| bloom off                                               | -2.5                | -2.6                | -1.7                               | -1.8              |
+| antialiasing off (page reload)                          | -4.9                | -4.5                | -1.2                               | -1.6              |
+| pixel ratio 1 / 2, canvas 0.75 / 0.5                    | n.m.                | n.m.                | n.m.                               | n.m.              |
+| hide terrain, water, sea, roads, furniture, lots, power | n.m.                | n.m.                | n.m. (terrain, lots -0.4 overview) | n.m.              |
+| hide trees                                              | n.m. (-1.5, sd 1.6) | n.m. (-1.6, sd 1.6) | -1.5                               | -1.6              |
+| hide buildings                                          | n.m. (-1.2, sd 1.9) | n.m. (-0.8, sd 2.1) | -1.0                               | -1.1              |
+| hide vehicles                                           | -2.9                | -2.7                | -2.5                               | -2.7              |
+| hide everything (sky and post only)                     | -13.9               | -14.2               | -5.2                               | -5.5              |
 
 Groups hidden: terrain = terrain chunks; water = the lake/river surface; sea = the far sea mesh alone; trees = tree meshes; roads = road mesh, free roads, bridges, guideway, tram stations; furniture = road furniture, lamps, sound walls, bus stops; buildings = building instancer, massing, utility kits, landmarks, farms, landfill; lots = lot grounds and parked cars; vehicles = traffic, service vehicles, transit, pedestrians; power = pole lines and cables. Groups are identified by the renderer file that added each object to the scene.
 
@@ -63,16 +63,16 @@ Shadow-map size, bloom-off and shadows-off re-allocate or compile on the switch:
 
 The renderer reports 15.6M triangles a frame: 7.35M in the shadow pass and 8.28M in the scene pass (shadows off). The scene holds 10.68M triangles submitted in one pass across 1,423 meshes; **0.83M are in view** (0.26M street, 2.06M overview).
 
-| Group | meshes | instances | triangles submitted | instances in view | triangles in view |
-| ---- | ---- | ---- | ---- | ---- | ---- |
-| vehicles | 17 | 18,940 | 3.77M | 422 | 0.084M |
-| trees | 4 | 42,889 | 2.78M | 500 | 0.040M |
-| lots | 344 | 344 | 1.65M | 25 | 0.300M |
-| roads | 103 | 109 | 1.17M | 20 | 0.262M |
-| buildings | 681 | 66,474 | 0.94M | 3,390 | 0.061M |
-| terrain | 260 | 260 | 0.14M | 26 | 0.016M |
-| furniture | 5 | 741 | 0.16M | 38 | 0.009M |
-| sea, water | 2 | 2 | 0.06M | 2 | 0.061M |
+| Group      | meshes | instances | triangles submitted | instances in view | triangles in view |
+| ---------- | ------ | --------- | ------------------- | ----------------- | ----------------- |
+| vehicles   | 17     | 18,940    | 3.77M               | 422               | 0.084M            |
+| trees      | 4      | 42,889    | 2.78M               | 500               | 0.040M            |
+| lots       | 344    | 344       | 1.65M               | 25                | 0.300M            |
+| roads      | 103    | 109       | 1.17M               | 20                | 0.262M            |
+| buildings  | 681    | 66,474    | 0.94M               | 3,390             | 0.061M            |
+| terrain    | 260    | 260       | 0.14M               | 26                | 0.016M            |
+| furniture  | 5      | 741       | 0.16M               | 38                | 0.009M            |
+| sea, water | 2      | 2         | 0.06M               | 2                 | 0.061M            |
 
 Five largest instanced meshes: trees 23,314 x 92 = 2.14M (408 in view); vehicles 8,363 x 200 = 1.67M (344 in view); trees 13,037 x 30 = 0.39M (92 in view); vehicles 1,024 x 300 = 0.31M (0 in view); vehicles 1,024 x 288 = 0.29M (0 in view). Meshes are named `BufferGeometry` in the scene (no names set), so they are given by group, instances and triangles each.
 
@@ -85,26 +85,26 @@ Built without antialiasing on a fresh page load (GPU ms, with / without): integr
 ## Scale (integrated, baseline GPU ms and render-call ms)
 
 | Target | Standing | Street GPU | Street render call | Overview GPU | Overview render call | Overview triangles |
-| ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| 500 | 198 | 4.4 | 11.9 | 4.6 | 11.6 | 9.75M |
-| 1,500 | 681 | 6.6 | 15.2 | 7.3 | 15.7 | 12.4M |
-| 3,000 | 1,396 | 12.8 | 9.9 | 14.3 | 6.8 | 15.8M |
-| 6,000 | 2,812 | 12.9 | 23.8 | 23.0 | 34.9 | 24.4M |
+| ------ | -------- | ---------- | ------------------ | ------------ | -------------------- | ------------------ |
+| 500    | 198      | 4.4        | 11.9               | 4.6          | 11.6                 | 9.75M              |
+| 1,500  | 681      | 6.6        | 15.2               | 7.3          | 15.7                 | 12.4M              |
+| 3,000  | 1,396    | 12.8       | 9.9                | 14.3         | 6.8                  | 15.8M              |
+| 6,000  | 2,812    | 12.9       | 23.8               | 23.0         | 34.9                 | 24.4M              |
 
 GPU ms grows with the buildings and the triangle count; at 6,000 the overview frame is 35.7 ms. The render-call column for 500 and 1,500 is higher than at 3,000 because those runs read earlier in the post-build tail (the 20 s wait was inside it); the GPU column is not affected.
 
 ## Where the time goes, ranked (GPU ms in the oblique view; share of the baseline GPU ms)
 
-| Rank | Cost | integrated | share | discrete | share |
-| ---- | ---- | ---- | ---- | ---- | ---- |
-| 1 | Vehicle pools (18,940 instances submitted, 422 in view) | 2.9 | 21% | 2.5 | 45% |
-| 2 | Shadow pass (7.35M of 15.6M triangles) | 4.1 | 29% | 2.0 | 36% |
-| 3 | Antialiasing | 4.9 | 35% | 1.2 | 21% |
-| 4 | Bloom | 2.5 | 18% | 1.7 | 30% |
-| 5 | Trees (42,889 instances, 500 in view) | 1.5 (inside spread) | 11% | 1.5 | 27% |
-| 6 | Buildings | 1.2 (inside spread) | 9% | 1.0 | 18% |
-| 7 | Lots and parked cars, roads | 0.8, 0.6 (inside spread) | 6%, 4% | 0.2, 0.2 | 4%, 4% |
-| - | Terrain, water, sea, furniture, power, post pass, pixel ratio, canvas size, shadow-map size | no measurable change | | no measurable change | |
+| Rank | Cost                                                                                        | integrated               | share  | discrete             | share  |
+| ---- | ------------------------------------------------------------------------------------------- | ------------------------ | ------ | -------------------- | ------ |
+| 1    | Vehicle pools (18,940 instances submitted, 422 in view)                                     | 2.9                      | 21%    | 2.5                  | 45%    |
+| 2    | Shadow pass (7.35M of 15.6M triangles)                                                      | 4.1                      | 29%    | 2.0                  | 36%    |
+| 3    | Antialiasing                                                                                | 4.9                      | 35%    | 1.2                  | 21%    |
+| 4    | Bloom                                                                                       | 2.5                      | 18%    | 1.7                  | 30%    |
+| 5    | Trees (42,889 instances, 500 in view)                                                       | 1.5 (inside spread)      | 11%    | 1.5                  | 27%    |
+| 6    | Buildings                                                                                   | 1.2 (inside spread)      | 9%     | 1.0                  | 18%    |
+| 7    | Lots and parked cars, roads                                                                 | 0.8, 0.6 (inside spread) | 6%, 4% | 0.2, 0.2             | 4%, 4% |
+| -    | Terrain, water, sea, furniture, power, post pass, pixel ratio, canvas size, shadow-map size | no measurable change     |        | no measurable change |        |
 
 The shares overlap (the shadow pass and the vehicles and trees it draws are counted in each) and do not sum to 100%. The integrated card shows no sensitivity to pixel count (0.5 to 2 ratio all inside the spread), so its time is per-triangle and per-sample work, not fill.
 
@@ -114,69 +114,69 @@ Target found by `--build-only`: 8,000 stood 3,739; 10,700 stood 4,499; 12,000 st
 
 Baseline, integrated:
 
-| View | GPU ms | render call ms | upload ms | upload calls | frame mean ms | frame p95 ms | draw calls | triangles |
-| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| street | 19.6 (2.5) | 22.4 (3.5) | 9.4 | 163 | 23.2 (3.2) | 34.7 | 434 | 24.28M |
-| oblique | 20.2 (1.3) | 20.7 (2.1) | 7.8 | 223 | 21.9 (1.6) | 35.3 | 615 | 24.59M |
-| overview | 33.2 (2.4) | 34.2 (2.4) | 10.5 | 232 | 34.9 (2.3) | 41.9 | 1016 | 27.70M |
-| night | 20.4 (1.4) | 21.0 (2.4) | 8.2 | 224 | 22.1 (1.8) | 35.4 | 615 | 24.59M |
-| water | 19.2 (1.5) | 16.7 (6.3) | 0.5 | 151 | 20.1 (2.3) | 29.6 | 444 | 24.01M |
+| View     | GPU ms     | render call ms | upload ms | upload calls | frame mean ms | frame p95 ms | draw calls | triangles |
+| -------- | ---------- | -------------- | --------- | ------------ | ------------- | ------------ | ---------- | --------- |
+| street   | 19.6 (2.5) | 22.4 (3.5)     | 9.4       | 163          | 23.2 (3.2)    | 34.7         | 434        | 24.28M    |
+| oblique  | 20.2 (1.3) | 20.7 (2.1)     | 7.8       | 223          | 21.9 (1.6)    | 35.3         | 615        | 24.59M    |
+| overview | 33.2 (2.4) | 34.2 (2.4)     | 10.5      | 232          | 34.9 (2.3)    | 41.9         | 1016       | 27.70M    |
+| night    | 20.4 (1.4) | 21.0 (2.4)     | 8.2       | 224          | 22.1 (1.8)    | 35.4         | 615        | 24.59M    |
+| water    | 19.2 (1.5) | 16.7 (6.3)     | 0.5       | 151          | 20.1 (2.3)    | 29.6         | 444        | 24.01M    |
 
 Baseline, discrete:
 
-| View | GPU ms | render call ms | upload ms | upload calls | frame mean ms | frame p95 ms | draw calls | triangles |
-| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| street | 7.1 (0.2) | 11.1 (0.4) | 2.9 | 183 | 11.6 (0.4) | 13.3 | 447 | 24.28M |
-| oblique | 7.3 (0.2) | 11.3 (0.4) | 2.7 | 248 | 11.8 (0.3) | 14.2 | 628 | 24.59M |
-| overview | 10.7 (0.4) | 15.1 (0.6) | 1.5 | 256 | 15.7 (0.7) | 25.1 | 1029 | 27.70M |
-| night | 7.1 (0.1) | 11.1 (0.3) | 2.6 | 248 | 11.7 (0.3) | 14.1 | 628 | 24.59M |
-| water | 7.5 (0.2) | 11.4 (0.3) | 3.7 | 175 | 12.0 (0.3) | 13.8 | 457 | 24.01M |
+| View     | GPU ms     | render call ms | upload ms | upload calls | frame mean ms | frame p95 ms | draw calls | triangles |
+| -------- | ---------- | -------------- | --------- | ------------ | ------------- | ------------ | ---------- | --------- |
+| street   | 7.1 (0.2)  | 11.1 (0.4)     | 2.9       | 183          | 11.6 (0.4)    | 13.3         | 447        | 24.28M    |
+| oblique  | 7.3 (0.2)  | 11.3 (0.4)     | 2.7       | 248          | 11.8 (0.3)    | 14.2         | 628        | 24.59M    |
+| overview | 10.7 (0.4) | 15.1 (0.6)     | 1.5       | 256          | 15.7 (0.7)    | 25.1         | 1029       | 27.70M    |
+| night    | 7.1 (0.1)  | 11.1 (0.3)     | 2.6       | 248          | 11.7 (0.3)    | 14.1         | 628        | 24.59M    |
+| water    | 7.5 (0.2)  | 11.4 (0.3)     | 3.7       | 175          | 12.0 (0.3)    | 13.8         | 457        | 24.01M    |
 
 On the discrete card the frame is below the cap in every view and the render call (11 to 15 ms) is larger than the GPU (7 to 11 ms): the page is the limit there.
 
 Integrated, every case, street and overview:
 
-| Case | street GPU | street render call | street upload ms / calls | street frame (p95) | overview GPU | overview render call | overview upload ms / calls | overview frame (p95) |
-| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| base | 19.6 | 22.4 | 9.4 / 163 | 23.2 (34.7) | 33.2 | 34.2 | 10.5 / 232 | 34.9 (41.9) |
-| shadows off | 10.0 (sd 8.2) | 11.5 (sd 13.0) | 18.2 / 94 | 20.7 (22.0) | 26.4 | 15.1 | 26.3 / 139 | 21.4 (35.4) |
-| bloom off | 18.7 | 18.2 | 15.7 / 160 | 21.9 (34.9) | 32.8 | 33.5 | 10.0 / 233 | 34.4 (41.5) |
-| hide vehicles | 11.8 | 6.2 | 0.2 / 131 | 17.5 (18.3) | 24.0 | 24.7 | 13.4 / 203 | 25.3 (35.7) |
-| hide trees | 18.2 | 8.2 | 0.4 / 155 | 17.8 (23.8) | 31.0 | 31.8 | 19.8 / 231 | 32.8 (42.2) |
-| hide buildings | 16.2 | 6.9 (sd 7.1) | 0.2 / 41 | 17.8 (18.5) | 27.6 | 28.1 | 4.3 / 45 | 28.7 (36.1) |
-| hide lots | 19.5 | 15.5 (sd 8.1) | 7.8 / 159 | 20.0 (29.5) | 24.8 | 26.7 | 6.0 / 233 | 27.4 (35.7) |
-| hide roads | 19.6 | 20.5 | 13.8 / 156 | 21.0 (35.5) | 27.0 | 28.1 | 0.5 / 229 | 28.8 (35.9) |
-| hide everything | 0.2 | 0.9 | 0.0 / 6 | 17.8 (18.6) | 0.2 | 0.9 | 0.0 / 6 | 18.0 (18.7) |
+| Case            | street GPU    | street render call | street upload ms / calls | street frame (p95) | overview GPU | overview render call | overview upload ms / calls | overview frame (p95) |
+| --------------- | ------------- | ------------------ | ------------------------ | ------------------ | ------------ | -------------------- | -------------------------- | -------------------- |
+| base            | 19.6          | 22.4               | 9.4 / 163                | 23.2 (34.7)        | 33.2         | 34.2                 | 10.5 / 232                 | 34.9 (41.9)          |
+| shadows off     | 10.0 (sd 8.2) | 11.5 (sd 13.0)     | 18.2 / 94                | 20.7 (22.0)        | 26.4         | 15.1                 | 26.3 / 139                 | 21.4 (35.4)          |
+| bloom off       | 18.7          | 18.2               | 15.7 / 160               | 21.9 (34.9)        | 32.8         | 33.5                 | 10.0 / 233                 | 34.4 (41.5)          |
+| hide vehicles   | 11.8          | 6.2                | 0.2 / 131                | 17.5 (18.3)        | 24.0         | 24.7                 | 13.4 / 203                 | 25.3 (35.7)          |
+| hide trees      | 18.2          | 8.2                | 0.4 / 155                | 17.8 (23.8)        | 31.0         | 31.8                 | 19.8 / 231                 | 32.8 (42.2)          |
+| hide buildings  | 16.2          | 6.9 (sd 7.1)       | 0.2 / 41                 | 17.8 (18.5)        | 27.6         | 28.1                 | 4.3 / 45                   | 28.7 (36.1)          |
+| hide lots       | 19.5          | 15.5 (sd 8.1)      | 7.8 / 159                | 20.0 (29.5)        | 24.8         | 26.7                 | 6.0 / 233                  | 27.4 (35.7)          |
+| hide roads      | 19.6          | 20.5               | 13.8 / 156               | 21.0 (35.5)        | 27.0         | 28.1                 | 0.5 / 229                  | 28.8 (35.9)          |
+| hide everything | 0.2           | 0.9                | 0.0 / 6                  | 17.8 (18.6)        | 0.2          | 0.9                  | 0.0 / 6                    | 18.0 (18.7)          |
 
 Antialiasing off (separate page load, integrated, 5,023 standing; GPU / render call / frame ms): street 15.9 / 24.5 / 25.1, oblique 15.5 / 24.9 / 25.5, overview 26.9 / 36.3 / 37.0, night 15.2 / 24.7 / 25.3, water 14.7 / 23.6 / 24.2. GPU falls 3.7 to 6.3 ms; the render call and the frame do not fall (they read higher).
 
 Census at this size, integrated (submitted in one pass against in view). The renderer reports 24.3M triangles in the street view (12.8M with shadows off) and 27.7M in the overview (16.0M); the scene submits 20.29M and has 1.31M in view in the street, 6.55M in the overview.
 
-| Group | instances | triangles submitted | street: instances in view | street: triangles in view | overview: instances in view | overview: triangles in view |
-| ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| vehicles | 30,059 | 5.99M | 481 | 0.096M | 6,079 | 1.216M |
-| lots | 728 | 4.60M | 26 | 0.411M | 245 | 2.088M |
-| roads | 254 | 3.29M | 23 | 0.370M | 111 | 1.544M |
-| buildings | 202,711 | 2.96M | 15,535 | 0.229M | 62,971 | 0.987M |
-| trees | 42,889 | 2.78M | 1,366 | 0.089M | 7,077 | 0.437M |
-| furniture | 2,077 | 0.47M | 160 | 0.036M | 695 | 0.157M |
-| terrain, water, sea | 262 | 0.20M | 27 | 0.075M | 115 | 0.123M |
+| Group               | instances | triangles submitted | street: instances in view | street: triangles in view | overview: instances in view | overview: triangles in view |
+| ------------------- | --------- | ------------------- | ------------------------- | ------------------------- | --------------------------- | --------------------------- |
+| vehicles            | 30,059    | 5.99M               | 481                       | 0.096M                    | 6,079                       | 1.216M                      |
+| lots                | 728       | 4.60M               | 26                        | 0.411M                    | 245                         | 2.088M                      |
+| roads               | 254       | 3.29M               | 23                        | 0.370M                    | 111                         | 1.544M                      |
+| buildings           | 202,711   | 2.96M               | 15,535                    | 0.229M                    | 62,971                      | 0.987M                      |
+| trees               | 42,889    | 2.78M               | 1,366                     | 0.089M                    | 7,077                       | 0.437M                      |
+| furniture           | 2,077     | 0.47M               | 160                       | 0.036M                    | 695                         | 0.157M                      |
+| terrain, water, sea | 262       | 0.20M               | 27                        | 0.075M                    | 115                         | 0.123M                      |
 
 ## At 2,812 standing (target 6,000)
 
 Settled flat after 33 s (render call by reading: 16, 26, 27, 26 ms; the earlier scale row for this size read in the tail and is superseded by this one). Integrated.
 
-| Case | street GPU | street render call | street upload ms / calls | street frame (p95) | overview GPU | overview render call | overview upload ms / calls | overview frame (p95) |
-| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| base | 15.4 (1.3) | 9.0 (7.3) | 0.3 / 177 | 18.7 (19.7) | 26.9 (0.4) | 28.1 (0.1) | 15.8 / 232 | 28.8 (36.0) |
-| shadows off | 7.9 (6.3) | 8.0 | 15.0 / 101 | 17.8 (23.9) | 21.7 | 6.8 | 37.1 / 137 | 17.6 (18.4) |
-| bloom off | 14.0 (2.6) | 10.5 | 15.8 / 175 | 18.5 (23.8) | 28.6 (2.5) | 27.5 | 27.3 / 233 | 28.7 (35.8) |
-| hide vehicles | 9.2 | 5.1 | 0.2 / 147 | 17.5 (18.1) | 18.5 | 19.6 | 8.9 / 203 | 20.3 (35.0) |
-| hide trees | 13.8 | 6.1 | 0.3 / 171 | 17.5 (18.3) | 24.8 | 26.5 | 15.5 / 231 | 27.2 (35.8) |
-| hide buildings | 12.9 | 2.0 | 0.1 / 41 | 17.5 (18.2) | 23.9 | 23.4 | 1.6 / 45 | 24.0 (35.5) |
-| hide lots | 15.4 | 5.5 | 0.3 / 173 | 17.5 (18.4) | 19.5 | 20.7 | 1.3 / 233 | 21.2 (35.3) |
-| hide roads | 15.3 | 5.5 | 0.3 / 169 | 17.4 (18.2) | 23.3 | 24.8 | 12.4 / 229 | 25.4 (35.7) |
-| hide everything | 0.2 | 0.8 | 0.0 / 6 | 17.9 (18.6) | 0.2 | 0.8 | 0.0 / 6 | 18.0 (18.6) |
+| Case            | street GPU | street render call | street upload ms / calls | street frame (p95) | overview GPU | overview render call | overview upload ms / calls | overview frame (p95) |
+| --------------- | ---------- | ------------------ | ------------------------ | ------------------ | ------------ | -------------------- | -------------------------- | -------------------- |
+| base            | 15.4 (1.3) | 9.0 (7.3)          | 0.3 / 177                | 18.7 (19.7)        | 26.9 (0.4)   | 28.1 (0.1)           | 15.8 / 232                 | 28.8 (36.0)          |
+| shadows off     | 7.9 (6.3)  | 8.0                | 15.0 / 101               | 17.8 (23.9)        | 21.7         | 6.8                  | 37.1 / 137                 | 17.6 (18.4)          |
+| bloom off       | 14.0 (2.6) | 10.5               | 15.8 / 175               | 18.5 (23.8)        | 28.6 (2.5)   | 27.5                 | 27.3 / 233                 | 28.7 (35.8)          |
+| hide vehicles   | 9.2        | 5.1                | 0.2 / 147                | 17.5 (18.1)        | 18.5         | 19.6                 | 8.9 / 203                  | 20.3 (35.0)          |
+| hide trees      | 13.8       | 6.1                | 0.3 / 171                | 17.5 (18.3)        | 24.8         | 26.5                 | 15.5 / 231                 | 27.2 (35.8)          |
+| hide buildings  | 12.9       | 2.0                | 0.1 / 41                 | 17.5 (18.2)        | 23.9         | 23.4                 | 1.6 / 45                   | 24.0 (35.5)          |
+| hide lots       | 15.4       | 5.5                | 0.3 / 173                | 17.5 (18.4)        | 19.5         | 20.7                 | 1.3 / 233                  | 21.2 (35.3)          |
+| hide roads      | 15.3       | 5.5                | 0.3 / 169                | 17.4 (18.2)        | 23.3         | 24.8                 | 12.4 / 229                 | 25.4 (35.7)          |
+| hide everything | 0.2        | 0.8                | 0.0 / 6                  | 17.9 (18.6)        | 0.2          | 0.8                  | 0.0 / 6                    | 18.0 (18.6)          |
 
 Draw calls (street / overview): base 426 / 1,107; hide buildings 83 / 612. Triangles: base 21.10M / 24.38M. Antialiasing off (GPU / frame ms): street 12.2 / 20.9, overview 23.0 / 32.0.
 
@@ -188,91 +188,91 @@ Slice 1: parked cars and trees one InstancedMesh a kind a map cell (`src/render/
 
 Integrated, base, three passes:
 
-| View | Build | GPU ms | render call ms | upload ms | upload MB | frame mean ms | frame p95 ms | draw calls | triangles |
-| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| 1-street | main | 19.3 (0.5) | 33.3 (0.7) | 14.9 (1.3) | 2.39 | 34.0 (0.8) | 51.0 (1.0) | 447 | 24.28M |
-| 1-street | cell 1 | 9.0 (0.3) | 18.3 (0.9) | 5.6 (2.3) | 2.23 | 19.1 (1.1) | 35.8 (2.1) | 542 | 7.57M |
-| 1-street | cell 2 | 9.3 (0.2) | 18.7 (0.5) | 5.9 (1.1) | 2.23 | 19.4 (0.5) | 37.2 (2.1) | 483 | 8.18M |
-| 1-street | cell 4 | 9.4 (0.7) | 18.9 (0.4) | 1.2 (0.1) | 2.23 | 19.7 (0.4) | 38.6 (1.5) | 457 | 9.43M |
-| 2-oblique | main | 17.9 (0.5) | 32.6 (1.0) | 18.5 (0.5) | 2.66 | 33.2 (1.0) | 49.9 (1.5) | 628 | 24.59M |
-| 2-oblique | cell 1 | 8.4 (0.3) | 24.1 (10.0) | 11.8 (10.1) | 2.49 | 24.5 (9.9) | 40.4 (8.6) | 708 | 7.97M |
-| 2-oblique | cell 2 | 10.4 (0.6) | 21.1 (0.9) | 4.7 (1.7) | 2.49 | 21.8 (1.0) | 39.2 (5.3) | 681 | 9.70M |
-| 2-oblique | cell 4 | 12.6 (1.2) | 23.1 (1.6) | 0.7 (0.1) | 2.49 | 23.9 (1.6) | 45.9 (1.5) | 652 | 13.41M |
-| 3-overview | main | 37.3 (1.0) | 52.6 (1.1) | 8.3 (0.5) | 2.69 | 53.3 (1.2) | 69.1 (0.5) | 1029 | 27.70M |
-| 3-overview | cell 1 | 30.1 (6.8) | 46.4 (15.5) | 28.7 (15.3) | 2.52 | 47.0 (15.6) | 63.1 (17.1) | 1427 | 13.71M |
-| 3-overview | cell 2 | 31.1 (0.4) | 41.6 (1.1) | 23.1 (1.2) | 2.52 | 42.3 (1.1) | 50.4 (7.0) | 1181 | 15.13M |
-| 3-overview | cell 4 | 32.1 (1.6) | 42.7 (1.6) | 25.2 (1.6) | 2.52 | 43.4 (1.6) | 58.0 (5.9) | 1085 | 17.89M |
-| 4-oblique-night | main | 17.9 (0.7) | 32.3 (1.2) | 17.4 (1.7) | 2.66 | 33.1 (1.3) | 45.6 (8.3) | 628 | 24.59M |
-| 4-oblique-night | cell 1 | 8.5 (0.3) | 24.1 (9.1) | 10.5 (10.3) | 2.49 | 24.6 (9.0) | 40.4 (8.7) | 697 | 7.75M |
-| 4-oblique-night | cell 2 | 9.3 (0.6) | 18.9 (1.0) | 3.5 (1.8) | 2.49 | 19.7 (1.0) | 37.8 (2.3) | 671 | 8.40M |
-| 4-oblique-night | cell 4 | 12.9 (0.2) | 23.1 (0.4) | 0.7 (0.0) | 2.49 | 23.9 (0.4) | 46.1 (1.0) | 651 | 12.96M |
-| 5-water | main | 16.8 (0.8) | 30.7 (0.9) | 14.9 (0.5) | 2.36 | 31.3 (0.9) | 39.1 (7.3) | 457 | 24.01M |
-| 5-water | cell 1 | 6.8 (0.6) | 20.4 (8.5) | 9.5 (10.2) | 2.19 | 21.0 (8.5) | 33.3 (15.1) | 461 | 6.98M |
-| 5-water | cell 2 | 8.2 (0.1) | 17.0 (0.4) | 4.8 (0.5) | 2.19 | 17.7 (0.4) | 34.3 (1.4) | 446 | 7.45M |
-| 5-water | cell 4 | 8.7 (0.8) | 16.9 (1.6) | 6.2 (2.6) | 2.19 | 17.7 (1.6) | 31.3 (9.2) | 446 | 8.99M |
+| View            | Build  | GPU ms     | render call ms | upload ms   | upload MB | frame mean ms | frame p95 ms | draw calls | triangles |
+| --------------- | ------ | ---------- | -------------- | ----------- | --------- | ------------- | ------------ | ---------- | --------- |
+| 1-street        | main   | 19.3 (0.5) | 33.3 (0.7)     | 14.9 (1.3)  | 2.39      | 34.0 (0.8)    | 51.0 (1.0)   | 447        | 24.28M    |
+| 1-street        | cell 1 | 9.0 (0.3)  | 18.3 (0.9)     | 5.6 (2.3)   | 2.23      | 19.1 (1.1)    | 35.8 (2.1)   | 542        | 7.57M     |
+| 1-street        | cell 2 | 9.3 (0.2)  | 18.7 (0.5)     | 5.9 (1.1)   | 2.23      | 19.4 (0.5)    | 37.2 (2.1)   | 483        | 8.18M     |
+| 1-street        | cell 4 | 9.4 (0.7)  | 18.9 (0.4)     | 1.2 (0.1)   | 2.23      | 19.7 (0.4)    | 38.6 (1.5)   | 457        | 9.43M     |
+| 2-oblique       | main   | 17.9 (0.5) | 32.6 (1.0)     | 18.5 (0.5)  | 2.66      | 33.2 (1.0)    | 49.9 (1.5)   | 628        | 24.59M    |
+| 2-oblique       | cell 1 | 8.4 (0.3)  | 24.1 (10.0)    | 11.8 (10.1) | 2.49      | 24.5 (9.9)    | 40.4 (8.6)   | 708        | 7.97M     |
+| 2-oblique       | cell 2 | 10.4 (0.6) | 21.1 (0.9)     | 4.7 (1.7)   | 2.49      | 21.8 (1.0)    | 39.2 (5.3)   | 681        | 9.70M     |
+| 2-oblique       | cell 4 | 12.6 (1.2) | 23.1 (1.6)     | 0.7 (0.1)   | 2.49      | 23.9 (1.6)    | 45.9 (1.5)   | 652        | 13.41M    |
+| 3-overview      | main   | 37.3 (1.0) | 52.6 (1.1)     | 8.3 (0.5)   | 2.69      | 53.3 (1.2)    | 69.1 (0.5)   | 1029       | 27.70M    |
+| 3-overview      | cell 1 | 30.1 (6.8) | 46.4 (15.5)    | 28.7 (15.3) | 2.52      | 47.0 (15.6)   | 63.1 (17.1)  | 1427       | 13.71M    |
+| 3-overview      | cell 2 | 31.1 (0.4) | 41.6 (1.1)     | 23.1 (1.2)  | 2.52      | 42.3 (1.1)    | 50.4 (7.0)   | 1181       | 15.13M    |
+| 3-overview      | cell 4 | 32.1 (1.6) | 42.7 (1.6)     | 25.2 (1.6)  | 2.52      | 43.4 (1.6)    | 58.0 (5.9)   | 1085       | 17.89M    |
+| 4-oblique-night | main   | 17.9 (0.7) | 32.3 (1.2)     | 17.4 (1.7)  | 2.66      | 33.1 (1.3)    | 45.6 (8.3)   | 628        | 24.59M    |
+| 4-oblique-night | cell 1 | 8.5 (0.3)  | 24.1 (9.1)     | 10.5 (10.3) | 2.49      | 24.6 (9.0)    | 40.4 (8.7)   | 697        | 7.75M     |
+| 4-oblique-night | cell 2 | 9.3 (0.6)  | 18.9 (1.0)     | 3.5 (1.8)   | 2.49      | 19.7 (1.0)    | 37.8 (2.3)   | 671        | 8.40M     |
+| 4-oblique-night | cell 4 | 12.9 (0.2) | 23.1 (0.4)     | 0.7 (0.0)   | 2.49      | 23.9 (0.4)    | 46.1 (1.0)   | 651        | 12.96M    |
+| 5-water         | main   | 16.8 (0.8) | 30.7 (0.9)     | 14.9 (0.5)  | 2.36      | 31.3 (0.9)    | 39.1 (7.3)   | 457        | 24.01M    |
+| 5-water         | cell 1 | 6.8 (0.6)  | 20.4 (8.5)     | 9.5 (10.2)  | 2.19      | 21.0 (8.5)    | 33.3 (15.1)  | 461        | 6.98M     |
+| 5-water         | cell 2 | 8.2 (0.1)  | 17.0 (0.4)     | 4.8 (0.5)   | 2.19      | 17.7 (0.4)    | 34.3 (1.4)   | 446        | 7.45M     |
+| 5-water         | cell 4 | 8.7 (0.8)  | 16.9 (1.6)     | 6.2 (2.6)   | 2.19      | 17.7 (1.6)    | 31.3 (9.2)   | 446        | 8.99M     |
 
 Discrete, base, three passes:
 
-| View | Build | GPU ms | render call ms | upload ms | upload MB | frame mean ms | frame p95 ms | draw calls | triangles |
-| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| 1-street | main | 8.3 (0.1) | 12.8 (0.2) | 1.9 (0.6) | 2.39 | 13.5 (0.1) | 15.9 (0.4) | 447 | 24.28M |
-| 1-street | cell 1 | 3.1 (0.1) | 13.7 (1.2) | 0.6 (0.1) | 2.23 | 14.5 (1.2) | 21.6 (6.9) | 542 | 7.57M |
-| 1-street | cell 2 | 3.3 (0.1) | 11.2 (2.6) | 0.5 (0.1) | 2.23 | 11.7 (2.7) | 18.0 (8.1) | 483 | 8.18M |
-| 1-street | cell 4 | 3.6 (0.1) | 10.7 (0.3) | 0.5 (0.0) | 2.23 | 11.2 (0.4) | 15.2 (0.6) | 457 | 9.43M |
-| 2-oblique | main | 8.5 (0.1) | 14.1 (0.8) | 1.1 (0.5) | 2.66 | 14.9 (0.9) | 18.2 (1.7) | 628 | 24.59M |
-| 2-oblique | cell 1 | 3.4 (0.1) | 19.7 (4.5) | 0.8 (0.1) | 2.49 | 20.5 (4.6) | 37.7 (9.4) | 708 | 7.97M |
-| 2-oblique | cell 2 | 4.1 (0.2) | 13.0 (1.6) | 0.6 (0.1) | 2.49 | 13.5 (1.6) | 23.9 (9.6) | 681 | 9.70M |
-| 2-oblique | cell 4 | 5.3 (0.3) | 15.1 (1.6) | 0.7 (0.1) | 2.49 | 15.8 (1.6) | 32.9 (2.4) | 652 | 13.41M |
-| 3-overview | main | 12.9 (0.1) | 18.4 (0.2) | 1.0 (0.1) | 2.69 | 19.0 (0.3) | 38.2 (0.9) | 1029 | 27.70M |
-| 3-overview | cell 1 | 7.9 (0.2) | 26.9 (4.3) | 0.8 (0.1) | 2.52 | 27.7 (4.3) | 46.7 (0.2) | 1427 | 13.71M |
-| 3-overview | cell 2 | 9.7 (0.8) | 17.2 (2.0) | 0.7 (0.0) | 2.52 | 17.8 (2.0) | 33.1 (1.5) | 1181 | 15.13M |
-| 3-overview | cell 4 | 10.5 (0.6) | 17.1 (1.5) | 0.7 (0.1) | 2.52 | 17.7 (1.5) | 33.5 (0.7) | 1085 | 17.89M |
-| 4-oblique-night | main | 8.5 (0.1) | 13.5 (0.5) | 1.5 (0.3) | 2.66 | 14.2 (0.5) | 17.9 (1.3) | 628 | 24.59M |
-| 4-oblique-night | cell 1 | 3.3 (0.2) | 17.0 (1.2) | 0.7 (0.0) | 2.49 | 17.6 (1.2) | 33.5 (6.6) | 697 | 7.75M |
-| 4-oblique-night | cell 2 | 3.5 (0.1) | 12.6 (2.0) | 0.6 (0.1) | 2.49 | 13.2 (1.9) | 24.6 (6.8) | 671 | 8.40M |
-| 4-oblique-night | cell 4 | 5.3 (0.1) | 12.9 (1.5) | 0.7 (0.1) | 2.49 | 13.4 (1.5) | 28.9 (6.0) | 651 | 12.96M |
-| 5-water | main | 8.9 (0.0) | 13.6 (0.0) | 2.7 (0.5) | 2.36 | 14.4 (0.0) | 16.7 (0.4) | 457 | 24.01M |
-| 5-water | cell 1 | 3.5 (0.1) | 12.4 (1.6) | 0.5 (0.1) | 2.19 | 13.0 (1.7) | 16.2 (1.7) | 461 | 6.98M |
-| 5-water | cell 2 | 4.0 (0.2) | 9.8 (1.0) | 0.5 (0.0) | 2.19 | 10.3 (1.1) | 15.0 (1.3) | 446 | 7.45M |
-| 5-water | cell 4 | 4.6 (0.3) | 10.0 (1.0) | 0.5 (0.0) | 2.19 | 10.6 (1.0) | 14.7 (0.6) | 446 | 8.99M |
+| View            | Build  | GPU ms     | render call ms | upload ms | upload MB | frame mean ms | frame p95 ms | draw calls | triangles |
+| --------------- | ------ | ---------- | -------------- | --------- | --------- | ------------- | ------------ | ---------- | --------- |
+| 1-street        | main   | 8.3 (0.1)  | 12.8 (0.2)     | 1.9 (0.6) | 2.39      | 13.5 (0.1)    | 15.9 (0.4)   | 447        | 24.28M    |
+| 1-street        | cell 1 | 3.1 (0.1)  | 13.7 (1.2)     | 0.6 (0.1) | 2.23      | 14.5 (1.2)    | 21.6 (6.9)   | 542        | 7.57M     |
+| 1-street        | cell 2 | 3.3 (0.1)  | 11.2 (2.6)     | 0.5 (0.1) | 2.23      | 11.7 (2.7)    | 18.0 (8.1)   | 483        | 8.18M     |
+| 1-street        | cell 4 | 3.6 (0.1)  | 10.7 (0.3)     | 0.5 (0.0) | 2.23      | 11.2 (0.4)    | 15.2 (0.6)   | 457        | 9.43M     |
+| 2-oblique       | main   | 8.5 (0.1)  | 14.1 (0.8)     | 1.1 (0.5) | 2.66      | 14.9 (0.9)    | 18.2 (1.7)   | 628        | 24.59M    |
+| 2-oblique       | cell 1 | 3.4 (0.1)  | 19.7 (4.5)     | 0.8 (0.1) | 2.49      | 20.5 (4.6)    | 37.7 (9.4)   | 708        | 7.97M     |
+| 2-oblique       | cell 2 | 4.1 (0.2)  | 13.0 (1.6)     | 0.6 (0.1) | 2.49      | 13.5 (1.6)    | 23.9 (9.6)   | 681        | 9.70M     |
+| 2-oblique       | cell 4 | 5.3 (0.3)  | 15.1 (1.6)     | 0.7 (0.1) | 2.49      | 15.8 (1.6)    | 32.9 (2.4)   | 652        | 13.41M    |
+| 3-overview      | main   | 12.9 (0.1) | 18.4 (0.2)     | 1.0 (0.1) | 2.69      | 19.0 (0.3)    | 38.2 (0.9)   | 1029       | 27.70M    |
+| 3-overview      | cell 1 | 7.9 (0.2)  | 26.9 (4.3)     | 0.8 (0.1) | 2.52      | 27.7 (4.3)    | 46.7 (0.2)   | 1427       | 13.71M    |
+| 3-overview      | cell 2 | 9.7 (0.8)  | 17.2 (2.0)     | 0.7 (0.0) | 2.52      | 17.8 (2.0)    | 33.1 (1.5)   | 1181       | 15.13M    |
+| 3-overview      | cell 4 | 10.5 (0.6) | 17.1 (1.5)     | 0.7 (0.1) | 2.52      | 17.7 (1.5)    | 33.5 (0.7)   | 1085       | 17.89M    |
+| 4-oblique-night | main   | 8.5 (0.1)  | 13.5 (0.5)     | 1.5 (0.3) | 2.66      | 14.2 (0.5)    | 17.9 (1.3)   | 628        | 24.59M    |
+| 4-oblique-night | cell 1 | 3.3 (0.2)  | 17.0 (1.2)     | 0.7 (0.0) | 2.49      | 17.6 (1.2)    | 33.5 (6.6)   | 697        | 7.75M     |
+| 4-oblique-night | cell 2 | 3.5 (0.1)  | 12.6 (2.0)     | 0.6 (0.1) | 2.49      | 13.2 (1.9)    | 24.6 (6.8)   | 671        | 8.40M     |
+| 4-oblique-night | cell 4 | 5.3 (0.1)  | 12.9 (1.5)     | 0.7 (0.1) | 2.49      | 13.4 (1.5)    | 28.9 (6.0)   | 651        | 12.96M    |
+| 5-water         | main   | 8.9 (0.0)  | 13.6 (0.0)     | 2.7 (0.5) | 2.36      | 14.4 (0.0)    | 16.7 (0.4)   | 457        | 24.01M    |
+| 5-water         | cell 1 | 3.5 (0.1)  | 12.4 (1.6)     | 0.5 (0.1) | 2.19      | 13.0 (1.7)    | 16.2 (1.7)   | 461        | 6.98M     |
+| 5-water         | cell 2 | 4.0 (0.2)  | 9.8 (1.0)      | 0.5 (0.0) | 2.19      | 10.3 (1.1)    | 15.0 (1.3)   | 446        | 7.45M     |
+| 5-water         | cell 4 | 4.6 (0.3)  | 10.0 (1.0)     | 0.5 (0.0) | 2.19      | 10.6 (1.0)    | 14.7 (0.6)   | 446        | 8.99M     |
 
 Instance buffers (matrix and colour of every instanced mesh) and the renderer's triangles with shadows on and off, street view, integrated:
 
-| Build | instance buffers MB | triangles on | triangles off | draw calls on / off |
-| ---- | ---- | ---- | ---- | ---- |
-| main | 48.0 | 24.28M | 12.76M | 447 / 268 |
-| cell 1 | 114.8 | 7.57M | 4.48M | 542 / 333 |
-| cell 2 | 65.3 | 8.18M | 4.73M | 483 / 289 |
-| cell 4 | 52.1 | 9.43M | 5.45M | 457 / 274 |
+| Build  | instance buffers MB | triangles on | triangles off | draw calls on / off |
+| ------ | ------------------- | ------------ | ------------- | ------------------- |
+| main   | 48.0                | 24.28M       | 12.76M        | 447 / 268           |
+| cell 1 | 114.8               | 7.57M        | 4.48M         | 542 / 333           |
+| cell 2 | 65.3                | 8.18M        | 4.73M         | 483 / 289           |
+| cell 4 | 52.1                | 9.43M        | 5.45M         | 457 / 274           |
 
 With 1,024 vehicles standing on the roads (integrated, base, three passes):
 
-| View | Build | GPU ms | render call ms | upload ms | frame mean ms | frame p95 ms | draw calls | triangles |
-| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| 1-street | main | 17.7 (0.2) | 30.6 (0.5) | 12.5 (0.5) | 31.9 (0.5) | 39.5 (6.0) | 447 | 24.28M |
-| 1-street | cell 2 | 9.5 (0.1) | 18.4 (0.2) | 6.5 (0.8) | 19.6 (0.3) | 34.9 (0.4) | 489 | 8.59M |
-| 3-overview | main | 32.0 (0.2) | 46.5 (1.0) | 7.0 (0.3) | 47.7 (0.9) | 59.7 (3.3) | 1029 | 27.70M |
-| 3-overview | cell 2 | 28.2 (0.3) | 38.0 (1.0) | 19.0 (0.9) | 39.2 (0.9) | 50.7 (2.1) | 1187 | 15.54M |
-| 4-oblique-night | main | 17.2 (0.2) | 31.0 (1.0) | 15.6 (0.3) | 32.2 (1.0) | 46.0 (1.1) | 628 | 24.59M |
-| 4-oblique-night | cell 2 | 9.1 (0.1) | 18.9 (0.6) | 2.0 (0.2) | 20.1 (0.6) | 34.6 (0.7) | 677 | 8.81M |
+| View            | Build  | GPU ms     | render call ms | upload ms  | frame mean ms | frame p95 ms | draw calls | triangles |
+| --------------- | ------ | ---------- | -------------- | ---------- | ------------- | ------------ | ---------- | --------- |
+| 1-street        | main   | 17.7 (0.2) | 30.6 (0.5)     | 12.5 (0.5) | 31.9 (0.5)    | 39.5 (6.0)   | 447        | 24.28M    |
+| 1-street        | cell 2 | 9.5 (0.1)  | 18.4 (0.2)     | 6.5 (0.8)  | 19.6 (0.3)    | 34.9 (0.4)   | 489        | 8.59M     |
+| 3-overview      | main   | 32.0 (0.2) | 46.5 (1.0)     | 7.0 (0.3)  | 47.7 (0.9)    | 59.7 (3.3)   | 1029       | 27.70M    |
+| 3-overview      | cell 2 | 28.2 (0.3) | 38.0 (1.0)     | 19.0 (0.9) | 39.2 (0.9)    | 50.7 (2.1)   | 1187       | 15.54M    |
+| 4-oblique-night | main   | 17.2 (0.2) | 31.0 (1.0)     | 15.6 (0.3) | 32.2 (1.0)    | 46.0 (1.1)   | 628        | 24.59M    |
+| 4-oblique-night | cell 2 | 9.1 (0.1)  | 18.9 (0.6)     | 2.0 (0.2)  | 20.1 (0.6)    | 34.6 (0.7)   | 677        | 8.81M     |
 
 Census, integrated, main against cell 2 (meshes drawn / in the scene; triangles drawn / in view):
 
-| Group | Build | street meshes | street triangles drawn | street triangles in view | overview meshes | overview triangles drawn | overview triangles in view |
-| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| vehicles | main | 13/16 | 5.93M | 0.10M | 16/16 | 5.99M | 1.22M |
-| vehicles | cell 2 | 11/13 | 0.02M | 0.00M | 13/13 | 0.03M | 0.00M |
-| lots | main | 26/728 | 0.41M | 0.41M | 245/728 | 2.09M | 2.09M |
-| lots | cell 2 | 30/799 | 0.43M | 0.42M | 281/799 | 4.34M | 3.16M |
-| roads | main | 25/246 | 0.37M | 0.37M | 111/246 | 1.54M | 1.54M |
-| roads | cell 2 | 25/246 | 0.37M | 0.37M | 111/246 | 1.54M | 1.54M |
-| buildings | main | 147/292 | 2.73M | 0.23M | 263/292 | 2.95M | 0.99M |
-| buildings | cell 2 | 147/292 | 2.73M | 0.23M | 263/292 | 2.95M | 0.99M |
-| trees | main | 4/4 | 2.78M | 0.09M | 4/4 | 2.78M | 0.44M |
-| trees | cell 2 | 23/189 | 0.41M | 0.19M | 107/189 | 1.77M | 0.89M |
-| other:cellpool | cell 2 | 9/40 | 0.23M | 0.09M | 23/40 | 0.54M | 0.31M |
-| furniture | main | 5/5 | 0.47M | 0.04M | 5/5 | 0.47M | 0.16M |
-| furniture | cell 2 | 5/5 | 0.47M | 0.04M | 5/5 | 0.47M | 0.16M |
+| Group          | Build  | street meshes | street triangles drawn | street triangles in view | overview meshes | overview triangles drawn | overview triangles in view |
+| -------------- | ------ | ------------- | ---------------------- | ------------------------ | --------------- | ------------------------ | -------------------------- |
+| vehicles       | main   | 13/16         | 5.93M                  | 0.10M                    | 16/16           | 5.99M                    | 1.22M                      |
+| vehicles       | cell 2 | 11/13         | 0.02M                  | 0.00M                    | 13/13           | 0.03M                    | 0.00M                      |
+| lots           | main   | 26/728        | 0.41M                  | 0.41M                    | 245/728         | 2.09M                    | 2.09M                      |
+| lots           | cell 2 | 30/799        | 0.43M                  | 0.42M                    | 281/799         | 4.34M                    | 3.16M                      |
+| roads          | main   | 25/246        | 0.37M                  | 0.37M                    | 111/246         | 1.54M                    | 1.54M                      |
+| roads          | cell 2 | 25/246        | 0.37M                  | 0.37M                    | 111/246         | 1.54M                    | 1.54M                      |
+| buildings      | main   | 147/292       | 2.73M                  | 0.23M                    | 263/292         | 2.95M                    | 0.99M                      |
+| buildings      | cell 2 | 147/292       | 2.73M                  | 0.23M                    | 263/292         | 2.95M                    | 0.99M                      |
+| trees          | main   | 4/4           | 2.78M                  | 0.09M                    | 4/4             | 2.78M                    | 0.44M                      |
+| trees          | cell 2 | 23/189        | 0.41M                  | 0.19M                    | 107/189         | 1.77M                    | 0.89M                      |
+| other:cellpool | cell 2 | 9/40          | 0.23M                  | 0.09M                    | 23/40           | 0.54M                    | 0.31M                      |
+| furniture      | main   | 5/5           | 0.47M                  | 0.04M                    | 5/5             | 0.47M                    | 0.16M                      |
+| furniture      | cell 2 | 5/5           | 0.47M                  | 0.04M                    | 5/5             | 0.47M                    | 0.16M                      |
 
 Notes on the census table: on main the parked cars and home cars count under `vehicles` (the pool class lives in `vehicles.ts`); on this branch the parked cars count under `lots` and the home cars under `other:cellpool`. "Meshes" is drawn / in the scene; a mesh three drops whole is not drawn.
 
@@ -305,82 +305,82 @@ The runs above are paused. These run the sim at speed 0, 1, 2 and 4 and record t
 
 Frame ms by speed (frames over 33 / 100 ms are counts in 60 s; about 470 frames at speed 1, 310 at speeds 2 and 4):
 
-| card | speed | frame mean | p95 | max | > 33 ms | > 100 ms | snapshots/s |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| integrated | 0 | 11.5 ± 0.1 | 16.7 ± 0.0 | 36.1 ± 4.7 (33.4-41.6) | 1.7 ± 0.6 | 0 | 0 |
-| integrated | 1 | 128.6 ± 21.6 (107.1-150.3) | 288.9 ± 26.6 | 369.5 ± 33.8 (333.3-400.1) | 318 ± 38 | 213.7 ± 2.5 | 3.4 |
-| integrated | 2 | 195.8 ± 4.5 (192.5-200.9) | 369.4 ± 4.8 | 458.6 ± 25.0 (433.7-483.6) | 272 ± 5 | 222.7 ± 1.2 | 3.3 |
-| integrated | 4 | 191.8 ± 3.2 (188.3-194.6) | 286.3 ± 9.5 | 433.3 ± 44.3 (399.9-483.6) | 315 ± 6 | 249.3 ± 2.3 | 2.7 |
-| discrete | 0 | 8.7 ± 0.3 | 11.3 ± 4.6 | 25.1 ± 14.3 | 0.3 ± 0.6 | 0 | 0 |
-| discrete | 1 | 108.2 ± 2.0 (105.9-109.6) | 261.3 ± 4.7 | 322.3 ± 45.9 (291.5-375.1) | 365 ± 6 | 214.7 ± 4.5 | 3.4 |
-| discrete | 2 | 194.6 ± 0.4 | 363.7 ± 4.8 | 530.5 ± 104.8 (433.3-641.6) | 271 ± 6 | 225.0 ± 0.0 | 3.3 |
-| discrete | 4 | 185.9 ± 2.2 (183.4-187.3) | 275.0 ± 0.1 | 450.0 ± 49.9 (400.1-499.9) | 325 ± 3 | 253.3 ± 1.2 | 2.8 |
+| card       | speed | frame mean                 | p95          | max                         | > 33 ms   | > 100 ms    | snapshots/s |
+| ---------- | ----- | -------------------------- | ------------ | --------------------------- | --------- | ----------- | ----------- |
+| integrated | 0     | 11.5 ± 0.1                 | 16.7 ± 0.0   | 36.1 ± 4.7 (33.4-41.6)      | 1.7 ± 0.6 | 0           | 0           |
+| integrated | 1     | 128.6 ± 21.6 (107.1-150.3) | 288.9 ± 26.6 | 369.5 ± 33.8 (333.3-400.1)  | 318 ± 38  | 213.7 ± 2.5 | 3.4         |
+| integrated | 2     | 195.8 ± 4.5 (192.5-200.9)  | 369.4 ± 4.8  | 458.6 ± 25.0 (433.7-483.6)  | 272 ± 5   | 222.7 ± 1.2 | 3.3         |
+| integrated | 4     | 191.8 ± 3.2 (188.3-194.6)  | 286.3 ± 9.5  | 433.3 ± 44.3 (399.9-483.6)  | 315 ± 6   | 249.3 ± 2.3 | 2.7         |
+| discrete   | 0     | 8.7 ± 0.3                  | 11.3 ± 4.6   | 25.1 ± 14.3                 | 0.3 ± 0.6 | 0           | 0           |
+| discrete   | 1     | 108.2 ± 2.0 (105.9-109.6)  | 261.3 ± 4.7  | 322.3 ± 45.9 (291.5-375.1)  | 365 ± 6   | 214.7 ± 4.5 | 3.4         |
+| discrete   | 2     | 194.6 ± 0.4                | 363.7 ± 4.8  | 530.5 ± 104.8 (433.3-641.6) | 271 ± 6   | 225.0 ± 0.0 | 3.3         |
+| discrete   | 4     | 185.9 ± 2.2 (183.4-187.3)  | 275.0 ± 0.1  | 450.0 ± 49.9 (400.1-499.9)  | 325 ± 3   | 253.3 ± 1.2 | 2.8         |
 
 The two cards agree at speeds 1, 2 and 4: the speed 1 gap of 20 ms is inside the integrated card's spread, and the other two are inside the summed spread, so no measurable change. Paused, the cards differ (11.5 against 8.7 ms, outside the spread). The town grows by 9, 41 and 33 buildings in a 60 s window at speeds 1, 2 and 4.
 
 Split of the mean frame (integrated; the discrete card's intervals are 8.7, 108.2, 194.6 and 185.9 ms, its render calls 7.9, 30.5, 113.5 and 148.2, its rest 0.7, 69.9, 43.1 and 3.6):
 
 | speed | frame interval | frame callback | of it, render call | snapshot handlers | rest: not in our code |
-| --- | --- | --- | --- | --- | --- |
-| 0 | 11.5 | 9.9 | 9.7 | 0.0 | 1.6 |
-| 1 | 128.6 | 41.4 | 36.0 | 3.8 | 83.5 |
-| 2 | 195.8 | 141.2 | 114.7 | 11.9 | 42.7 |
-| 4 | 191.8 | 174.2 | 153.0 | 13.8 | 3.8 |
+| ----- | -------------- | -------------- | ------------------ | ----------------- | --------------------- |
+| 0     | 11.5           | 9.9            | 9.7                | 0.0               | 1.6                   |
+| 1     | 128.6          | 41.4           | 36.0               | 3.8               | 83.5                  |
+| 2     | 195.8          | 141.2          | 114.7              | 11.9              | 42.7                  |
+| 4     | 191.8          | 174.2          | 153.0              | 13.8              | 3.8                   |
 
 At speed 1 the page's own JS outside the render call is 9.2 ms of the 128.6 ms frame (5.4 ms of frame callback and 3.8 of snapshot handlers). The render call is the page waiting on the GPU queue, and the rest is the browser waiting on the GPU process.
 
 Main-thread ms per second of play, by renderer or stretch (integrated town, mean of three runs; the stretches are the dev timers):
 
-| stretch | speed 0 | speed 1 | speed 2 | speed 4 |
-| --- | --- | --- | --- | --- |
-| render call | 847 | 281 | 588 | 805 |
-| trees and lamps sweep (per frame) | 0.2 | 28.1 | 91.0 | 82.9 |
-| stops, transit lines, rail cars (snapshot) | 0 | 15.7 | 15.3 | 13.4 |
-| road chunk drain and relay (per frame) | 1.4 | 11.1 | 42.7 | 26.5 |
-| garbage (landfill), incidents (snapshot) | 0 | 4.8 | 15.9 | 18.3 |
-| yards and plat (snapshot) | 0 | 1.7 | 8.0 | 14.6 |
-| lots (snapshot) | 0 | 1.3 | 5.7 | 10.5 |
-| buildings: instancer, massing, sites, roof props, kit, roofs, garages, built-ins, landmarks, kits | 0 | 2.4 | 8.4 | 8.4 |
-| roads (snapshot) | 0 | 0.9 | 2.8 | 0.6 |
-| driveways and kerb cuts (snapshot) | 0 | 0.6 | 1.9 | 2.8 |
-| parked cars (snapshot) | 0 | 0.3 | 1.0 | 1.9 |
-| vehicles: buffer, update, service vehicles, buses | 3.2 | 1.7 | 1.1 | 1.0 |
-| pedestrians: apply and per-frame update | 3.5 | 0.3 | 0.4 | 0.5 |
-| UI store: stats, history, service, selection, advisor (snapshot) | 0 | 0.7 | 0.8 | 0.7 |
-| overlays, coverage, pipes, power lines | 0.2 | 0.1 | 0.1 | 0.1 |
-| camera, terrain, water, signals, poles, the rest | 7.1 | 1.5 | 1.7 | 1.4 |
+| stretch                                                                                           | speed 0 | speed 1 | speed 2 | speed 4 |
+| ------------------------------------------------------------------------------------------------- | ------- | ------- | ------- | ------- |
+| render call                                                                                       | 847     | 281     | 588     | 805     |
+| trees and lamps sweep (per frame)                                                                 | 0.2     | 28.1    | 91.0    | 82.9    |
+| stops, transit lines, rail cars (snapshot)                                                        | 0       | 15.7    | 15.3    | 13.4    |
+| road chunk drain and relay (per frame)                                                            | 1.4     | 11.1    | 42.7    | 26.5    |
+| garbage (landfill), incidents (snapshot)                                                          | 0       | 4.8     | 15.9    | 18.3    |
+| yards and plat (snapshot)                                                                         | 0       | 1.7     | 8.0     | 14.6    |
+| lots (snapshot)                                                                                   | 0       | 1.3     | 5.7     | 10.5    |
+| buildings: instancer, massing, sites, roof props, kit, roofs, garages, built-ins, landmarks, kits | 0       | 2.4     | 8.4     | 8.4     |
+| roads (snapshot)                                                                                  | 0       | 0.9     | 2.8     | 0.6     |
+| driveways and kerb cuts (snapshot)                                                                | 0       | 0.6     | 1.9     | 2.8     |
+| parked cars (snapshot)                                                                            | 0       | 0.3     | 1.0     | 1.9     |
+| vehicles: buffer, update, service vehicles, buses                                                 | 3.2     | 1.7     | 1.1     | 1.0     |
+| pedestrians: apply and per-frame update                                                           | 3.5     | 0.3     | 0.4     | 0.5     |
+| UI store: stats, history, service, selection, advisor (snapshot)                                  | 0       | 0.7     | 0.8     | 0.7     |
+| overlays, coverage, pipes, power lines                                                            | 0.2     | 0.1     | 0.1     | 0.1     |
+| camera, terrain, water, signals, poles, the rest                                                  | 7.1     | 1.5     | 1.7     | 1.4     |
 
 Stretches are per second of wall time, and a window has fewer frames at the slower speeds, so the render call's row is not a cost per frame. A snapshot handler takes 8.8 ms at speed 1, 19.0 at 2, 26.9 at 4, of which stops, transit and rail cars is 4.7, 4.8, 5.0 ms.
 
 Worker (integrated; the discrete card is within 1 of every cell):
 
 | speed | ticks/s | tick ms mean (max) | pump ms mean | snapshots/s | build ms | clone ms | KB per snapshot (estimate) | KB transferred | with buildings |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 6.7 | 4.7 (42.8) | 1.7 | 3.4 | 0.8 | 0.1 | 41.9 | 20.0 | 29% |
-| 2 | 27.1 | 4.1 (40.6) | 5.6 | 3.3 | 0.9 | 0.1 | 77.6 | 20.0 | 81% |
-| 4 | 110.2 | 3.7 (40.2) | 20.0 | 2.7 | 0.9 | 0.1 | 93.9 | 20.0 | 99.6% |
+| ----- | ------- | ------------------ | ------------ | ----------- | -------- | -------- | -------------------------- | -------------- | -------------- |
+| 1     | 6.7     | 4.7 (42.8)         | 1.7          | 3.4         | 0.8      | 0.1      | 41.9                       | 20.0           | 29%            |
+| 2     | 27.1    | 4.1 (40.6)         | 5.6          | 3.3         | 0.9      | 0.1      | 77.6                       | 20.0           | 81%            |
+| 4     | 110.2   | 3.7 (40.2)         | 20.0         | 2.7         | 0.9      | 0.1      | 93.9                       | 20.0           | 99.6%          |
 
 The vehicle buffer (20 KB) is transferred; the rest is structured-cloned. The estimate counts typed-array bytes, 8 a number, 2 a character and 2 a key. A snapshot is sent only once the page has drawn the last, so the rate falls as frames lengthen (3.4 to 2.7 a second), not with the sim.
 
 What the page asks of the GPU (integrated, mean of three runs):
 
 | speed | render pipelines made /s | writeBuffer MB/s | writeBuffer ms/s |
-| --- | --- | --- | --- |
-| 0 | 0 | 149.8 | 42.1 |
-| 1 | 57.3 | 28.2 | 107.7 |
-| 2 | 55.6 | 53.4 | 428.8 |
-| 4 | 46.8 | 69.6 | 651.9 |
+| ----- | ------------------------ | ---------------- | ---------------- |
+| 0     | 0                        | 149.8            | 42.1             |
+| 1     | 57.3                     | 28.2             | 107.7            |
+| 2     | 55.6                     | 53.4             | 428.8            |
+| 4     | 46.8                     | 69.6             | 651.9            |
 
 ### What makes the long frame
 
 Traced windows, 60 s each, frames over 100 ms (flags overlap, so a row sums to more than its count):
 
-| card | speed | frames / over 100 ms | pipelines | snapshot arriving | building added or changed | road chunk rebuild | lot rebuild | collection | React commit | long render call |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| integrated | 1 | 823 / 206 | 203 | 101 | 18 | 13 | 0 | 51 (4 major) | 1 | 42 |
-| integrated | 4 | 362 / 278 | 278 | 180 | 179 | 56 | 32 | 116 (3 major) | 0 | 278 |
-| discrete | 1 | 1,346 / 204 | 202 | 74 | 25 | 12 | 2 | 60 (3 major) | 3 | 79 |
-| discrete | 4 | 438 / 261 | 261 | 214 | 196 | 53 | 18 | 126 (2 major) | 0 | 252 |
+| card       | speed | frames / over 100 ms | pipelines | snapshot arriving | building added or changed | road chunk rebuild | lot rebuild | collection    | React commit | long render call |
+| ---------- | ----- | -------------------- | --------- | ----------------- | ------------------------- | ------------------ | ----------- | ------------- | ------------ | ---------------- |
+| integrated | 1     | 823 / 206            | 203       | 101               | 18                        | 13                 | 0           | 51 (4 major)  | 1            | 42               |
+| integrated | 4     | 362 / 278            | 278       | 180               | 179                       | 56                 | 32          | 116 (3 major) | 0            | 278              |
+| discrete   | 1     | 1,346 / 204          | 202       | 74                | 25                        | 12                 | 2           | 60 (3 major)  | 3            | 79               |
+| discrete   | 4     | 438 / 261            | 261       | 214               | 196                       | 53                 | 18          | 126 (2 major) | 0            | 252              |
 
 By dominant cause (integrated, speed 1): render pipelines 184, garbage collection 9, trees and lamps sweep 7, road chunk drain 4, snapshot buildings 1, render call 1. Speed 4: pipelines 191, trees and lamps sweep 86, road chunk drain 1. Discrete: speed 1 pipelines 185, sweep 10, collection 5, snapshot buildings 2; speed 4 pipelines 220, sweep 40. Three of 206 and two of 204 long frames at speed 1 had no pipelines near them; at speed 4 none.
 
@@ -390,38 +390,38 @@ GC and React: the traced windows hold 494 to 506 collections at speed 1 (1.1 s, 
 
 CPU profile, integrated, speed 1, 30 s (31 s sampled, 17.7 s idle, 13.2 s busy; the discrete card's list holds the same functions in a slightly different order, `writeBuffer` 3,010 ms):
 
-| # | top 15 by self time | ms |
-| --- | --- | --- |
-| 1 | `writeBuffer` (native) | 3,094 |
-| 2 | `build` three_webgpu.js:1428 | 595 |
-| 3 | `(garbage collector)` | 344 |
-| 4 | `renderObject` three_webgpu.js:43199 | 246 |
-| 5 | `_projectObject` three_webgpu.js:42992 | 227 |
-| 6 | `ownProfileAt` app/clientgrid.ts:381 | 199 |
-| 7 | `jsxDEV` react_jsx-dev-runtime.js:189 | 198 |
-| 8 | `setVertexBuffer` (native) | 196 |
-| 9 | `updateMatrixWorld` three.core.js:9908 | 195 |
-| 10 | `get` three_webgpu.js:20744 | 177 |
-| 11 | `build` three_webgpu.js:5746 | 163 |
-| 12 | `update` three_webgpu.js:43804 | 145 |
-| 13 | `updateForRender` three_webgpu.js:38854 | 143 |
-| 14 | `updateAttribute` three_webgpu.js:21139 | 139 |
-| 15 | `_update` three_webgpu.js:22245 | 138 |
+| #   | top 15 by self time                     | ms    |
+| --- | --------------------------------------- | ----- |
+| 1   | `writeBuffer` (native)                  | 3,094 |
+| 2   | `build` three_webgpu.js:1428            | 595   |
+| 3   | `(garbage collector)`                   | 344   |
+| 4   | `renderObject` three_webgpu.js:43199    | 246   |
+| 5   | `_projectObject` three_webgpu.js:42992  | 227   |
+| 6   | `ownProfileAt` app/clientgrid.ts:381    | 199   |
+| 7   | `jsxDEV` react_jsx-dev-runtime.js:189   | 198   |
+| 8   | `setVertexBuffer` (native)              | 196   |
+| 9   | `updateMatrixWorld` three.core.js:9908  | 195   |
+| 10  | `get` three_webgpu.js:20744             | 177   |
+| 11  | `build` three_webgpu.js:5746            | 163   |
+| 12  | `update` three_webgpu.js:43804          | 145   |
+| 13  | `updateForRender` three_webgpu.js:38854 | 143   |
+| 14  | `updateAttribute` three_webgpu.js:21139 | 139   |
+| 15  | `_update` three_webgpu.js:22245         | 138   |
 
 Under the snapshot handler (`onSnapshot`) the profile holds 953 ms of the 30 s; the top 10 by total time:
 
-| # | function | ms |
-| --- | --- | --- |
-| 1 | `applyTransit` src/main.ts:1208 | 449 |
-| 2 | `apply` render/transit.ts:423 | 449 |
-| 3 | `buildBuses` render/transit.ts:679 | 335 |
-| 4 | `railGeometry` render/transit.ts:770 | 318 |
-| 5 | `buildCar` render/railcars.ts:202 | 273 |
-| 6 | `rebuild` render/landfill.ts:399 | 143 |
-| 7 | `apply` render/landfill.ts:319 | 143 |
-| 8 | `rebuildMound` render/landfill.ts:456 | 128 |
-| 9 | `axle` render/railcars.ts:137 | 126 |
-| 10 | `bogie` render/railcars.ts:144 | 118 |
+| #   | function                              | ms  |
+| --- | ------------------------------------- | --- |
+| 1   | `applyTransit` src/main.ts:1208       | 449 |
+| 2   | `apply` render/transit.ts:423         | 449 |
+| 3   | `buildBuses` render/transit.ts:679    | 335 |
+| 4   | `railGeometry` render/transit.ts:770  | 318 |
+| 5   | `buildCar` render/railcars.ts:202     | 273 |
+| 6   | `rebuild` render/landfill.ts:399      | 143 |
+| 7   | `apply` render/landfill.ts:319        | 143 |
+| 8   | `rebuildMound` render/landfill.ts:456 | 128 |
+| 9   | `axle` render/railcars.ts:137         | 126 |
+| 10  | `bogie` render/railcars.ts:144        | 118 |
 
 ### At size
 
@@ -429,16 +429,16 @@ The probe's city clears itself when the sim runs: no power or water. It was held
 
 The held city has no people: no cars, no walkers, no buses. The sim posts a snapshot only when something changed, so what it does is settle its junction controls and road chunks, and then it sends nothing. Frame mean by run (ms; max in brackets), 60 s each:
 
-| standing | speed | run 1 | run 2 | run 3 |
-| --- | --- | --- | --- | --- |
-| 1,396 | 0 | 18.5 (58) | 21.3 (250) | 17.1 (75) |
-| 1,396 | 1 | 21.9 (1,525) | 18.3 (67) | 16.2 (75) |
-| 1,396 | 2 | 60.3 (1,542) | 72.2 (1,267) | 16.2 (75) |
-| 1,396 | 4 | 397.6 (1,801) | 16.9 (75) | 17.4 (41) |
-| 5,023 | 0 | 32.9 (225) | 49.0 (367) | 21.6 (75) |
-| 5,023 | 1 | 30.0 (3,050) | 102.5 (3,600) | 25.5 (67) |
-| 5,023 | 2 | 63.0 (3,550) | 586.2 (3,750) | 26.3 (92) |
-| 5,023 | 4 | 1,867.9 (6,508) | 24.4 (292) | 30.8 (100) |
+| standing | speed | run 1           | run 2         | run 3      |
+| -------- | ----- | --------------- | ------------- | ---------- |
+| 1,396    | 0     | 18.5 (58)       | 21.3 (250)    | 17.1 (75)  |
+| 1,396    | 1     | 21.9 (1,525)    | 18.3 (67)     | 16.2 (75)  |
+| 1,396    | 2     | 60.3 (1,542)    | 72.2 (1,267)  | 16.2 (75)  |
+| 1,396    | 4     | 397.6 (1,801)   | 16.9 (75)     | 17.4 (41)  |
+| 5,023    | 0     | 32.9 (225)      | 49.0 (367)    | 21.6 (75)  |
+| 5,023    | 1     | 30.0 (3,050)    | 102.5 (3,600) | 25.5 (67)  |
+| 5,023    | 2     | 63.0 (3,550)    | 586.2 (3,750) | 26.3 (92)  |
+| 5,023    | 4     | 1,867.9 (6,508) | 24.4 (292)    | 30.8 (100) |
 
 The spread across runs is as large as the means. Runs 1 and 2 (about ten minutes of running) carry snapshots (up to 5.6 a second) with junction and road work; run 3 carries none (0 snapshots a second at every speed) and is the quiet city: 16 to 17 ms at 1,396 and 22 to 31 ms at 5,023, the paused frame at the same figure. Where it is not quiet, the long frames are the road chunk drain (63 of 151 at 1,396, speed 4, run 1), the render call, the trees and lamps sweep, and road work in the snapshot; the drain ran 21 to 248 ms/s at 1,396 and 32 to 179 ms/s at 5,023. The mean snapshot handler at 5,023, speed 4, took 660 ms (averaged over the windows, per frame: roads 182 ms, driveways 98, yards 25, height patches 14). No render pipeline was made in any window of either city (0 a second) because nothing moves. The 5,023 paused frame is 22 to 49 ms against 17 to 21 at 1,396.
 
@@ -448,10 +448,10 @@ Garbage collection of the held 1,396 city, in a fresh page: 1.7 s of 60 s runnin
 
 One house (`res-normal-1`, 1x2, at a free site fronting a street) placed by command in the settled, paused city, then 5 s of frames:
 
-| standing | frames | mean | frames > 100 ms | snapshot handler | the next frames |
-| --- | --- | --- | --- | --- | --- |
-| 1,396 | 289 | 17.4 | 2 (142, 117) | 1 snapshot: height patches 76 ms, yards 39 ms | trees and lamps sweep 105 ms in one frame; render call 23 ms in the 142 ms frame |
-| 5,023 | 199 | 25.1 | 2 (359, 325) | 1 snapshot: height patches 111 ms, yards 185 ms | trees and lamps sweep 310 ms in one frame; render call 44 ms in the 359 ms frame |
+| standing | frames | mean | frames > 100 ms | snapshot handler                                | the next frames                                                                  |
+| -------- | ------ | ---- | --------------- | ----------------------------------------------- | -------------------------------------------------------------------------------- |
+| 1,396    | 289    | 17.4 | 2 (142, 117)    | 1 snapshot: height patches 76 ms, yards 39 ms   | trees and lamps sweep 105 ms in one frame; render call 23 ms in the 142 ms frame |
+| 5,023    | 199    | 25.1 | 2 (359, 325)    | 1 snapshot: height patches 111 ms, yards 185 ms | trees and lamps sweep 310 ms in one frame; render call 44 ms in the 359 ms frame |
 
 The other frames stayed at the paused figure (17 and 25 ms).
 
@@ -491,16 +491,16 @@ Town, speed 1, integrated; a 128.6 ms frame, per second of play where a figure h
 
 **Before and after** (the grown town, 60 s windows, three runs, mean ± sd; frames over 100 ms in 60 s; pipelines made a second). Before is `sim-town-*`, after is `pipe-town-*`:
 
-| card | speed | frame mean before | after | p95 before | after | > 100 ms before | after | pipelines/s before | after |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| integrated | 0 | 11.5 | 10.8 | 16.7 | 16.7 | 0 | 0 | 0 | 0 |
-| integrated | 1 | 128.6 ± 21.6 | 11.4 ± 0.1 | 288.9 | 16.7 | 213.7 | 3.0 | 57.3 | 0.0 |
-| integrated | 2 | 195.8 ± 4.5 | 12.9 ± 0.1 | 369.4 | 25.0 | 222.7 | 15.0 | 55.6 | 0.1 |
-| integrated | 4 | 191.8 ± 3.2 | 14.9 ± 0.2 | 286.3 | 33.5 | 249.3 | 13.0 | 46.8 | 0.1 |
-| discrete | 0 | 8.7 | 8.4 | 11.3 | 8.5 | 0 | 0 | 0 | 0 |
-| discrete | 1 | 108.2 ± 2.0 | 8.8 ± 0.0 | 261.3 | 8.5 | 214.7 | 2.3 | 57.3 | 0.0 |
-| discrete | 2 | 194.6 ± 0.4 | 10.4 ± 0.2 | 363.7 | 16.7 | 225.0 | 11.3 | 55.4 | 0.1 |
-| discrete | 4 | 185.9 ± 2.2 | 13.3 ± 1.2 | 275.0 | 30.7 | 253.3 | 15.3 | 48.3 | 0.1 |
+| card       | speed | frame mean before | after      | p95 before | after | > 100 ms before | after | pipelines/s before | after |
+| ---------- | ----- | ----------------- | ---------- | ---------- | ----- | --------------- | ----- | ------------------ | ----- |
+| integrated | 0     | 11.5              | 10.8       | 16.7       | 16.7  | 0               | 0     | 0                  | 0     |
+| integrated | 1     | 128.6 ± 21.6      | 11.4 ± 0.1 | 288.9      | 16.7  | 213.7           | 3.0   | 57.3               | 0.0   |
+| integrated | 2     | 195.8 ± 4.5       | 12.9 ± 0.1 | 369.4      | 25.0  | 222.7           | 15.0  | 55.6               | 0.1   |
+| integrated | 4     | 191.8 ± 3.2       | 14.9 ± 0.2 | 286.3      | 33.5  | 249.3           | 13.0  | 46.8               | 0.1   |
+| discrete   | 0     | 8.7               | 8.4        | 11.3       | 8.5   | 0               | 0     | 0                  | 0     |
+| discrete   | 1     | 108.2 ± 2.0       | 8.8 ± 0.0  | 261.3      | 8.5   | 214.7           | 2.3   | 57.3               | 0.0   |
+| discrete   | 2     | 194.6 ± 0.4       | 10.4 ± 0.2 | 363.7      | 16.7  | 225.0           | 11.3  | 55.4               | 0.1   |
+| discrete   | 4     | 185.9 ± 2.2       | 13.3 ± 1.2 | 275.0      | 30.7  | 253.3           | 15.3  | 48.3               | 0.1   |
 
 The pipelines column of the "after" rows comes from the speed windows (4 s warm-up). The churn check, which the probe now runs in every mode but `--only-trace`, reads pipelines made a second after 20 s at speeds 1, 2 and 4: 0.00, 0.15, 0.00 on both cards (`churn` in `pipe-town-*.json`). A later change that brings the churn back shows as a figure well above 1 there and in the table's new "pipelines made/s" column. The snapshot rate rises with the frame rate (3.4 to 14.3 and 21.2 a second at speeds 2 and 4), because the worker sends the next snapshot once the page has drawn the last.
 
@@ -516,28 +516,28 @@ The pipelines column of the "after" rows comes from the speed windows (4 s warm-
 
 **Split before the fixes** (5,023 standing, three reps; ms; `file:line` are the dev timers' stretches in `src/main.ts`):
 
-| Action | Stretch | Size | Sized by |
-| --- | --- | --- | --- |
-| house, shop | snapshot `yards` (`refreshYards`) | 174 to 200 | the city: `homeLotOf` for every house, each walking the road round its frontage |
-| house, shop | snapshot `heightPatches` | 118 to 159 | the change (a flatten) plus the whole map: `zoneGrid.rebuild` 64, `roadsMesh.invalidateHeights` one chunk 31 |
-| all four | frame `defer.trees` (`keepTreesOffOccupied`) | 300 to 334 | the city: it rebuilt every road tile with its drawn section for the dead ends |
-| shop, bulldoze | frame `defer.lamps` (`rebuildLamps`) | 635 to 874 | the city: `keepClearOf.blocks` scanned every drive disc for every place a lamp, sign or pole tried (531 of 594) |
-| street | snapshot `roads.lamps` | 750 to 960 | the same sweep |
-| street | snapshot `roads.tilesStops` | 280 to 344 | the city: `clientGrid.roadTiles()` worked out every road tile's drawn section again |
-| bulldoze (next building snapshot after a street) | snapshot `bld.driveways` | 1,030 to 1,116 | the city: the road change marked every building's drive stale; each is laid again, three times over (`clearDiscs`, `curbCutsFor`, `curbCutTileFor` each ask `lotPlanFor`/`drivePlanFor`) |
-| street | snapshot `roads.mesh`, `relayBeside` | 120 to 190 | the change: the chunks the street touches and the buildings beside them |
-| shop, house | frame `defer.roadDrain` | 35 to 45 a frame, 2 to 4 frames | the change: one road chunk rebuild is 35 to 45 ms, and a drive cut re-lays every chunk along its block |
+| Action                                           | Stretch                                      | Size                            | Sized by                                                                                                                                                                                 |
+| ------------------------------------------------ | -------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| house, shop                                      | snapshot `yards` (`refreshYards`)            | 174 to 200                      | the city: `homeLotOf` for every house, each walking the road round its frontage                                                                                                          |
+| house, shop                                      | snapshot `heightPatches`                     | 118 to 159                      | the change (a flatten) plus the whole map: `zoneGrid.rebuild` 64, `roadsMesh.invalidateHeights` one chunk 31                                                                             |
+| all four                                         | frame `defer.trees` (`keepTreesOffOccupied`) | 300 to 334                      | the city: it rebuilt every road tile with its drawn section for the dead ends                                                                                                            |
+| shop, bulldoze                                   | frame `defer.lamps` (`rebuildLamps`)         | 635 to 874                      | the city: `keepClearOf.blocks` scanned every drive disc for every place a lamp, sign or pole tried (531 of 594)                                                                          |
+| street                                           | snapshot `roads.lamps`                       | 750 to 960                      | the same sweep                                                                                                                                                                           |
+| street                                           | snapshot `roads.tilesStops`                  | 280 to 344                      | the city: `clientGrid.roadTiles()` worked out every road tile's drawn section again                                                                                                      |
+| bulldoze (next building snapshot after a street) | snapshot `bld.driveways`                     | 1,030 to 1,116                  | the city: the road change marked every building's drive stale; each is laid again, three times over (`clearDiscs`, `curbCutsFor`, `curbCutTileFor` each ask `lotPlanFor`/`drivePlanFor`) |
+| street                                           | snapshot `roads.mesh`, `relayBeside`         | 120 to 190                      | the change: the chunks the street touches and the buildings beside them                                                                                                                  |
+| shop, house                                      | frame `defer.roadDrain`                      | 35 to 45 a frame, 2 to 4 frames | the change: one road chunk rebuild is 35 to 45 ms, and a drive cut re-lays every chunk along its block                                                                                   |
 
 **Fixes**, one commit each, with the worst frame of the three reps before and after (ms; spread across reps is large, see the tables below):
 
-| Commit | Stretch | 5,023 before -> after | 1,396 before -> after |
-| --- | --- | --- | --- |
-| tree sweep reads the kept road tiles | `defer.trees` | 300 to 334 -> 10 to 15 | 85 to 128 -> 6 to 9 |
-| kept drawn sections (`ClientGrid.drawnProfileAt`) | `yards` | 174 to 200 -> 2 to 4 | 40 -> 1 to 2 |
-| the same | `bld.driveways` (the stale re-lay) | 1,030 to 1,116 -> 290 to 370 | 320 -> 150 to 205 |
-| sections dropped within reach of a change, not all; and not by the roads off the grid | `roads.tilesStops` (`roadTiles`) | 280 to 344 -> under 89 (no longer one of the street snapshot's three largest); `roadTiles` 296 -> under 20 in the profile | 85 to 107 -> under 53; `roadTiles` 111 -> under 20 |
-| held-clear discs indexed by tile | `defer.lamps`, `roads.lamps` | 635 to 874 -> 75 to 97 (street `roads.lamps` 750 to 960 -> 89 to 93) | 105 to 183 -> 38 to 45 |
-| zonable grid laid again only while it shows | `heightPatches` (`zoneGrid.rebuild`, 64) | 118 to 159 -> 55 to 121 | 70 to 100 -> 35 to 90 |
+| Commit                                                                                | Stretch                                  | 5,023 before -> after                                                                                                     | 1,396 before -> after                              |
+| ------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| tree sweep reads the kept road tiles                                                  | `defer.trees`                            | 300 to 334 -> 10 to 15                                                                                                    | 85 to 128 -> 6 to 9                                |
+| kept drawn sections (`ClientGrid.drawnProfileAt`)                                     | `yards`                                  | 174 to 200 -> 2 to 4                                                                                                      | 40 -> 1 to 2                                       |
+| the same                                                                              | `bld.driveways` (the stale re-lay)       | 1,030 to 1,116 -> 290 to 370                                                                                              | 320 -> 150 to 205                                  |
+| sections dropped within reach of a change, not all; and not by the roads off the grid | `roads.tilesStops` (`roadTiles`)         | 280 to 344 -> under 89 (no longer one of the street snapshot's three largest); `roadTiles` 296 -> under 20 in the profile | 85 to 107 -> under 53; `roadTiles` 111 -> under 20 |
+| held-clear discs indexed by tile                                                      | `defer.lamps`, `roads.lamps`             | 635 to 874 -> 75 to 97 (street `roads.lamps` 750 to 960 -> 89 to 93)                                                      | 105 to 183 -> 38 to 45                             |
+| zonable grid laid again only while it shows                                           | `heightPatches` (`zoneGrid.rebuild`, 64) | 118 to 159 -> 55 to 121                                                                                                   | 70 to 100 -> 35 to 90                              |
 
 The kept sections are dropped by `ClientGrid.dropDrawnAround` over `SECTION_REACH_TILES + 1` tiles round a changed tile or junction (the reach `src/shared/approachzone.ts` documents as the farthest a tile's section is read from); a change of more than 64 tiles, the profile table, a roundabout or a cul-de-sac drops them all. Tests: `src/app/clientgrid.test.ts` (a mirror that kept its answers draws every tile as a fresh one does after each kind of change, and a wide-map case where a second crossroads re-draws the tiles between two, which fails if the reach is cut to 2), `src/render/roadside.test.ts` (the indexed discs answer as a scan of every disc does, tile edges included), `tests/tools/simcost.test.ts` (the probe's `slowFrames`, `profileTotals`, `profileTree`).
 
@@ -545,23 +545,24 @@ The kept sections are dropped by `ClientGrid.dropDrawnAround` over `SECTION_REAC
 
 **Worst frame of each rep, frames over 33 ms and over 100 ms** (before = `place-*-base.json`, after = `place-*-after.json`; reps 1 to 3):
 
-| size | action | max before (ms) | max after | > 33 ms before | after | > 100 ms before | after |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 5,023 | house | 359, 1,250, 1,133 | 133, 183, 225 | 3, 7, 12 | 4, 7, 8 | 2, 2, 2 | 1, 2, 2 |
-| 5,023 | shop | 1,025, 1,250, 1,184 | 217, 175, 167 | 6, 9, 14 | 7, 9, 7 | 2, 3, 2 | 2, 2, 2 |
-| 5,023 | street | 2,617, 2,442, 2,109 | 575, 534, 517 | 16, 7, 2 | 3, 15, 9 | 2, 1, 1 | 1, 1, 1 |
-| 5,023 | bulldoze | 1,692, 2,558, 2,400 | 425, 459, 484 | 2, 6, 6 | 2, 6, 16 | 1, 1, 1 | 1, 2, 2 |
-| 1,396 | house | 142, 250, 283 | 92, 133, 167 | 2, 4, 5 | 1, 4, 5 | 2, 2, 2 | 0, 1, 1 |
-| 1,396 | shop | 292, 284, 317 | 175, 134, 100 | 4, 6, 9 | 5, 7, 4 | 2, 2, 2 | 1, 1, 0 |
-| 1,396 | street | 742, 833, 1,042 | 392, 450, 517 | 3, 2, 3 | 3, 3, 2 | 1, 1, 1 | 2, 1, 1 |
-| 1,396 | bulldoze | 384, 817, 475 | 192, 283, 275 | 2, 22, 4 | 1, 4, 4 | 2, 1, 2 | 1, 1, 1 |
+| size  | action   | max before (ms)     | max after     | > 33 ms before | after    | > 100 ms before | after   |
+| ----- | -------- | ------------------- | ------------- | -------------- | -------- | --------------- | ------- |
+| 5,023 | house    | 359, 1,250, 1,133   | 133, 183, 225 | 3, 7, 12       | 4, 7, 8  | 2, 2, 2         | 1, 2, 2 |
+| 5,023 | shop     | 1,025, 1,250, 1,184 | 217, 175, 167 | 6, 9, 14       | 7, 9, 7  | 2, 3, 2         | 2, 2, 2 |
+| 5,023 | street   | 2,617, 2,442, 2,109 | 575, 534, 517 | 16, 7, 2       | 3, 15, 9 | 2, 1, 1         | 1, 1, 1 |
+| 5,023 | bulldoze | 1,692, 2,558, 2,400 | 425, 459, 484 | 2, 6, 6        | 2, 6, 16 | 1, 1, 1         | 1, 2, 2 |
+| 1,396 | house    | 142, 250, 283       | 92, 133, 167  | 2, 4, 5        | 1, 4, 5  | 2, 2, 2         | 0, 1, 1 |
+| 1,396 | shop     | 292, 284, 317       | 175, 134, 100 | 4, 6, 9        | 5, 7, 4  | 2, 2, 2         | 1, 1, 0 |
+| 1,396 | street   | 742, 833, 1,042     | 392, 450, 517 | 3, 2, 3        | 3, 3, 2  | 1, 1, 1         | 2, 1, 1 |
+| 1,396 | bulldoze | 384, 817, 475       | 192, 283, 275 | 2, 22, 4       | 1, 4, 4  | 2, 1, 2         | 1, 1, 1 |
 
 The paused frame mean at 5,023 fell from 26 to 35 ms (the later reps of the base ran slower as the city aged) to 23 to 26 ms; the mean over the street window from 38 to 53 ms to 26 to 27 ms. The count of frames over 33 ms is not a good figure here: every action leaves 3 to 4 frames of 40 to 60 ms (a road chunk drain frame is 35 to 45 ms plus the 12 to 25 ms draw), and they are in the count before and after.
 
 **Not met: no frame over 33 ms.** What is left at 5,023 after the fixes, worst frame by action and why:
-- *house, shop* (133 to 225 ms): the snapshot's `heightPatches` stretch, 55 to 121 ms. One road chunk rebuilt by `roadsMesh.invalidateHeights` is 30 to 40 ms, and the rest is the terrain, trees and water for the patch. It is sized by the change, not the city; going lower needs a chunk rebuild that is not one 30 ms task (or a rebuild of only the tiles beside the flatten, whose equality with the whole-chunk rebuild this lane did not prove). Then `defer.roadDrain` runs 3 to 4 frames of 35 to 45 ms each: one chunk each, a drive cut re-laying every chunk along its block.
-- *street* (517 to 575 ms): `roads.mesh` 130 to 170 (the chunks the street touches, 36 to 45 ms each), `heightPatches` 93 to 108, `roads.lamps` 89 to 93, `relayBeside` 47 to 99, then 4 pipelines made for the new geometry's materials (a 60 to 75 ms render frame after it).
-- *bulldoze* (425 to 484 ms): `bld.driveways` 367 ms. It is the stale drive marking left by the street of the same rep, laid again at the next building snapshot, so a bulldoze with no road edit before it does not pay it. It is sized by the city (every building's plan, three times). Cutting it needs one plan per building shared by the three callers, and a stated reach for what a road change does to a building's kerb credit (a block face runs junction to junction, longer than the section reach); the second is a rule this lane did not have a source for.
+
+- _house, shop_ (133 to 225 ms): the snapshot's `heightPatches` stretch, 55 to 121 ms. One road chunk rebuilt by `roadsMesh.invalidateHeights` is 30 to 40 ms, and the rest is the terrain, trees and water for the patch. It is sized by the change, not the city; going lower needs a chunk rebuild that is not one 30 ms task (or a rebuild of only the tiles beside the flatten, whose equality with the whole-chunk rebuild this lane did not prove). Then `defer.roadDrain` runs 3 to 4 frames of 35 to 45 ms each: one chunk each, a drive cut re-laying every chunk along its block.
+- _street_ (517 to 575 ms): `roads.mesh` 130 to 170 (the chunks the street touches, 36 to 45 ms each), `heightPatches` 93 to 108, `roads.lamps` 89 to 93, `relayBeside` 47 to 99, then 4 pipelines made for the new geometry's materials (a 60 to 75 ms render frame after it).
+- _bulldoze_ (425 to 484 ms): `bld.driveways` 367 ms. It is the stale drive marking left by the street of the same rep, laid again at the next building snapshot, so a bulldoze with no road edit before it does not pay it. It is sized by the city (every building's plan, three times). Cutting it needs one plan per building shared by the three callers, and a stated reach for what a road change does to a building's kerb credit (a block face runs junction to junction, longer than the section reach); the second is a rule this lane did not have a source for.
 
 **After a load** (`--after-load`; the 5,023 city given power and water, saved, loaded, paused until 40 calm frames in 32.6 s, then speed 1 for 120 s; `place-5023-afterload.json`). 4,365 frames, mean 27.6 ms, p95 33.4, 537 over 33 ms, 28 over 100 ms, pipelines 0.02 a second; the city went 5,255 -> 5,236 buildings. The largest: **5,175 ms at 6.7 s** (render call 608 ms; 4.5 s outside any span of ours: the browser and the GPU process, the first frames of the loaded city), then 242 ms at 7 s (`bld.roadGround` 101, lots 24). Twelve frames of 225 to 467 ms between 19.8 and 37.8 s are the draw (`render` 136 to 268 ms, no snapshot): the loaded town's traffic in the first half minute. One is a lamp sweep (350 ms at 20.3 s, `defer.lamps` 257: a snapshot that moved a drive, so the same code as the fix above, sized by the city, and 257 here against 635 to 874 before the disc index). The rest, 108 to 158 ms, are render frames at 40 to 63 s, and one 458 ms frame at 120.5 s (`roadDrain` 40, `relayBeside` 14, the rest outside our spans). No frame in these two minutes is road chunk or junction work over 100 ms apart from `defer.roadDrain` at 40 ms, so the 6.5 s frames of the first minutes of a held city's sim did not recur after a load; the first-frame stall (5.2 s) is the one a player meets, once, on loading a city of this size. Not fixed (not the code of the fixes above).
 
@@ -569,16 +570,16 @@ The paused frame mean at 5,023 fell from 26 to 35 ms (the later reps of the base
 
 **After the chunk and drive cuts** (`place2-13700-*` and `place2-3000-*`: `--buildings 13700` stands 5,023 and `--buildings 3000` stands 1,396; `-main` is `origin/main`, `-branch` the merged `change-cost-2`; integrated card, WebGPU, three reps each; worst frame in ms, frames over 33 ms):
 
-| size | action | main worst | main > 33 | branch worst | branch > 33 |
-| --- | --- | --- | --- | --- | --- |
-| 5,023 | house | 133, 175, 167 | 3, 8, 7 | 92, 100, 125 | 4, 3, 2 |
-| 5,023 | shop | 217, 125, 133 | 9, 8, 7 | 125, 108, 100 | 2, 2, 2 |
-| 5,023 | street | 508, 500, 458 | 2, 5, 3 | 375, 242, 258 | 2, 2, 2 |
-| 5,023 | bulldoze | 400, 400, 384 | 1, 7, 6 | 150, 150, 158 | 1, 2, 2 |
-| 1,396 | house | 75, 100, 125 | 1, 4, 5 | 83, 67, 83 | 9, 2, 2 |
-| 1,396 | shop | 125, 100, 108 | 4, 6, 5 | 83, 67, 50 | 2, 2, 2 |
-| 1,396 | street | 308, 375, 492 | 2, 3, 2 | 167, 183, 217 | 2, 3, 2 |
-| 1,396 | bulldoze | 175, 192, 275 | 1, 4, 4 | 108, 75, 92 | 1, 2, 2 |
+| size  | action   | main worst    | main > 33 | branch worst  | branch > 33 |
+| ----- | -------- | ------------- | --------- | ------------- | ----------- |
+| 5,023 | house    | 133, 175, 167 | 3, 8, 7   | 92, 100, 125  | 4, 3, 2     |
+| 5,023 | shop     | 217, 125, 133 | 9, 8, 7   | 125, 108, 100 | 2, 2, 2     |
+| 5,023 | street   | 508, 500, 458 | 2, 5, 3   | 375, 242, 258 | 2, 2, 2     |
+| 5,023 | bulldoze | 400, 400, 384 | 1, 7, 6   | 150, 150, 158 | 1, 2, 2     |
+| 1,396 | house    | 75, 100, 125  | 1, 4, 5   | 83, 67, 83    | 9, 2, 2     |
+| 1,396 | shop     | 125, 100, 108 | 4, 6, 5   | 83, 67, 50    | 2, 2, 2     |
+| 1,396 | street   | 308, 375, 492 | 2, 3, 2   | 167, 183, 217 | 2, 3, 2     |
+| 1,396 | bulldoze | 175, 192, 275 | 1, 4, 4   | 108, 75, 92   | 1, 2, 2     |
 
 Stretches at 5,023, largest of the three reps, main -> branch (ms): `bld.driveways` bulldoze 353 -> 126 (house and shop 4 -> 4); `heightPatches` house 87 -> 70, shop 105 -> 63, street 100 -> 63; `roads.mesh` street 158 -> 98; `roads.lamps` street 90 -> 77; `defer.roadDrain` house 45 -> 0, shop 56 -> 0, bulldoze 51 -> 0; `defer.lamps` house, shop, bulldoze 87 to 100 -> 80 to 86; `defer.trees` 10 to 15 -> 11 to 14. At 1,396: `bld.driveways` bulldoze 199 -> 81, `roads.mesh` street 157 -> 38, `defer.roadDrain` 40 -> 0.
 
@@ -596,36 +597,36 @@ Looked at, WebGPU (Intel Xe-LPG), the 1,396 city, one rep: the house, shop, stre
 
 **Cuts**, each with the hashes unchanged; ms per lay of the dense scratch chunk, median of three runs (it reads 80 to 120 ms here against 29 to 41 in the city; the ratios carry):
 
-| cut | before | after |
-| --- | --- | --- |
-| kerb-face edges keyed by number, not by string (`addKerbFaces`) | 121 | 108 |
-| a tile's own and drawn section answered once a rebuild (`lay` memo) | 108 | 93 |
-| each footway corner numbered once in the kerb-face pass | 93 | 87 |
-| triangles clear of a kerb ramp passed over unread (`cutOne`) | 87 | 80 |
+| cut                                                                 | before | after |
+| ------------------------------------------------------------------- | ------ | ----- |
+| kerb-face edges keyed by number, not by string (`addKerbFaces`)     | 121    | 108   |
+| a tile's own and drawn section answered once a rebuild (`lay` memo) | 108    | 93    |
+| each footway corner numbered once in the kerb-face pass             | 93     | 87    |
+| triangles clear of a kerb ramp passed over unread (`cutOne`)        | 87     | 80    |
 
 **Lays counted**, 5,023 city, three reps (`chunk-5023-base.json` to `chunk-5023-after.json`), lays a rep:
 
-| action | before | after | which, and why |
-| --- | --- | --- | --- |
-| house | 1, 7, 8 | 1, 1, 2 | `invalidateHeights`: the flatten under the building moves ground, so the chunk or two the patch and its halo touch (needed). Before: also `drainQueued` x6, a drive cut re-laying every chunk along its block. |
-| shop | 8, 7, 7 | 2, 1, 1 | the same; before, `drainQueued` x6 |
-| street | 6, 6, 7 | 6, 3, 4 | `invalidateHeights` x2 (ground under the new road) and `apply` for the chunks of the changed tiles, which the new tiles read (needed). Before: `apply` also laid the chunks along each run for stalls, and the neighbouring chunks the reach rectangles overlap |
-| bulldoze | 0, 6, 6 | 0, 0, 0 | before, `drainQueued` x6: the drive's cut removed |
+| action   | before  | after   | which, and why                                                                                                                                                                                                                                                  |
+| -------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| house    | 1, 7, 8 | 1, 1, 2 | `invalidateHeights`: the flatten under the building moves ground, so the chunk or two the patch and its halo touch (needed). Before: also `drainQueued` x6, a drive cut re-laying every chunk along its block.                                                  |
+| shop     | 8, 7, 7 | 2, 1, 1 | the same; before, `drainQueued` x6                                                                                                                                                                                                                              |
+| street   | 6, 6, 7 | 6, 3, 4 | `invalidateHeights` x2 (ground under the new road) and `apply` for the chunks of the changed tiles, which the new tiles read (needed). Before: `apply` also laid the chunks along each run for stalls, and the neighbouring chunks the reach rectangles overlap |
+| bulldoze | 0, 6, 6 | 0, 0, 0 | before, `drainQueued` x6: the drive's cut removed                                                                                                                                                                                                               |
 
 Identical lays found and stopped (output compared before the stop, `chunk-lays.json`: shop 6 of 8, street 2 of 6): (1) a drive cut laid every chunk along its block although a street that paints no parking lane draws the same with it (a cut moves only stalls): `dirtyDriveFace` now adds a tile's chunk only where it paints a parking lane on a side; (2) `apply` laid every chunk along a straight run for the stalls of its block face: `dirtyRuns(…, stallsOnly)` now adds a chunk only if its last lay drew stalls or its tile paints parking now; (3) `dirtyReaders` took every chunk the reach rectangles overlapped that held any road: `chunksReading(x, z, hasRoad)` now takes only chunks with a road tile inside the reach. Tests: `src/render/chunklays.test.ts` (each fails on the old code).
 
 **Before and after**, integrated card, WebGPU, three reps, worst frame (ms), frames over 33 ms, and the lays' own time (ms) a rep:
 
-| size | action | worst frame before | after | > 33 ms before | after | lay ms before | after |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 5,023 | house | 125, 208, 208 | 100, 158, 150 | 2, 13, 13 | 10, 5, 3 | 50, 324, 318 | 31, 43, 66 |
-| 5,023 | shop | 242, 183, 158 | 142, 108, 133 | 9, 14, 7 | 2, 16, 11 | 358, 326, 287 | 53, 33, 30 |
-| 5,023 | street | 575, 533, 483 | 500, 300, 358 | 16, 4, 10 | 6, 8, 3 | 278, 220, 174 | 192, 77, 92 |
-| 5,023 | bulldoze | 483, 483, 500 | 442, 408, 358 | 6, 6, 13 | 1, 19, 13 | 0, 253, 249 | 0, 0, 0 |
-| 1,396 | house | 83, 158, 158 | 83, 100, 117 | 1, 4, 5 | 1, 2, 2 | 45, 199, 199 | 41, 44, 65 |
-| 1,396 | shop | 183, 125, 92 | 158, 83, 83 | 5, 7, 5 | 2, 2, 2 | 232, 244, 136 | 87, 35, 28 |
-| 1,396 | street | 417, 475, 442 | 250, 258, 300 | 4, 4, 2 | 2, 3, 3 | 223, 204, 189 | 80, 87, 113 |
-| 1,396 | bulldoze | 242, 292, 242 | 267, 258, 358 | 1, 4, 5 | 1, 2, 2 | 0, 153, 113 | 0, 0, 0 |
+| size  | action   | worst frame before | after         | > 33 ms before | after     | lay ms before | after       |
+| ----- | -------- | ------------------ | ------------- | -------------- | --------- | ------------- | ----------- |
+| 5,023 | house    | 125, 208, 208      | 100, 158, 150 | 2, 13, 13      | 10, 5, 3  | 50, 324, 318  | 31, 43, 66  |
+| 5,023 | shop     | 242, 183, 158      | 142, 108, 133 | 9, 14, 7       | 2, 16, 11 | 358, 326, 287 | 53, 33, 30  |
+| 5,023 | street   | 575, 533, 483      | 500, 300, 358 | 16, 4, 10      | 6, 8, 3   | 278, 220, 174 | 192, 77, 92 |
+| 5,023 | bulldoze | 483, 483, 500      | 442, 408, 358 | 6, 6, 13       | 1, 19, 13 | 0, 253, 249   | 0, 0, 0     |
+| 1,396 | house    | 83, 158, 158       | 83, 100, 117  | 1, 4, 5        | 1, 2, 2   | 45, 199, 199  | 41, 44, 65  |
+| 1,396 | shop     | 183, 125, 92       | 158, 83, 83   | 5, 7, 5        | 2, 2, 2   | 232, 244, 136 | 87, 35, 28  |
+| 1,396 | street   | 417, 475, 442      | 250, 258, 300 | 4, 4, 2        | 2, 3, 3   | 223, 204, 189 | 80, 87, 113 |
+| 1,396 | bulldoze | 242, 292, 242      | 267, 258, 358 | 1, 4, 5        | 1, 2, 2   | 0, 153, 113   | 0, 0, 0     |
 
 Mean lay at 5,023: 41.1 ms (69 lays) before, 29.3 ms (21 lays) after. One lay is not under 10 ms: the target was missed. The worst frames and the count over 33 ms move little (the frame readings are machine noise of the order of the differences, and the other stretches of a placement are not this ticket's); the lays' own time falls by 80% on a house, 90% on a shop, 100% on a bulldoze, 40 to 60% on a street.
 
@@ -645,16 +646,16 @@ Every figure: 5,023 buildings standing (`--buildings 13700`), settled (20 s afte
 
 Pools by `PART_SHAPE` and lit or body material: 95 meshes become 14 (12 shapes after the grown ones are counted). Whole-map pools against cells of 640 m and 1,280 m (`--cell 4`, which also moves trees and parked cars to 1,280 m cells), integrated:
 
-| View | Build | frame ms | render call ms | GPU ms | draws |
-| ---- | ---- | ---- | ---- | ---- | ---- |
-| 1-street | before | 18.6 (0.1) | 18.1 | 9.0 | 483 |
-| 1-street | whole | 17.8 (0.3) | 17.4 | 8.7 | 389 |
-| 1-street | cells 640 m | 18.0 (0.1) | 17.6 | 8.6 | 391 |
-| 1-street | cells 1,280 m | 18.6 (0.1) | 18.1 | 9.1 | 365 |
-| 3-overview | before | 35.6 (1.4) | 35.1 | 25.0 | 1181 |
-| 3-overview | whole | 33.9 (0.1) | 33.4 | 24.0 | 1022 |
-| 3-overview | cells 640 m | 35.4 (0.9) | 34.9 | 25.5 | 1114 |
-| 3-overview | cells 1,280 m | 36.8 (0.6) | 36.4 | 26.2 | 974 |
+| View       | Build         | frame ms   | render call ms | GPU ms | draws |
+| ---------- | ------------- | ---------- | -------------- | ------ | ----- |
+| 1-street   | before        | 18.6 (0.1) | 18.1           | 9.0    | 483   |
+| 1-street   | whole         | 17.8 (0.3) | 17.4           | 8.7    | 389   |
+| 1-street   | cells 640 m   | 18.0 (0.1) | 17.6           | 8.6    | 391   |
+| 1-street   | cells 1,280 m | 18.6 (0.1) | 18.1           | 9.1    | 365   |
+| 3-overview | before        | 35.6 (1.4) | 35.1           | 25.0   | 1181  |
+| 3-overview | whole         | 33.9 (0.1) | 33.4           | 24.0   | 1022  |
+| 3-overview | cells 640 m   | 35.4 (0.9) | 34.9           | 25.5   | 1114  |
+| 3-overview | cells 1,280 m | 36.8 (0.6) | 36.4           | 26.2   | 974   |
 
 Whole is lowest on every view; cells were only read on the integrated card. Whole on the discrete card: street 8.6 -> 7.0 ms (render call 8.1 -> 6.4, GPU 3.6 -> 3.8), oblique 10.5 -> 8.6, overview 14.1 -> 14.0, night 10.1 -> 8.5, water 8.0 -> 7.4. Kept: whole pools. `writeBuffer` calls and MB a frame did not move (174 and 2.23 in the street).
 
@@ -664,16 +665,16 @@ Cause, proven three ways. (1) In three 0.185.1 a mesh of 1,024 slots or fewer re
 
 A body mesh on the attribute path had 9 vertex buffers (position, normal, uv, `aBuildingId`, `aActive`, `aTier`, `aBays`, matrix, colour) against WebGPU's 8, so the id, active flag and bays are one `aBody` vec4 (7 buffers); the shader reads the same numbers.
 
-| Card | View | Build | frame ms | render call ms | GPU ms | draws | writeBuffer calls | MB a frame |
-| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| integrated | 1-street | step 1 | 17.8 (0.3) | 17.4 | 8.7 | 389 | 174 | 2.23 |
-| integrated | 1-street | step 2 | 17.4 (0.1) | 16.9 | 8.6 | 389 | 57 | 1.19 |
-| integrated | 3-overview | step 1 | 33.9 (0.1) | 33.4 | 24.0 | 1022 | 247 | 2.52 |
-| integrated | 3-overview | step 2 | 33.2 (0.8) | 32.7 | 23.7 | 1022 | 60 | 1.21 |
-| discrete | 1-street | step 1 | 7.0 (0.1) | 6.4 | 3.8 | 389 | 174 | 2.23 |
-| discrete | 1-street | step 2 | 6.9 (0.3) | 6.4 | 3.3 | 389 | 57 | 1.19 |
-| discrete | 3-overview | step 1 | 14.0 (0.2) | 13.4 | 10.5 | 1022 | 247 | 2.52 |
-| discrete | 3-overview | step 2 | 12.3 (0.5) | 11.7 | 8.8 | 1022 | 60 | 1.21 |
+| Card       | View       | Build  | frame ms   | render call ms | GPU ms | draws | writeBuffer calls | MB a frame |
+| ---------- | ---------- | ------ | ---------- | -------------- | ------ | ----- | ----------------- | ---------- |
+| integrated | 1-street   | step 1 | 17.8 (0.3) | 17.4           | 8.7    | 389   | 174               | 2.23       |
+| integrated | 1-street   | step 2 | 17.4 (0.1) | 16.9           | 8.6    | 389   | 57                | 1.19       |
+| integrated | 3-overview | step 1 | 33.9 (0.1) | 33.4           | 24.0   | 1022  | 247               | 2.52       |
+| integrated | 3-overview | step 2 | 33.2 (0.8) | 32.7           | 23.7   | 1022  | 60                | 1.21       |
+| discrete   | 1-street   | step 1 | 7.0 (0.1)  | 6.4            | 3.8    | 389   | 174               | 2.23       |
+| discrete   | 1-street   | step 2 | 6.9 (0.3)  | 6.4            | 3.3    | 389   | 57                | 1.19       |
+| discrete   | 3-overview | step 1 | 14.0 (0.2) | 13.4           | 10.5   | 1022  | 247               | 2.52       |
+| discrete   | 3-overview | step 2 | 12.3 (0.5) | 11.7           | 8.8    | 1022  | 60                | 1.21       |
 
 Instance buffers 54.7 -> 62.5 MB (the 1,025-slot floor for every catalog entry's body mesh). Kept.
 
@@ -681,12 +682,12 @@ Instance buffers 54.7 -> 62.5 MB (the 1,025-slot floor for every catalog entry's
 
 The ticket named `massing.ts`; the 156k instances are houses (133,146) and lot grounds. The house parts were put on cells (`CellInstancePool` behind the integer slots the renderer keeps), 640 m and 1,280 m:
 
-| Card | View | step 2 | cells 640 m | cells 1,280 m |
-| ---- | ---- | ---- | ---- | ---- |
-| integrated | 1-street frame / GPU / draws | 17.4 / 8.6 / 389 | 14.4 / 6.5 / 681 | 15.4 / 7.4 / 499 |
+| Card       | View                           | step 2             | cells 640 m        | cells 1,280 m      |
+| ---------- | ------------------------------ | ------------------ | ------------------ | ------------------ |
+| integrated | 1-street frame / GPU / draws   | 17.4 / 8.6 / 389   | 14.4 / 6.5 / 681   | 15.4 / 7.4 / 499   |
 | integrated | 3-overview frame / GPU / draws | 33.2 / 23.7 / 1022 | 30.2 / 22.5 / 1522 | 32.6 / 24.0 / 1189 |
-| discrete | 1-street frame / GPU / draws | 6.9 / 3.3 / 389 | 11.1 / 2.3 / 681 | 8.0 / 3.3 / 499 |
-| discrete | 3-overview frame / GPU / draws | 12.3 / 8.8 / 1022 | 19.0 / 7.4 / 1522 | 14.9 / 11.5 / 1189 |
+| discrete   | 1-street frame / GPU / draws   | 6.9 / 3.3 / 389    | 11.1 / 2.3 / 681   | 8.0 / 3.3 / 499    |
+| discrete   | 3-overview frame / GPU / draws | 12.3 / 8.8 / 1022  | 19.0 / 7.4 / 1522  | 14.9 / 11.5 / 1189 |
 
 The integrated card falls 3 ms; the discrete card, which is bound by the page's work a draw (about 14 us), rises 4 ms at 640 m and 1.1 ms at 1,280 m. Neither wins on both cards: **reverted, nothing kept.** The 1,280 m column was read with `--cell 4`, which also moves trees and parked cars. A way through is fewer draws a cell (merge the 21 house pools by shape and material, as in step 1) before cutting by cell; not tried.
 
@@ -694,24 +695,24 @@ The integrated card falls 3 ms; the discrete card, which is bound by the page's 
 
 117 standing catalog entries (the 5,023 city). Structure = which branches the graph has once every constant that could be instance data (grid size, margins, band heights, palette entries, colours, storefront bays) is taken out; the glass tint, palettes and shares are tables of constants.
 
-| Graph (branches) | Entries | Examples |
-| ---- | ---- | ---- |
-| punched, house panes, residential, share-table wall, rotating roof | 32 | res-low-1, res-normal-1, res-duplex-1, res-half-1, res-estate-t-1 |
-| punched, industrial, palette wall and roof | 11 | ind-warehouse-1, heavy-metals-2, heavy-chem-1 |
-| punched, storefront, commercial, lit storefront, spandrel | 24 | com-low-1, com-restaurant-1, com-market-1, com-strip-1 |
-| punched, industrial, accent stripe | 8 | ind-1, ind-flex-1, ind-workshop-2 |
-| punched, block-pane (sash), residential, spandrel | 5 | res-multiplex-1, res-medium-1, res-high-1 |
-| curtain wall, storefront, commercial, office glass | 5 | com-high-2, com-office-2 |
-| curtain wall, residential, catalog colour | 5 | mixed-2, mixed-3 |
-| punched, house panes, residential, spandrel | 4 | res-medium-row-1, res-medium-row-2 |
-| punched, storefront, commercial (hotel), no lit storefront | 4 | com-hotel-1, com-hotel-2 |
-| curtain wall, residential, share-table wall | 4 | res-tower-2, res-high-3-up2x2 |
-| plain slab (no facade graph) | 4 | water-pump, water-drain, solar-farm, wind-turbine |
-| curtain wall, storefront, commercial (hotel) | 3 | com-hotel-3 |
-| punched, windowless, industrial | 3 | heavy-food-1, -2, -3 |
-| punched, block-pane (sash), residential | 2 | res-multiplex-3, res-medium-3 |
-| punched, storefront, commercial, office glass | 2 | com-high-1, com-office-2-up4x4 |
-| punched, residential, spandrel, catalog colour wall | 1 | mixed-1 |
+| Graph (branches)                                                   | Entries | Examples                                                          |
+| ------------------------------------------------------------------ | ------- | ----------------------------------------------------------------- |
+| punched, house panes, residential, share-table wall, rotating roof | 32      | res-low-1, res-normal-1, res-duplex-1, res-half-1, res-estate-t-1 |
+| punched, industrial, palette wall and roof                         | 11      | ind-warehouse-1, heavy-metals-2, heavy-chem-1                     |
+| punched, storefront, commercial, lit storefront, spandrel          | 24      | com-low-1, com-restaurant-1, com-market-1, com-strip-1            |
+| punched, industrial, accent stripe                                 | 8       | ind-1, ind-flex-1, ind-workshop-2                                 |
+| punched, block-pane (sash), residential, spandrel                  | 5       | res-multiplex-1, res-medium-1, res-high-1                         |
+| curtain wall, storefront, commercial, office glass                 | 5       | com-high-2, com-office-2                                          |
+| curtain wall, residential, catalog colour                          | 5       | mixed-2, mixed-3                                                  |
+| punched, house panes, residential, spandrel                        | 4       | res-medium-row-1, res-medium-row-2                                |
+| punched, storefront, commercial (hotel), no lit storefront         | 4       | com-hotel-1, com-hotel-2                                          |
+| curtain wall, residential, share-table wall                        | 4       | res-tower-2, res-high-3-up2x2                                     |
+| plain slab (no facade graph)                                       | 4       | water-pump, water-drain, solar-farm, wind-turbine                 |
+| curtain wall, storefront, commercial (hotel)                       | 3       | com-hotel-3                                                       |
+| punched, windowless, industrial                                    | 3       | heavy-food-1, -2, -3                                              |
+| punched, block-pane (sash), residential                            | 2       | res-multiplex-3, res-medium-3                                     |
+| punched, storefront, commercial, office glass                      | 2       | com-high-1, com-office-2-up4x4                                    |
+| punched, residential, spandrel, catalog colour wall                | 1       | mixed-1                                                           |
 
 **16 structural graphs** (15 facade graphs and the plain slab) for 117 entries; 22 when the lengths of the palette and share tables are counted as structure (they are select cascades). The compile-time constants make 97 distinct tuples (grid, panes, storefront, bands, curtain cut, colour, level) for the same 117. Merging by structure needs those constants in instance data, and the three graph families that carry the most draws are residential house (32), commercial storefront (24+) and industrial (22).
 
@@ -731,11 +732,106 @@ Churn (`sim-cost.mjs --churn --runs 1 --speeds 1 --seconds 10`, the grown town o
 
 Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --cases base --runs 3 --tag <t> --out <dir> --close-shots <dir>/shots` (`--cell 4`, `--census --census-meshes`, `--order-check buildingkit`).
 
+## Slice 3: where the overview goes
+
+Measure only, no game code changed. Every figure: 5,023 buildings standing (`--buildings 13700`), settled (about 42 s flat after the build, then 20 s more, sim paused), WebGPU, 1280x800, mean over 3 runs, bases interleaved. Only the integrated card (Intel Arc) was read; the discrete card, the one-pool-per-kind car switch (`--cell 16`) and the water/post split (`--cases base,fam-water,post-off,direct-nowater`) were not, because a full test run started in another worktree during the work. Another user's vitest runs (about 30 workers), dev servers and browsers loaded the machine throughout (CPU 43 to 46% between runs); the shadow figures below moved with it.
+
+**The probe polluted its own state, so the earlier "shadows-off" reads were not the shipped path.** Any change to the sun's shadow (`setShadows`, or only `castShadow`) makes the bloom pipeline throw while it renders; `createBloomPipeline` then demotes itself for good and every later frame is `renderer.render` straight to the canvas (`postActive()` shows `bloom:false`). That path is 6 ms cheaper on the CPU and 2 to 5 ms dearer on the GPU than the shipped one, and the water then reads no screen. Slice 2's tables were taken before any shadow toggle, in the shipped state; a base read after `shadows-off` was not (overview 24.6 ms against 30.5 ms, 991 draws against 1,004). `--census` no longer toggles shadows (`--census-noshadow` does, last).
+
+### Overview base (integrated, shipped path)
+
+| View       | frame ms (sd) | render call ms | GPU ms | draws | triangles |
+| ---------- | ------------- | -------------- | ------ | ----- | --------- |
+| 3-overview | 32.1 (0.7)    | 31.0           | 23.1   | 1,004 | 15.1 M    |
+| 2-oblique  | 17.0 (0.5)    | 16.0           | 8.2    | 504   | 9.7 M     |
+
+The overview is CPU-bound (render call 31.0 of 32.1). The shadow pass adds 165 draws (826 main-pass plus the post pass's 13).
+
+### Draws by family (settled; main / shadow pass; draws, instances, triangles)
+
+| Family (renderer file)                         | Overview main      | Overview shadow    | Oblique main | Oblique shadow |
+| ---------------------------------------------- | ------------------ | ------------------ | ------------ | -------------- |
+| Bodies (buildings, builtins, garages, massing) | 132, 5.5k, 224k    | 101, 5.4k, 217k    | 115          | 109            |
+| Kit parts (buildingkit)                        | 14, 27.9k, 370k    | 13, 27.9k, 369k    | 14           | 13             |
+| House parts (houses)                           | 12, 133.1k, 1.99 M | 12, 133.1k, 1.99 M | 12           | 12             |
+| Lot furniture (props)                          | 6, 3.4k, 83k       | 6                  | 6            | 6              |
+| Road furniture, bridges                        | 9, 2.1k, 473k      | 7                  | 8            | 7              |
+| Trees (trees cells)                            | 107, 26.8k, 1.77 M | 12, 2.7k, 174k     | 36           | 18             |
+| Parked cars (parked and houses cells)          | 59, 14.0k, 2.79 M  | 6, 0.9k, 177k      | 22           | 9              |
+| Lot grounds (lotgrounds)                       | 7, 31.8k, 200k     | 7                  | 7            | 7              |
+| Lot surfaces (lots, 240 chunk meshes)          | 107, 107, 2.03 M   | 0                  | 17           | 0              |
+| Car-park paint (parked, one mesh a building)   | 139, 1.0k, 139k    | 1                  | 13           | 1              |
+| Roads (roadsmesh)                              | 107, 1.54 M        | 0                  | 17           | 0              |
+| Terrain                                        | 113, 62k           | 0                  | 28           | 0              |
+| Water and sea                                  | 2, 61k             | 0                  | 2            | 0              |
+| Other (clouds, pedestrians, service vehicles)  | 8                  | 0                  | 8            | 0              |
+
+**Parked cars: the 489 meshes are not cars.** The "parked" family's 489 meshes are per-building car-park paint (one mesh a building, 1,392 instances in all); the cars are 111 cell-pool meshes (71 parked, 40 house; kinds by 640 m cells) holding 20.6k instances at 200 triangles. The family census now names cell-pool meshes `<owner>:cells`. All cars in one pool a kind would be about 3 draws instead of 59 (overview) but 4.2 M triangles instead of 2.8 M (every car drawn, none culled by cell); the ceiling for both is below.
+
+### Ceiling per family (integrated, hidden; what it frees: frame / render call / GPU ms; draws)
+
+| Family hidden                                                        | Overview             | Oblique              |
+| -------------------------------------------------------------------- | -------------------- | -------------------- |
+| Lot surfaces (lots)                                                  | 7.6 / 7.5 / 7.5; 107 | 1.2 / 1.2 / 1.1; 17  |
+| Roads (roadsmesh)                                                    | 5.8 / 5.6 / 5.8; 107 | 1.0 / 1.0 / 1.0; 17  |
+| Vehicles group (4 draws)                                             | 4.3 / 4.4 / 0.0; 4   | 4.6 / 4.7 / 0.4; 4   |
+| Water and sea (2 draws)                                              | 4.0 / 3.9 / -2.3; 2  | 3.0 / 2.9 / -3.3; 2  |
+| House parts (houses)                                                 | 2.9 / 2.9 / 1.5; 24  | 3.1 / 3.1 / 1.6; 24  |
+| Parked cars (both cell families)                                     | 3.2 / 3.2 / 3.5; 65  | 2.2 / 2.1 / 1.6; 31  |
+| All building shells (bodies, kit, houses, garages, props, grounds)   | 5.2 / 5.3 / 2.8; 308 | 5.2 / 5.1 / 2.5; 299 |
+| Trees                                                                | 1.0 / 0.9 / 1.1; 119 | 0.5 / 0.6 / 0.3; 54  |
+| Terrain                                                              | 0.5 / 0.3 / 0.3; 113 | 0.4 / 0.4 / 0.0; 28  |
+| Bodies alone                                                         | 0.5 / 0.5 / 0.0; 185 | 0.9 / 1.5 / 0.2; 177 |
+| Kit parts alone                                                      | 0.5 / 0.5 / 0.3; 27  | 0.8 / 0.8 / 0.3; 27  |
+| Road furniture, lot grounds, props, garages, builtins, clouds, power | 0.0 to 0.5 each      | 0.0 to 0.4 each      |
+
+Two results stand out. The vehicles group frees 4.4 ms of render call for 4 draws, and the water 3.9 ms for 2: that is page work in the frame, not draws (the vehicle and pedestrian updates; the water's screen read, which splits the scene pass). A family's draws are not its cost: 185 body draws free 0.5 ms; 107 lot-surface draws free 7.5 ms (2 M triangles, GPU 7.5 ms).
+
+### Where the render call goes (CPU profile, fresh shipped state, per frame)
+
+| Part                                              | Overview ms (share of render call) | Oblique ms (share) |
+| ------------------------------------------------- | ---------------------------------- | ------------------ |
+| Shadow pass (`updateShadow`, all inside the call) | 5.4 (18%)                          | 5.9 (34%)          |
+| `setPipeline`                                     | 4.9 (16%)                          | under 1%           |
+| `setVertexBuffer`, `setBindGroup`                 | 1.7 and 1.6 (6%, 5%)               | 0.9 and 0.4        |
+| `writeBuffer` (all from `updateBinding`)          | 1.7 (6%)                           | 0.5 (3%)           |
+| `_projectObject` (view test, sort inputs)         | 2.7 (9%)                           | 2.7 (15%)          |
+| `updateMatrixWorld`                               | 1.9 (6%)                           | 1.7 (10%)          |
+
+The draw step (`draw`) is 33% of the overview call. Sorting (`painterSort`) is under 1%. `setPipeline` is the one new finding: 4.9 ms a frame in the overview and almost none in the oblique, so the overview switches pipeline far more often (cell-pool meshes by kind, chunk meshes by layer) than it has draws to explain.
+
+### Post pipeline, antialiasing, shadow
+
+| Switch                                            | Overview frame / render / GPU ms                  | Oblique                |
+| ------------------------------------------------- | ------------------------------------------------- | ---------------------- |
+| Shipped                                           | 32.1 / 31.0 / 23.1                                | 17.0 / 16.0 / 8.2      |
+| Bloom node off (scene pass only)                  | 30.7 / 29.5 / 22.0                                | 15.6 / 14.5 / 7.8      |
+| Post pipeline off (direct, water not screen-read) | 25.9 / 24.9 / 24.9                                | 14.5 / 13.0 / 11.9     |
+| Antialiasing off (`--noaa`, own run)              | 27.8 / 27.0 / 22.8                                | 13.3 / 12.5 / 8.0      |
+| Shadow pass, direct, with against without         | GPU 4.5 (min 2.4) less; render call about 17 less | GPU 2.1 (min 2.8) less |
+
+The shadow reads ran while another test run loaded the machine (direct with shadow 36 to 59 ms, without 23 ms) and are an upper bound for the CPU; the profile's 5.4 and 5.9 ms is the better CPU figure. Antialiasing off is a ceiling only (4.3 ms frame, 4.0 ms render call in the overview; GPU 0.3).
+
+### Ranked cuts
+
+Nothing the player sees is lost:
+
+1. Fewer pipeline switches in the overview (`setPipeline` 4.9 ms): order draws by pipeline, which the families' mesh counts do not do now. Ceiling not measured; the profile bounds it at 4.9 ms.
+2. Skip `updateMatrixWorld` for static pools (`matrixAutoUpdate = false` on every pool mesh, chunk mesh): 1.9 ms overview, 1.7 oblique.
+3. The vehicles group page work (4.4 ms of render call for 4 draws): find what it does each frame.
+4. Parked cars as one pool a kind: 59 draws to about 3 in the overview, ceiling for all car draws 3.2 ms frame, 3.5 GPU; the car pools' triangles rise by 1.4 M, so less than the ceiling.
+5. Lot surfaces and roads, 2 M and 1.5 M triangles at 3 km in 107 chunk draws each: ceilings 7.5 and 5.6 ms. A coarser mesh of the same ground for the overview shows less only if the chunk's paint is simplified.
+
+Things that show: 6. Post pipeline off: 6.1 ms render call, but the water is then a blended sheet and no night bloom; GPU rises 1.8 ms. 7. Bloom node off: 1.5 ms, no night glow. 8. Antialiasing off: 4.0 ms render call, edges alias. 9. Hide cars past a distance: up to 3.2 ms.
+
+Not done: the discrete card, `--cell 16` (cars one pool, measured), `--cases base,fam-water,post-off,direct-nowater,bloom-off,base` (what the water's screen read costs on its own).
+
+Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --census --profile --profile-views 3-overview,2-oblique --cases <list> --runs 3 --tag <t> --out <dir>`; `--drift 3-overview` shows the demotion; `--exact` and `--case-wait ms` order a case list; dev hooks added: `setSunCasts`, `postActive` (`src/main.ts`), `<owner>:cells` families and shadow-pass instance and triangle counts in `framecostprobe.ts`.
+
 ## Files
 
 `ablate-<tag>.json` and `.md` (all cases, per view, with spreads), `census-<tag>.json` (triangles by group and mesh, all views), `profile-<tag>.json` (main-thread profile), `result-<tag>.json` and `.md` (the probe's standard report for the run, including the empty-map baseline and the first city read). Tags: `integrated`, `discrete`, `noaa-integrated`, `noaa-discrete`, `scale-500`, `scale-1500`, `scale-6000`. Re-run: `node tools/probes/frame-budget.mjs http://localhost:5173 --webgpu --buildings 3000 --out tools/probes/framecost --ablate --census --profile --tag <name>`.
 
 Sim runs (`sim-*`): `sim-town-integrated.json` and `sim-town-discrete.json` (every window with its split, worker log summary, GPU asks, long frames, the profile, Dawn traces and the count-against-pipeline check; `.md` has the speed table), `sim-town-integrated-trace.json` and `sim-town-discrete-trace.json` (the traced windows used for the long-frame causes), `sim-size-1396-integrated.json` and `sim-size-5023-integrated.json` (settle, house, utilities, hold, windows, a traced window; `.md` the speed table), `sim-size-1396-integrated-gc.json` (the held 1,396 city traced paused and running, and profiled). Re-run: `node tools/probes/sim-cost.mjs http://localhost:5271 --tag sim-town-integrated --settle` (set `SHOTS_DISCRETE_GPU=1` for the discrete card; `--only-trace` for the traced windows alone) and `node tools/probes/frame-budget.mjs http://localhost:5271 --webgpu --buildings 13700 --sim --tag sim-size-5023-integrated --out tools/probes/framecost` (`--sim-profile` adds the paused trace and the profiles).
-
 
 Placement runs (`place-*`): `place-1396-base.json` and `place-5023-base.json` (before the fixes) and `place-1396-after.json` and `place-5023-after.json` (after): per action and rep, the frame statistics, every frame over 33 ms with its stretches, the snapshots and the long-animation-frame entries; `place-5023-prof-first-fix.json` and `place-5023-prof4.json` (CPU profiles per action: functions by total and self time, and the call tree under `onSnapshot` and `flushDeferred`; the first after the tree sweep fix, the second after the kept sections and the disc index); `place-5023-afterload.json` (the 120 s after a load). Re-run: `node tools/probes/frame-budget.mjs http://localhost:5271 --webgpu --buildings 13700 --place --tag place-5023-after --out tools/probes/framecost` (`--buildings 3000` for the 1,396 city; `--place-profile`, `--place-shots dir`; `--after-load` for the load run).

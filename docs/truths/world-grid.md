@@ -190,7 +190,11 @@ Back to [the index](../GROUND-TRUTHS.md).
   faces its track. A building an older save holds turned away stays as it is.
   A building a zone grew keeps the turn growth gave it, and its door is drawn
   on the side its street is on. A library and a school once stood with their
-  doors and drives to open grass, the street at their backs. —
+  doors and drives to open grass, the street at their backs. The ghost
+  chooses only among turns whose footprint stands on free ground, at the
+  cursor as at a slide: 10 kinds that are not square once placed on two
+  sides of a grid road only, the turn picked having its footprint on the
+  road. —
   [municipal-services.md](../specs/municipal-services.md);
   `frontSideOf` in `src/shared/kitfront.ts`, `frontTouchesStreet` in
   `src/world/grid.ts`, `plopPose` in `src/tools/tools.ts`, `faceStreet` in

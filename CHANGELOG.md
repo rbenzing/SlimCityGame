@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.108.5](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.108.4...slimcity-v1.108.5) (2026-12-05)
+
+
+### Bug Fixes
+
+* **tools:** non-square buildings place from every side of a grid road ([b0504c8](https://github.com/rbenzing/SlimCityGame/commit/b0504c8ed0b9224396e58a774f5806161f9090ad))
+* **tools:** the ghost turns only to a front that stands on free ground ([84b73ee](https://github.com/rbenzing/SlimCityGame/commit/84b73eeba39efc8bc95c4831ba5ec0afea41658c))
+
 ## [1.108.4](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.108.3...slimcity-v1.108.4) (2026-12-04)
 
 
