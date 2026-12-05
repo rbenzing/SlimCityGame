@@ -2128,27 +2128,38 @@ export class ToolManager {
       ? { x: this.hoverPoint.x / 100 / TILE_METERS, z: this.hoverPoint.z / 100 / TILE_METERS }
       : { x: current.x + 0.5, z: current.z + 0.5 };
     const spots = [current, ...SLIDES.map((s) => ({ x: current.x + s.x, z: current.z + s.z }))];
-    for (const [i, at] of spots.entries()) {
-      const fronting = this.frontingAt(at);
-      if (fronting === null) return asked;
-      if (fronting.length === 0) continue;
-      const kept = this.turned ? fronting.find((f) => f.rotation === this.rotation) : undefined;
-      const turn =
+    const nearest = (
+      at: TilePoint,
+      turns: { rotation: 0 | 1 | 2 | 3; side: Side }[],
+    ): { rotation: 0 | 1 | 2 | 3; side: Side } => {
+      const kept = this.turned ? turns.find((f) => f.rotation === this.rotation) : undefined;
+      return (
         kept ??
-        fronting.reduce((best, f) =>
+        turns.reduce((best, f) =>
           this.frontDistance(entry, at, f, cursor) < this.frontDistance(entry, at, best, cursor)
             ? f
             : best,
+        )
+      );
+    };
+    // Where the cursor's own spot fronts a street but no turn fits, the nearest front stands so the refusal says why.
+    let refused: { at: TilePoint; rotation: 0 | 1 | 2 | 3 } | null = null;
+    for (const at of spots) {
+      const fronting = this.frontingAt(at);
+      if (fronting === null) return asked;
+      // Only a turn whose footprint stands on free ground is a front worth choosing.
+      const fits = fronting.filter((f) => {
+        const tiles = footprintTiles(at, entry, f.rotation);
+        return (
+          tiles.every((t) => inBounds(t.x, t.z)) && this.env.canPlace?.(tiles, f.rotation) !== false
         );
-      if (i > 0) {
-        // A slide is worth it only to a spot the building can stand on.
-        const tiles = footprintTiles(at, entry, turn.rotation);
-        if (!tiles.every((t) => inBounds(t.x, t.z))) continue;
-        if (this.env.canPlace?.(tiles, turn.rotation) === false) continue;
+      });
+      if (fits.length > 0) return { at, rotation: nearest(at, fits).rotation, noStreet: false };
+      if (fronting.length > 0 && at === current) {
+        refused = { at, rotation: nearest(at, fronting).rotation };
       }
-      return { at, rotation: turn.rotation, noStreet: false };
     }
-    return { ...asked, noStreet: true };
+    return refused ? { ...refused, noStreet: false } : { ...asked, noStreet: true };
   }
 
   /** How far the cursor is, in tiles, from the footprint edge a front is on. */
