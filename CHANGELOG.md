@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.109.0](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.108.5...slimcity-v1.109.0) (2026-12-05)
+
+
+### Features
+
+* **traffic:** cap cars alive at 16% of the population, no floor [R-world-073] ([d5ff8ad](https://github.com/rbenzing/SlimCityGame/commit/d5ff8ad22cb2c0577e2251c80dd6d7e88864cf04))
+
+
+### Bug Fixes
+
+* **traffic:** trips scale with people; cars on the road at most 16% of them ([c4e5812](https://github.com/rbenzing/SlimCityGame/commit/c4e5812c70150db2a6e32e9a09493543a043c2ce))
+
 ## [1.108.5](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.108.4...slimcity-v1.108.5) (2026-12-05)
 
 
