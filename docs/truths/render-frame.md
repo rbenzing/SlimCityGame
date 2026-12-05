@@ -23,7 +23,8 @@ Back to [the index](../GROUND-TRUTHS.md).
 - [R-render-061] An InstancedMesh that stays in the scene holds more than 1,024 slots
   (`CELL_MESH_FLOOR`). Three reads a smaller one's matrices as a uniform
   array and writes it on every draw of every pass: 117 body meshes of 64
-  slots were 117 buffer writes and 1 MB a frame.
+  slots were 117 buffer writes and 1 MB a frame, and 9 vehicle meshes of
+  exactly 1,024 were 1.1 MB a frame with the sim paused.
   — [frame-cost.md](../specs/frame-cost.md#slice-2-how-it-is-built)
 - [R-render-062] No face of a kit part lies in the plane of a body face it covers: it
   stands off by `RIBBON_BAND_HIDDEN_M` (0.02 m) or more. Where the depth

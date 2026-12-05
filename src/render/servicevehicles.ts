@@ -29,7 +29,13 @@ import {
   type Incident,
 } from '../shared/types';
 import { tileToWorld } from '../shared/constants';
-import { laneOffset, lerpVehicle, publishLivePrefix, sizeForKind } from './vehicles';
+import {
+  laneOffset,
+  lerpVehicle,
+  publishLivePrefix,
+  sizeForKind,
+  VEHICLE_MESH_SLOTS,
+} from './vehicles';
 import { ROAD_Y_OFFSET } from './roadsmesh';
 
 const SERVICE_KINDS = [
@@ -526,7 +532,7 @@ export class ServiceVehicleRenderer {
     for (const kind of SERVICE_KINDS) {
       const geometry = buildServiceVehicleGeometry(kind);
       const material = new THREE.MeshLambertMaterial({ vertexColors: true });
-      const mesh = new THREE.InstancedMesh(geometry, material, MAX_VEHICLES);
+      const mesh = new THREE.InstancedMesh(geometry, material, VEHICLE_MESH_SLOTS);
       mesh.castShadow = true; // shadow sweep: service vehicles cast, matching VehicleRenderer
       mesh.frustumCulled = false; // spans the whole road network, moves every frame (matches VehicleRenderer)
       mesh.userData.vehicleKind = kind;
