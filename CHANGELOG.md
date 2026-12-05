@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.109.2](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.1...slimcity-v1.109.2) (2026-12-05)
+
+
+### Performance Improvements
+
+* **render:** vehicle meshes off the uniform path (frame cost slice 3a) ([5cc823c](https://github.com/rbenzing/SlimCityGame/commit/5cc823c5a4c7f83df8380a009a4c6f7c75cd689c))
+
 ## [1.109.1](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.0...slimcity-v1.109.1) (2026-12-05)
 
 
