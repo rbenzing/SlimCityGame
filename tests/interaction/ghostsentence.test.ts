@@ -99,7 +99,7 @@ function say(kind: (typeof KINDS)[number], c: Case): Said {
   }
   return {
     // A valid ghost over a spot the worker refuses has slid to free ground nearby, and its click stood there.
-    ghost: t.valid ? (ack.ok ? 'ok' : 'slid') : t.reason,
+    ghost: t.valid ? (ack.ok ? 'ok' : clicked.building ? 'slid' : 'valid') : t.reason,
     worker: ack.ok ? 'ok' : (ack.reason ?? 'refused'),
     clickSent: clicked.sent ? (clicked.reason ?? 'stood') : 'nothing sent',
   };
@@ -109,8 +109,10 @@ describe('the ghost says the worker sentence for a refused placed building', () 
   for (const c of CASES) {
     it(`${c.name}: every kind`, () => {
       const differ: string[] = [];
+      let refused = 0;
       for (const kind of KINDS) {
         const said = say(kind, c);
+        if (said.ghost !== 'slid') refused++;
         if (said.ghost !== 'slid' && said.ghost !== said.worker) {
           differ.push(
             `${kind}: ghost "${said.ghost}", worker "${said.worker}", click ${said.clickSent}`,
@@ -118,6 +120,8 @@ describe('the ghost says the worker sentence for a refused placed building', () 
         }
       }
       expect(differ).toEqual([]);
+      // Not vacuous: at least one kind kept its footprint and the ghost refused it.
+      if (!c.onRoad) expect(refused).toBeGreaterThan(0);
     });
   }
 });

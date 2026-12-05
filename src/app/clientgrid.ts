@@ -1211,6 +1211,7 @@ export class ClientGridMirror {
   ): boolean {
     return (
       this.isFreeForPlop(tiles) &&
+      footprintBlocker(this, tiles) === null &&
       !this.overlapsFramed(tiles) &&
       this.placeRefusal(entry, tiles, rotation) === null
     );
