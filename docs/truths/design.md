@@ -38,8 +38,10 @@ Back to [the index](../GROUND-TRUTHS.md).
   reason ("Insufficient funds", "Locked", "Overlapping items"), never a red tint
   alone. A building's ghost refused for its ground says the worker's sentence
   for it ("Part of it would stand in water.", "Something already stands
-  here."), from `footprintBlocker` on the mirror, never "Overlapping items":
-  over a pond the ghost once said one thing and the click another. —
+  here."), from `footprintBlocker` on the mirror, never "Overlapping items",
+  and never shows valid on ground the worker refuses: over a pond the ghost
+  once said one thing and the click another, and on steep ground it showed
+  valid. —
   [ux-design.md](../ux/ux-design.md), [interaction.md](../ux/interaction.md);
   `plopRefusal` in `src/app/clientgrid.ts`
 - [R-design-009] A road off the grid is previewed by the same `planSegment` its command runs,
