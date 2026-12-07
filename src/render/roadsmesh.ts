@@ -80,6 +80,7 @@
 import * as THREE from 'three';
 import { uniform } from 'three/tsl';
 import { groundBodyMaterial, nightBodyMaterial } from './nightlook';
+import { weldGeometry } from './weldmesh';
 import {
   flowDirection,
   isStreetTier,
@@ -10093,12 +10094,13 @@ export class RoadMeshRenderer {
       }
     }
 
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    const soup = new THREE.BufferGeometry();
+    soup.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    soup.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     // Lambert needs normals; the road soup carries none. Flat +Y-ish per-face
     // normals are exactly right for the near-planar carriageway.
-    geometry.computeVertexNormals();
+    soup.computeVertexNormals();
+    const geometry = weldGeometry(soup);
     const mesh = new THREE.Mesh(geometry, this.material);
     mesh.receiveShadow = true; // pavement takes cast shadows from cars/lamps/buildings
     mesh.userData['underground'] = 'road';
