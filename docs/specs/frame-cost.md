@@ -217,6 +217,15 @@ Slice 3a, measured on both cards, 3 runs; frame ms before and after. Re-run and 
 - **Vehicle meshes.** The 3 traffic and 6 service-vehicle meshes held exactly 1,024 slots, so three rewrote them on every draw of every pass with the sim paused: 1.21 MB a frame, now 0.07.
 - **Static meshes.** `updateMatrixWorld` did not fall (three still walks every object) and the discrete card rose.
 - **Pipeline switches.** 295 `setPipeline` calls over 123 pipelines in the overview's main pass, 107 over 79 in its shadow pass. Three sorts by `renderOrder`, material, then depth; grouping by vertex layout would reorder meshes that tie in depth `[R-render-062]`, so it is not tried without its own frame check. Under 200 calls of about 12 µs could go.
+
+Slice 3c, lot surfaces and roads `[R-render-063]`. Their cost was their triangles: every lot and road surface was cut in 2 m cells (`CONFORM_MAX_CELL_M`) on ground that is two planes a tile. Laid one piece a terrain tile where the ground is flat, lots fall from 4.38 to 1.34 million triangles and roads from 3.28 to 0.58. A depth bias of 3 units, no slope term (`GROUND_DEPTH_BIAS`, `src/render/nightlook.ts`), first ended the lawn stripes of the overview, where a pad 0.08 m over the terrain tied with it; a slope term buried the houses.
+
+| View | Integrated frame | Integrated GPU | Discrete frame | Discrete GPU |
+| ---- | ---------------- | -------------- | -------------- | ------------ |
+| Overview | 32.3 to 22.3 | 23.8 to 12.4 | 17.4 to 17.4 | 8.3 to 5.6 |
+| Oblique | 16.9 to 15.1 | 8.0 to 6.3 | 11.2 to 12.0 | 4.0 to 3.6 |
+
+The discrete card is bound by the page and moves within its spread of about 1 ms. Against the bias alone the close frames differ by 36 to 415 edge pixels and the overview by 1.2%, none of it visible.
 - **What would show:** the post pass off frees 6.1 ms of the page and costs 1.8 ms of GPU, and water and night bloom lose their look; antialiasing off frees 4.0 ms.
 
 ## What was measured wrong before

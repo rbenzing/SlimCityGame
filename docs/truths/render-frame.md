@@ -46,3 +46,11 @@ Back to [the index](../GROUND-TRUTHS.md).
   and a layer that is hidden is marked stale and laid when it shows. One
   house in a city of 5,023 cost frames of 359 to 1,250 ms.
   — [change-cost.md](../specs/change-cost.md)
+- [R-render-063] A surface laid on the ground (a lot's pad and paint, a road) never ties in
+  depth with the terrain under it: it wins by a set depth bias
+  (`GROUND_DEPTH_BIAS`, 3 units, no slope term), not by its
+  centimetres of height, which the depth buffer cannot tell apart past a few
+  hundred metres. A lawn pad 0.08 m over the terrain once striped every lot
+  in the overview, and the stripes moved with how the ground was cut. Its
+  triangles follow the terrain's planes, one piece a tile where it is flat.
+  — [frame-cost.md](../specs/frame-cost.md#where-the-overview-goes)

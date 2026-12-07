@@ -898,6 +898,56 @@ All of the frame loop's JS outside the render call (camera, terrain, water, vehi
 
 Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --exact --views 3-overview --cases base,hide-vehicles,base,hide-vehicles,fam-vehicles+servicevehicles,fam-transit,fam-pedestrians,base --runs 3 --tag <t> --out <dir>`; for the profiles add `--profile --profile-views 3-overview --profile-hide "none;group:vehicles;fam:transit"` (sets split by `;`, entries `group:<name>` or `fam:<renderer file>`).
 
+## Slice 3c: lot surfaces and roads, 2 m cells over flat planes
+
+5,023 standing (`--buildings 13700`), settled, sim paused, WebGPU, 1280x800. Another project's vitest workers (33 node processes, CPU 9 to 57% between runs) shared the machine; spreads are wide.
+
+**Split (integrated, overview, bases alternating with `--exact`, 3 runs):**
+
+| Family hidden | frame ms freed | GPU ms freed | Main pass draws, triangles, vertices                     | Shadow pass                            |
+| ------------- | -------------- | ------------ | -------------------------------------------------------- | -------------------------------------- |
+| Lot surfaces  | 4.1 and 5.9    | 8.0 and 8.0  | 107, 2.03 M, 6.1 M (240 meshes, 4.38 M triangles in all) | 0 draws, `castShadow` false on all 240 |
+| Roads         | 2.6 and 4.0    | 5.6 and 5.7  | 107, 1.54 M, 4.6 M (242 meshes, 3.28 M triangles in all) | 0 draws, `castShadow` false on all 242 |
+
+Both families are one opaque `MeshLambertNodeMaterial` (`alphaTest` 0, `depthWrite` true, front side), geometry not indexed (position, colour, normal: 36 bytes a vertex).
+
+| Switch (overview, GPU ms, base 23.8) | Lot surfaces            | Roads                   |
+| ------------------------------------ | ----------------------- | ----------------------- |
+| `recv-off` (no shadow taken)         | 23.9                    | 24.1                    |
+| Hidden at 0.25 of the pixels         | frees 8.1 (8.0 at full) | frees 5.8 (5.6 at full) |
+
+**Cause: triangles, not the shadow pass, pixels or blending.** The shadow pass never draws either family and receiving the shadow costs 0.1 to 0.3 ms; a quarter of the pixels frees the same GPU time; nothing is blended. The cost follows the triangles. `groundquad.ts` `pushConformingQuad` cuts every lot rectangle in 2 m cells (`CONFORM_MAX_CELL_M`), and `roadsmesh.ts` `pushQuad` does the same on its 2 m lattice (`ROAD_QUAD_MAX_CELL_M`), but the terrain is flat inside each half tile: `terrain.heightAt` is two planes a tile. Lots are 4.38 M triangles, 72% of them the lawn pad (3.18 M, 6.16 M m2); a straight two-lane road tile is 330 triangles where 44 lie on the same ground.
+
+**The cut (kept, after the depth bias below):** a piece a terrain tile wherever every 2 m lattice sample over the piece lies on the terrain's plane (`pushGroundRect`, `liesOnTerrainPlanes`), 2 m cells where one does not, and `pushFoldedQuad` (moved out of `roadsmesh.ts`) cutting a part-tile piece along the fold. The covered plan area is unchanged (lots 8,186,931 m2, roads 2,296,265 m2); triangles in all: lots 4.38 M to 1.34 M, roads 3.28 M to 0.58 M; drawn in the overview 15.13 M to 12.39 M.
+
+| Card       | View       | frame ms, A then B (2 launches, 3 runs each) | GPU ms, A then B           | churn                                   |
+| ---------- | ---------- | -------------------------------------------- | -------------------------- | --------------------------------------- |
+| integrated | 3-overview | 31.5, 31.4 then 24.5, 20.9                   | 22.5, 22.7 then 13.5, 12.3 | 13.3 to 13.5 ms, 0.0 pipelines a second |
+| integrated | 2-oblique  | 16.7, 16.6 then 17.5, 14.8                   | 8.2, 7.9 then 7.2, 6.3     |                                         |
+| discrete   | 3-overview | 19.5 then 18.0 (1 launch each)               | 8.0 then 5.8               |                                         |
+| discrete   | 2-oblique  | 14.2 then 12.8                               | 3.8 then 3.6               |                                         |
+
+The frame falls on both cards and the churn does not move.
+
+**First try: not kept.** Without a bias the 7 `--close-shots` frames differed from the base by 34 to 405 px each and 125,484 px (12%) in the overview: the lawn pad lies 0.08 m over the terrain, the depth buffer cannot tell them apart at 3 km (about 0.5 m a step), so the base overview striped lot against terrain and the stripes followed the triangulation. The cut was reverted and then reapplied on the bias.
+
+**Depth bias (the fix, `GROUND_DEPTH_BIAS` in `nightlook.ts`, `groundBodyMaterial` for the lot and road ground).** Three maps `polygonOffset` to the WebGPU pipeline's `depthBias`; its pipeline key only reads it as on or off, so a value cannot be switched in the page and each value is a run. factor -4 and units -64 drowned the houses (a slope term grows at grazing angles; 282,804 px differ in the overview, 12,681 in the street); units -1 left faint stripes; **units -3, factor 0** removes them. Base against bias, 7 frames: 1-street 3 px, 2-oblique 551, 3-overview 181,934 (the stripes gone, houses intact), 4-night 488, 5-water 242, 6-civic 13, 7-midrise 2. The bias costs no time (overview 31.0 against 31.4 ms). postActive stayed bloom:true; the only page errors are the probe build's own roadMask derive warnings, also in the base.
+
+**Bias against bias and cut:** 1-street 112 px (max delta 45), 2-oblique 415, 3-overview 12,494 (1.2%, max 73), 4-night 302, 5-water 60, 6-civic 36, 7-midrise 154. They are single pixels on road and kerb edges and on car-park paint and building bases; side by side crops of the overview houses look the same.
+
+| Card       | View     | frame ms base / bias / cut (launches)                  | GPU ms base / bias / cut                      |
+| ---------- | -------- | ------------------------------------------------------ | --------------------------------------------- |
+| integrated | overview | 32.3, 32.3 / 32.8, 32.5 / 22.3, 22.3                   | 23.8, 22.9 / 23.2, 23.7 / 12.4, 12.6          |
+| integrated | oblique  | 17.3, 16.5 / 17.6, 17.0 / 14.5, 15.7                   | 8.0, 8.0 / 8.2, 7.9 / 6.3, 6.8                |
+| discrete   | overview | 17.6, 16.7, 17.9 / 17.4, 17.2, 12.6 / 18.8, 16.5, 16.9 | 8.4, 8.3, 8.1 / 8.5, 8.3, 9.2 / 5.7, 5.6, 5.5 |
+| discrete   | oblique  | 12.1, 10.2, 11.4 / 10.6, 12.7, 8.9 / 11.8, 12.5, 11.6  | 4.0, 4.0, 4.0 / 4.3, 4.0, 4.1 / 3.8, 3.6, 3.5 |
+
+The discrete frame is bound by the page and does not move; its GPU time falls 2.7 ms in the overview and does not rise anywhere.
+
+**Not built:** vertex sharing (the same triangles drawn from an indexed mesh: 13.15 M vertices to 3.47 M for the lots) would not change a pixel; a probe switch that swapped the geometry in the page threw in three's attribute upload and demoted the post pass, so it was dropped and no number is claimed.
+
+Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --close-shots <dir> --ground-census --ablate --exact --cases base --views 3-overview,2-oblique --runs 3 --tag <t> --out <dir>` at each state; the split: `--cases base,fam-lots,base,recv-off-lots,base,scale-0.5,scale-0.5-fam-lots,base --case-wait 2500`; the frame comparison: `.scratch`-style PNG diff of the two `--close-shots` folders.
+
 ## Files
 
 `ablate-<tag>.json` and `.md` (all cases, per view, with spreads), `census-<tag>.json` (triangles by group and mesh, all views), `profile-<tag>.json` (main-thread profile), `result-<tag>.json` and `.md` (the probe's standard report for the run, including the empty-map baseline and the first city read). Tags: `integrated`, `discrete`, `noaa-integrated`, `noaa-discrete`, `scale-500`, `scale-1500`, `scale-6000`. Re-run: `node tools/probes/frame-budget.mjs http://localhost:5173 --webgpu --buildings 3000 --out tools/probes/framecost --ablate --census --profile --tag <name>`.
