@@ -79,7 +79,7 @@
  */
 import * as THREE from 'three';
 import { uniform } from 'three/tsl';
-import { nightBodyMaterial } from './nightlook';
+import { groundBodyMaterial, nightBodyMaterial } from './nightlook';
 import {
   flowDirection,
   isStreetTier,
@@ -8579,7 +8579,7 @@ export class RoadMeshRenderer {
   // The night tint rides a shader uniform, so every chunk reads the current
   // factor; a mutated material colour left a chunk drawn with the day value.
   private readonly nightFactorUniform = uniform(0);
-  private readonly material = nightBodyMaterial(this.nightFactorUniform, { vertexColors: true });
+  private readonly material = groundBodyMaterial(this.nightFactorUniform, { vertexColors: true });
   private readonly chunks = new Map<number, ChunkEntry>();
   /**
    * The same deltas the chunk maps hold, by `z * MAP_SIZE + x`, so a lookup of

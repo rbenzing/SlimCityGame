@@ -56,3 +56,18 @@ export function nightBodyMaterial(
   }
   return material;
 }
+
+/** Depth bias that makes a ground surface win its tie with the terrain under it: the factor scales with the slope, the units are the depth buffer's smallest steps. */
+export const GROUND_DEPTH_BIAS = { factor: 0, units: -3 } as const;
+
+/** A material for a surface laid on the ground, which wins against the terrain by a set bias, never by its centimetres of height. */
+export function groundBodyMaterial(
+  nightFactor: NightFactorUniform,
+  params: Parameters<typeof nightBodyMaterial>[1] = {},
+): MeshLambertNodeMaterial {
+  const material = nightBodyMaterial(nightFactor, params);
+  material.polygonOffset = true;
+  material.polygonOffsetFactor = GROUND_DEPTH_BIAS.factor;
+  material.polygonOffsetUnits = GROUND_DEPTH_BIAS.units;
+  return material;
+}

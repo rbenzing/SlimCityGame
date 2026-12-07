@@ -23,7 +23,7 @@
  */
 import * as THREE from 'three';
 import { uniform } from 'three/tsl';
-import { nightBodyMaterial } from './nightlook';
+import { groundBodyMaterial } from './nightlook';
 import { BuildingState } from '../shared/types';
 import type { BuildingCatalogEntry, BuildingDelta, BuildingInstance } from '../shared/types';
 import { CHUNK_TILES, CHUNKS_PER_SIDE, TILE_METERS } from '../shared/constants';
@@ -181,7 +181,7 @@ export class LotRenderer {
   private readonly yardRows: YardLookup;
   /** 0 (day) .. 1 (night): what the lots' ground shades by, the same tint as the terrain. */
   private readonly nightFactorUniform = uniform(0);
-  private readonly material = nightBodyMaterial(this.nightFactorUniform, { vertexColors: true });
+  private readonly material = groundBodyMaterial(this.nightFactorUniform, { vertexColors: true });
   /** One merged mesh per 16-tile chunk, keyed by the chunk of a lot's low corner. */
   private readonly chunks = new Map<number, LotChunk>();
   private readonly lotChunk = new Map<number, number>();
