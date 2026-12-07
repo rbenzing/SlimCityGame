@@ -181,6 +181,7 @@ const flagValues = new Set([
   '--profile-views',
   '--profile-hide',
   '--drift',
+  '--bias-sweep',
   '--case-wait',
 ]);
 const base =
