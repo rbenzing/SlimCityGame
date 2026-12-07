@@ -28,6 +28,8 @@
  *   --census       list the triangles each group submits, the draws each renderer file makes and how
  *                  many instances are in view; `--census-meshes` adds the largest meshes and a row
  *                  for every instanced mesh (thousands of lines);
+ *   --ground-census  what the flat ground families (lots, roadsmesh) are made of: triangles and vertices, by facing and by colour, distinct planes, materials (ground-name.json);
+ *                  cases `recv-off-<family>` (no shadow taken) and `scale-<r>-fam-<family>` (hidden at pixel ratio r) split a family's cost between pixels and vertices;
  *   --close-shots dir  PNGs of the cost views plus a close civic block and a close mid-rise street;
  *   --order-check family  with --close-shots: each frame again into dir-reversed with that renderer file's meshes drawn in reverse order;
  *   --house-order  with --close-shots: each frame again with the house pools' meshes made again in reverse (dir-houses-reverse) and in order (dir-houses-grown);
@@ -194,6 +196,8 @@ const ABLATE = args.includes('--ablate');
 const NOAA = args.includes('--noaa');
 const CENSUS = args.includes('--census');
 const CENSUS_MESHES = args.includes('--census-meshes');
+/** What the flat ground families (`lots`, `roadsmesh`) are made of: triangles by facing, distinct planes, stacking, materials. */
+const GROUND_CENSUS = args.includes('--ground-census');
 const CLOSE_SHOTS = flag('close-shots', undefined);
 const ORDER_CHECK = flag('order-check', undefined);
 const DRIFT = flag('drift', undefined);
@@ -1577,6 +1581,161 @@ try {
       },
     };
   }
+  // The meshes one renderer file added, found by hiding the family and seeing which visible meshes turn off.
+  const familyMeshesScript = `(fam) => {
+    const h = window.__slimcity;
+    const scene = h.sceneForProbe();
+    const seen = [];
+    scene.traverse((o) => { if (o.isMesh && o.visible) seen.push(o); });
+    h.setFamilyHidden(fam, true);
+    const mine = seen.filter((o) => !o.visible);
+    h.setFamilyHidden(fam, false);
+    return mine;
+  }`;
+  // `recv-off-<family>` stops a family's meshes taking the sun's shadow (a cost split, not a shipped state).
+  // `scale-<r>-fam-<family>` is the family hidden at pixel ratio r times the default, to tell pixel cost from vertex cost.
+  for (const name of ONLY_CASES ?? []) {
+    const recv = /^recv-off-(.+)$/.exec(name);
+    if (recv) {
+      const set = (on) =>
+        page.evaluate(
+          ([script, fam, value]) => {
+            // eslint-disable-next-line no-eval
+            for (const m of (0, eval)(script)(fam)) {
+              m.receiveShadow = value;
+              m.material.needsUpdate = true;
+            }
+          },
+          [familyMeshesScript, recv[1], on],
+        );
+      CASES[name] = { on: () => set(false), off: () => set(true) };
+    }
+    const scaled = /^scale-([0-9.]+)-fam-(.+)$/.exec(name);
+    if (scaled) {
+      CASES[name] = {
+        on: async () => {
+          await hook('setPixelRatio', Number(scaled[1]) * defaultRatio);
+          await hook('setFamilyHidden', scaled[2], true);
+        },
+        off: async () => {
+          await hook('setFamilyHidden', scaled[2], false);
+          await hook('setPixelRatio', defaultRatio);
+        },
+      };
+    }
+  }
+  if (GROUND_CENSUS) {
+    // The chunks are still being laid over the frames after a build.
+    await page.waitForTimeout(20000);
+    const ground = {};
+    for (const fam of ['lots', 'roadsmesh']) {
+      ground[fam] = await page.evaluate(
+        ([script, family]) => {
+          // eslint-disable-next-line no-eval
+          const meshes = (0, eval)(script)(family);
+          const planes = new Map();
+          const materials = new Map();
+          const cover = new Set();
+          const colours = new Map();
+          let triangles = 0;
+          let up = 0;
+          let vertical = 0;
+          let planArea = 0;
+          let vertices = 0;
+          let castShadow = 0;
+          let receiveShadow = 0;
+          let indexed = 0;
+          let attributes = 0;
+          for (const m of meshes) {
+            const g = m.geometry;
+            const p = g.getAttribute('position');
+            vertices += p.count;
+            attributes = Math.max(attributes, Object.keys(g.attributes).length);
+            if (g.index) indexed++;
+            if (m.castShadow) castShadow++;
+            if (m.receiveShadow) receiveShadow++;
+            const mat = m.material;
+            materials.set(mat.id, {
+              type: mat.type,
+              transparent: mat.transparent,
+              alphaTest: mat.alphaTest,
+              depthWrite: mat.depthWrite,
+              side: mat.side,
+            });
+            const a = [0, 0, 0];
+            const b = [0, 0, 0];
+            const c = [0, 0, 0];
+            const n = p.count / 3;
+            for (let t = 0; t < n; t++) {
+              for (let k = 0; k < 3; k++) {
+                const v = [a, b, c][k];
+                v[0] = p.getX(t * 3 + k);
+                v[1] = p.getY(t * 3 + k);
+                v[2] = p.getZ(t * 3 + k);
+              }
+              const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+              const e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+              const nx = e1[1] * e2[2] - e1[2] * e2[1];
+              const ny = e1[2] * e2[0] - e1[0] * e2[2];
+              const nz = e1[0] * e2[1] - e1[1] * e2[0];
+              const len = Math.hypot(nx, ny, nz) || 1;
+              triangles++;
+              if (Math.abs(ny / len) > 0.9) up++;
+              else vertical++;
+              const area = Math.abs(ny) / 2;
+              planArea += area;
+              const q = (x) => Math.round(x * 1e3);
+              const key = `${q(nx / len)},${q(ny / len)},${q(nz / len)},${q((nx * a[0] + ny * a[1] + nz * a[2]) / len)}`;
+              planes.set(key, (planes.get(key) ?? 0) + 1);
+              const col = g.getAttribute('color');
+              if (col) {
+                const ck = [0, 1, 2].map((i) => col.array[t * 3 * 3 + i].toFixed(2)).join(',');
+                let row = colours.get(ck);
+                if (!row) {
+                  row = { triangles: 0, areaM2: 0 };
+                  colours.set(ck, row);
+                }
+                row.triangles++;
+                row.areaM2 += area;
+              }
+              // Plan coverage on a 1 m grid by the triangle's centroid cell: stacking is area drawn over area covered.
+              if (Math.abs(ny / len) > 0.9)
+                cover.add(
+                  `${Math.floor((a[0] + b[0] + c[0]) / 3)},${Math.floor((a[2] + b[2] + c[2]) / 3)}`,
+                );
+            }
+          }
+          return {
+            meshes: meshes.length,
+            indexedMeshes: indexed,
+            maxAttributes: attributes,
+            vertices,
+            triangles,
+            upFacing: up,
+            otherFacing: vertical,
+            distinctPlanes: planes.size,
+            planAreaM2: Math.round(planArea),
+            centroidCells1m: cover.size,
+            castShadowMeshes: castShadow,
+            receiveShadowMeshes: receiveShadow,
+            materials: [...materials.values()],
+            // Triangles and plan area by vertex colour (a layer's paint), the largest first.
+            byColour: [...colours.entries()]
+              .map(([colour, r]) => ({
+                colour,
+                triangles: r.triangles,
+                areaM2: Math.round(r.areaM2),
+              }))
+              .sort((a, b) => b.triangles - a.triangles)
+              .slice(0, 14),
+          };
+        },
+        [familyMeshesScript, fam],
+      );
+      console.log('ground', fam, JSON.stringify(ground[fam]));
+    }
+    writeFileSync(`${out}/ground-${TAG}.json`, `${JSON.stringify(ground, null, 2)}\n`);
+  }
   // Gives a family's meshes room for 1,025 instances, so their matrices are read as an attribute; cannot be undone, so run it as the only case.
   CASES['enlarge-buildings'] = {
     on: async () => {
@@ -1738,6 +1897,7 @@ try {
       const s = (samples[`${view}|${name}`] ??= []);
       s.push(m);
     };
+    let seenErrors = errors.length;
     for (let run = 0; run < RUNS; run++) {
       for (const v of costViews) {
         await setPhase(v.night ? 0.96 : 0.5);
@@ -1754,6 +1914,11 @@ try {
           await page.waitForTimeout(CASE_WAIT);
           const m = await measure(Math.min(FRAMES, 120));
           await CASES[name].off();
+          // A case that makes the page throw is not a read of the shipped frame: say so as it happens.
+          if (errors.length > seenErrors) {
+            console.log('page errors during', name, errors.slice(seenErrors, seenErrors + 3));
+            seenErrors = errors.length;
+          }
           keep(v.name, name, m);
           console.log(
             'run',
