@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.109.3](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.2...slimcity-v1.109.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* **render:** lot and road ground win their depth tie with the terrain by a set bias [R-render-063] ([5b77e25](https://github.com/rbenzing/SlimCityGame/commit/5b77e25d2d14f2efb13c1de373772abdaaca0960))
+
+
+### Performance Improvements
+
+* **render:** lay lot and road ground a piece a terrain tile ([d8b5bc6](https://github.com/rbenzing/SlimCityGame/commit/d8b5bc68951bb49d659b46f2218f5acd43714bd6))
+* **render:** lot and road ground a piece a tile; lawn stripes fixed (frame cost slice 3c) ([ce54a57](https://github.com/rbenzing/SlimCityGame/commit/ce54a57ae226d7139662d6b348c466b7c367278a))
+
 ## [1.109.2](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.1...slimcity-v1.109.2) (2026-12-05)
 
 
