@@ -24,7 +24,6 @@
 import * as THREE from 'three';
 import { uniform } from 'three/tsl';
 import { groundBodyMaterial } from './nightlook';
-import { weldGeometry } from './weldmesh';
 import { BuildingState } from '../shared/types';
 import type { BuildingCatalogEntry, BuildingDelta, BuildingInstance } from '../shared/types';
 import { CHUNK_TILES, CHUNKS_PER_SIDE, TILE_METERS } from '../shared/constants';
@@ -785,11 +784,10 @@ export class LotRenderer {
         at += lot.positions.length;
       }
       this.rebuilds += 1;
-      const soup = new THREE.BufferGeometry();
-      soup.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      soup.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      soup.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-      const geometry = weldGeometry(soup);
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
       const mesh = new THREE.Mesh(geometry, this.material);
       mesh.receiveShadow = true;
       mesh.visible = this.visible;
