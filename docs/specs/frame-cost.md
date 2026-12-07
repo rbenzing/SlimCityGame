@@ -198,13 +198,14 @@ BatchedMesh is ruled out: on WebGPU it issues one draw for each instance.
 | Lot surfaces | 7.6 ms | 7.5 ms | 107 |
 | Roads | 5.8 | 5.8 | 107 |
 | Building bodies, kit and house parts | 5.2 | 2.8 | 308 |
-| The vehicles group | 4.3 | 0 | 4 |
+| The vehicles group (read again: 0.0 to 0.7) | 4.3 | 0 | 4 |
 | Water | 4.0 | −2.3 | 2 |
 | Cars on lots and drives | 3.2 | 3.5 | 65 |
 
-- **Draws do not price the frame.** 185 body draws free 0.5 ms; the vehicles group's 4 draws free 4.3 ms of page work with the sim paused.
+- **Draws do not price the frame.** 185 body draws free 0.5 ms, where 107 lot-surface draws free 7.6.
+- **The vehicles group's 4.3 ms does not reproduce.** Read with the base and the hidden case alternating (`--exact`), hiding it frees −0.2 to 0.7 ms, inside the spread, and no member alone moves the frame; the page's script outside the render call is 0.6 ms whatever is hidden. The first read shared a page with cases that demote the post pass. Pairs of cases are read alternating from now on (`tools/probes/framecost/README.md` "Slice 3b").
 - **The render call.** Shadow pass 5.4 ms, `setPipeline` 4.9 ms (under 1% up close), projecting objects 2.7, `updateMatrixWorld` 1.9, `writeBuffer` 1.7, sorting under 1%.
-- **Next, losing nothing:** fewer pipeline switches (up to 4.9 ms), no world-matrix update for meshes that never move (up to 1.9), the vehicles group's work while paused (up to 4.3), cars in one pool a kind (up to 3.2, from 2.8 to 4.2 million triangles).
+- **Next, losing nothing:** fewer pipeline switches (up to 4.9 ms), no world-matrix update for meshes that never move (up to 1.9), cars in one pool a kind (up to 3.2, from 2.8 to 4.2 million triangles).
 
 Slice 3a, measured on both cards, 3 runs; frame ms before and after. Re-run and tables: `tools/probes/framecost/README.md` "Slice 3a".
 
@@ -213,7 +214,7 @@ Slice 3a, measured on both cards, 3 runs; frame ms before and after. Re-run and 
 | Vehicle meshes off the uniform path `[R-render-061]` | 32.0 to 31.8 | 16.7 to 16.5 | 15.0 to 14.3 | 9.8 to 9.3 | yes |
 | Static meshes skip their world-matrix update | 31.8 to 31.5 | 16.5 to 16.6 | 14.3 to 15.1 | 9.3 to 9.5 | no |
 
-- **Vehicle meshes.** The 3 traffic and 6 service-vehicle meshes held exactly 1,024 slots, so three rewrote them on every draw of every pass with the sim paused: 1.21 MB a frame, now 0.07. Most of the group's 4.3 ms is something else, not found yet.
+- **Vehicle meshes.** The 3 traffic and 6 service-vehicle meshes held exactly 1,024 slots, so three rewrote them on every draw of every pass with the sim paused: 1.21 MB a frame, now 0.07.
 - **Static meshes.** `updateMatrixWorld` did not fall (three still walks every object) and the discrete card rose.
 - **Pipeline switches.** 295 `setPipeline` calls over 123 pipelines in the overview's main pass, 107 over 79 in its shadow pass. Three sorts by `renderOrder`, material, then depth; grouping by vertex layout would reorder meshes that tie in depth `[R-render-062]`, so it is not tried without its own frame check. Under 200 calls of about 12 µs could go.
 - **What would show:** the post pass off frees 6.1 ms of the page and costs 1.8 ms of GPU, and water and night bloom lose their look; antialiasing off frees 4.0 ms.
