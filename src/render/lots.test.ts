@@ -296,10 +296,7 @@ describe('LotRenderer', () => {
     const r = new LotRenderer(scene, flat, [big]);
     r.apply(delta({ added: [building()] }));
     expect(r.largestMeshVertices()).toBeLessThan(MAX_LOT_MESH_VERTICES);
-    // The budget is a ceiling: ground that is the terrain's own planes lays a pad as two triangles
-    // a tile (16 tiles, 6 vertices each), the 2 m cells only where the ground is not.
-    expect(r.largestMeshVertices()).toBeLessThanOrEqual(lotVertexCount(building(), big));
-    expect(r.largestMeshVertices()).toBe(4 * 4 * 6);
+    expect(r.largestMeshVertices()).toBe(lotVertexCount(building(), big));
   });
 
   it('disposes every pad it owns', () => {

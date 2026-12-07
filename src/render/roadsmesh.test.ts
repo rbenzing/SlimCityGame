@@ -3496,27 +3496,6 @@ describe('roadTileVertices — terrain conformance on twisted slopes', () => {
     assertConforms(RoadTier.TwoLane, N | S, 'two-lane straight');
   });
 
-  it('a straight two-lane tile lays its carriageway and footways in a few triangles, exactly on the ground', () => {
-    const { positions } = roadTileVertices(3, 5, RoadTier.TwoLane, N | S, twistedHeightAt);
-    // 330 triangles when every piece was cut in 2 m cells; one piece a terrain tile now.
-    expect(positions.length / 9).toBeLessThan(60);
-    let plate = 0;
-    for (let i = 0; i + 8 < positions.length; i += 9) {
-      const offsets = [0, 3, 6].map(
-        (k) => positions[i + k + 1]! - twistedHeightAt(positions[i + k]!, positions[i + k + 2]!),
-      );
-      // Carriageway triangles: all three corners at the plate's height above the ground.
-      if (!offsets.every((d) => Math.abs(d - ROAD_Y_OFFSET) < 1e-6)) continue;
-      plate++;
-      // A piece in one terrain plane stays at the plate's height over its whole face.
-      const cx = (positions[i]! + positions[i + 3]! + positions[i + 6]!) / 3;
-      const cz = (positions[i + 2]! + positions[i + 5]! + positions[i + 8]!) / 3;
-      const cy = (positions[i + 1]! + positions[i + 4]! + positions[i + 7]!) / 3;
-      expect(cy - twistedHeightAt(cx, cz)).toBeCloseTo(ROAD_Y_OFFSET, 6);
-    }
-    expect(plate).toBeGreaterThan(0);
-  });
-
   it('a wide avenue run conforms (15m plate, median, lane lines)', () => {
     assertConforms(RoadTier.Avenue, E | W, 'avenue straight');
   });

@@ -93,14 +93,7 @@ import {
 import { materialUnit } from './palette';
 import { allMovements, pathAt, trackPaths } from './trackpaths';
 import type { TrackPath, TrackSide } from './trackpaths';
-import {
-  breaksEvery,
-  MIN_INSTANCE_CAPACITY,
-  pushFoldedQuad,
-  pushGroundRect,
-  pushVertex,
-  setInstanceCount,
-} from './groundquad';
+import { MIN_INSTANCE_CAPACITY, setInstanceCount } from './groundquad';
 import type { CulDeSacMark, JunctionControl, RoundaboutMark, TilePoint } from '../shared/types';
 import { centredRingTiles } from '../shared/centredring';
 import type { RoadProfile } from '../shared/types';
@@ -693,6 +686,18 @@ function quadSpecFor(_tier: RoadTier, profile: RoadProfile): QuadSpec {
   };
 }
 
+function pushVertex(
+  positions: number[],
+  colors: number[],
+  x: number,
+  y: number,
+  z: number,
+  color: readonly [number, number, number],
+): void {
+  positions.push(x, y, z);
+  colors.push(color[0], color[1], color[2]);
+}
+
 /**
  * Break coordinates for terrain-conforming subdivision: `a`, `b`, and every
  * multiple of ROAD_QUAD_MAX_CELL_M strictly between them. Because the cell
@@ -702,7 +707,103 @@ function quadSpecFor(_tier: RoadTier, profile: RoadProfile): QuadSpec {
  * and (2) sub-quads never straddle a terrain-cell boundary.
  */
 function latticeBreaks(a: number, b: number): number[] {
-  return breaksEvery(a, b, ROAD_QUAD_MAX_CELL_M);
+  const out = [a];
+  const first = Math.floor(a / ROAD_QUAD_MAX_CELL_M) * ROAD_QUAD_MAX_CELL_M;
+  for (let v = first + ROAD_QUAD_MAX_CELL_M; v < b - 1e-6; v += ROAD_QUAD_MAX_CELL_M) {
+    if (v > a + 1e-6) out.push(v);
+  }
+  out.push(b);
+  return out;
+}
+
+/**
+ * One conforming sub-quad split on the terrain mesh's own (x0,z1)-(x1,z0)
+ * anti-diagonal, CCW from +Y.
+ *
+ * A full lattice cell's anti-diagonal IS the terrain's fold wherever the fold
+ * crosses it, so the cell is exact. A cell cut short — at a band's edge, a
+ * plate's edge, a kerb — is not: its own diagonal misses the fold, and two
+ * layers laid over the same ground at a few millimetres apart then disagree
+ * by more than that, so the lower pokes through the upper (asphalt showing in
+ * a bike lane's green on a slope). Such a cell is cut along the fold itself
+ * into two pieces, each lying in one terrain plane and so exact.
+ */
+function pushConformingSubQuad(
+  positions: number[],
+  colors: number[],
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  yOffset: number,
+  color: readonly [number, number, number],
+  hAt: (x: number, z: number) => number,
+): void {
+  // The terrain tile the cell lies in, and which side of its u + v = 1 fold
+  // each corner is on. The lattice never lets a cell straddle a tile edge.
+  const tx = Math.floor((x0 + x1) / 2 / TILE_METERS) * TILE_METERS;
+  const tz = Math.floor((z0 + z1) / 2 / TILE_METERS) * TILE_METERS;
+  const fold = (x: number, z: number): number => (x - tx + (z - tz)) / TILE_METERS - 1;
+  const corners: [number, number][] = [
+    [x0, z0],
+    [x0, z1],
+    [x1, z1],
+    [x1, z0],
+  ];
+  const side = corners.map(([x, z]) => fold(x, z));
+  const EPS = 1e-9;
+  const withinTile =
+    x0 >= tx - EPS &&
+    x1 <= tx + TILE_METERS + EPS &&
+    z0 >= tz - EPS &&
+    z1 <= tz + TILE_METERS + EPS;
+  /** Whether the ground actually bends where the fold crosses the cell's edges. */
+  const bends = (): boolean => {
+    for (let i = 0; i < 4; i++) {
+      const sa = side[i]!;
+      const sb = side[(i + 1) % 4]!;
+      if (!((sa > EPS && sb < -EPS) || (sa < -EPS && sb > EPS))) continue;
+      const [ax, az] = corners[i]!;
+      const [bx, bz] = corners[(i + 1) % 4]!;
+      const t = sa / (sa - sb);
+      const ha = hAt(ax, az);
+      const along = ha + (hAt(bx, bz) - ha) * t;
+      if (Math.abs(hAt(ax + (bx - ax) * t, az + (bz - az) * t) - along) > 1e-6) return true;
+    }
+    return false;
+  };
+  if (withinTile && side.some((s) => s > EPS) && side.some((s) => s < -EPS) && bends()) {
+    for (const keep of [1, -1] as const) {
+      const piece: [number, number][] = [];
+      for (let i = 0; i < 4; i++) {
+        const a = corners[i]!;
+        const b = corners[(i + 1) % 4]!;
+        const sa = side[i]! * keep;
+        const sb = side[(i + 1) % 4]! * keep;
+        if (sa >= -EPS) piece.push(a);
+        if ((sa > EPS && sb < -EPS) || (sa < -EPS && sb > EPS)) {
+          const t = sa / (sa - sb);
+          piece.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        }
+      }
+      for (let k = 1; k + 1 < piece.length; k++) {
+        for (const [x, z] of [piece[0]!, piece[k]!, piece[k + 1]!]) {
+          pushVertex(positions, colors, x, hAt(x, z) + yOffset, z, color);
+        }
+      }
+    }
+    return;
+  }
+  const y00 = hAt(x0, z0) + yOffset;
+  const y10 = hAt(x1, z0) + yOffset;
+  const y11 = hAt(x1, z1) + yOffset;
+  const y01 = hAt(x0, z1) + yOffset;
+  pushVertex(positions, colors, x0, y00, z0, color);
+  pushVertex(positions, colors, x0, y01, z1, color);
+  pushVertex(positions, colors, x1, y10, z0, color);
+  pushVertex(positions, colors, x0, y01, z1, color);
+  pushVertex(positions, colors, x1, y11, z1, color);
+  pushVertex(positions, colors, x1, y10, z0, color);
 }
 
 /**
@@ -745,13 +846,25 @@ function pushQuad(
     }
   }
   if (hi - lo <= ROAD_QUAD_FLAT_EPSILON_M) {
-    pushFoldedQuad(positions, colors, x0, z0, x1, z1, yOffset, color, hAt);
+    pushConformingSubQuad(positions, colors, x0, z0, x1, z1, yOffset, color, hAt);
     return;
   }
 
-  // A piece a terrain tile where the ground is the terrain's own planes, so a tile's plate is a
-  // few triangles however the ground slopes, not one per 2 m cell.
-  pushGroundRect(positions, colors, x0, z0, x1, z1, yOffset, color, hAt);
+  for (let iz = 0; iz < zs.length - 1; iz++) {
+    for (let ix = 0; ix < xs.length - 1; ix++) {
+      pushConformingSubQuad(
+        positions,
+        colors,
+        xs[ix]!,
+        zs[iz]!,
+        xs[ix + 1]!,
+        zs[iz + 1]!,
+        yOffset,
+        color,
+        hAt,
+      );
+    }
+  }
 }
 
 /**

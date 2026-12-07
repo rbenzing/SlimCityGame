@@ -156,7 +156,7 @@ export function lotBounds(building: BuildingInstance, entry: BuildingCatalogEntr
   };
 }
 
-/** The most vertices the pad for this footprint will build, on ground that needs every 2 m cell — for the mesh budget. */
+/** Vertices the pad for this footprint will build — for the mesh budget. */
 export function lotVertexCount(building: BuildingInstance, entry: BuildingCatalogEntry): number {
   const b = lotBounds(building, entry);
   return conformingQuadVertexCount(b.x0, b.z0, b.x1, b.z1);
