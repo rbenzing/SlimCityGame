@@ -21,7 +21,8 @@ import type { Front, Parcel, Plat, PlatSource } from './plat';
 import { ZONE_DEPTH } from './zonable';
 
 /** What the yard reads of the world: the plat's own layers. */
-export type YardSource = Pick<PlatSource, 'size' | 'zone' | 'buildingId' | 'streetAt'>;
+export type YardSource = Pick<PlatSource, 'size' | 'zone' | 'buildingId' | 'streetAt'> &
+  Partial<Pick<PlatSource, 'roadFootprintAt'>>;
 
 /** The plat's claim on each tile: the parcel on it, or -1. */
 export type YardPlat = Pick<Plat, 'parcelAt'>;
@@ -78,7 +79,7 @@ const DIRECTIONS: Readonly<Record<Front, Direction>> = {
 
 const FRONTS: readonly Front[] = ['N', 'E', 'S', 'W'];
 
-/** Whether the tile is zoned like the lot, free of buildings and streets, and no parcel of the plat covers it. */
+/** Whether the tile is zoned like the lot, free of buildings and of any road's right of way, and no parcel of the plat covers it. */
 function isUnclaimed(
   src: YardSource,
   plat: YardPlat,
@@ -92,6 +93,7 @@ function isUnclaimed(
     src.zone[i] === zone &&
     src.buildingId[i] === 0 &&
     !src.streetAt(x, z) &&
+    !src.roadFootprintAt?.(x, z) &&
     (plat.parcelAt[i] ?? -1) < 0
   );
 }

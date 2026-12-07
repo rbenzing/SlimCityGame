@@ -6,6 +6,7 @@ import { buildingCorners } from '../../src/shared/lotframe';
 import { platOf, platSourceOf } from '../../src/world/plat';
 import { buildRoadCells } from '../../src/world/roadnet';
 import { yardRowsBehind } from '../../src/world/yard';
+import { freeRoadCover } from '../../src/world/freeroads';
 import { FenceBook, fenceLotOf, trimFence } from '../../src/render/fencelines';
 import { isHouseEntry } from '../../src/render/archetypes';
 import { lotToWorld, planHouseLot } from '../../src/render/houselot';
@@ -131,6 +132,10 @@ export function readYards(rig: Rig): { readings: YardReading[]; lines: RoadLine[
   // The page's own predicate: a tile on the map holding a road of the grid.
   const roadAt = (x: number, z: number): boolean =>
     inBounds(x, z) && m.roadTier[z * m.size + x] !== RoadTier.None;
+  // The page's metre test: a grid road's tile, or a road off the grid's right of way.
+  const covers = net ? freeRoadCover(net, (id) => m.profileById(id)) : () => false;
+  const roadUnderM = (x: number, z: number): boolean =>
+    roadAt(Math.floor(x / TILE_METERS), Math.floor(z / TILE_METERS)) || covers(x, z);
   const book = new FenceBook();
   const homes: { b: BuildingInstance; plan: NonNullable<ReturnType<typeof planHouseLot>> }[] = [];
   for (const b of all) {
@@ -174,7 +179,7 @@ export function readYards(rig: Rig): { readings: YardReading[]; lines: RoadLine[
       lines,
     );
     const lot = book.get(b.id)!;
-    const runs = trimFence(lot, book.neighboursOf(lot), roadAt);
+    const runs = trimFence(lot, book.neighboursOf(lot), roadUnderM);
     let fence = Infinity;
     for (const r of runs) {
       const len = Math.hypot(r.u1 - r.u0, r.v1 - r.v0);

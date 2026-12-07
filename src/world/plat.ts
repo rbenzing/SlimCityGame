@@ -79,7 +79,22 @@ export function platSourceOf(
     return (g.roadElevation[idx] ?? 0) <= 0 && isStreetTier(g.roadTier[idx] ?? 0);
   };
   const net = g.roads;
+  // The tiles any road off the grid's whole cross-section reaches, found once on first use.
+  let reached: Uint8Array | null = null;
+  const roadFootprintAt = (x: number, z: number): boolean => {
+    if (!net || !inBounds(x, z)) return false;
+    if (reached === null) {
+      reached = new Uint8Array(g.size * g.size);
+      for (const seg of liveSegments(net)) {
+        if (!isFreeSegment(net, seg)) continue;
+        const half = segmentHalfWidthM(net, seg, profileOf);
+        for (const idx of footprintTiles(segmentGeom(net, seg), half, g.size)) reached[idx] = 1;
+      }
+    }
+    return reached[tileIndex(x, z)] === 1;
+  };
   return {
+    roadFootprintAt,
     size: g.size,
     zone: g.zone,
     buildingId: g.buildingId,
@@ -122,6 +137,8 @@ export interface PlatSource {
   gridStreetAt?(x: number, z: number): boolean;
   /** Whether a street of any kind covers the tile, so no grid parcel is cut over it; `streetAt` where unset. */
   coveredAt?(x: number, z: number): boolean;
+  /** Whether a road off the grid's right of way, footways included, reaches any part of the tile. */
+  roadFootprintAt?(x: number, z: number): boolean;
   /** The roads off the grid and the ground beside them, for the plat along their kerbs. */
   kerbs?: KerbSource;
   /** The rectangle of every standing building, which no parcel cut along a kerb may overlap. */

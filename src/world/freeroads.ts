@@ -114,6 +114,43 @@ export function segmentHalfWidthM(net: RoadNet, seg: number, lookup: ProfileLook
   return halfWidthOf(profileOf(net.segProfile[seg]!, lookup));
 }
 
+/**
+ * Whether a point in metres lies within any road off the grid's right of way,
+ * footways included. Reads the network as it is when called, so a caller keeps
+ * one only until the network changes.
+ */
+export function freeRoadCover(
+  net: RoadNet,
+  lookup: ProfileLookup,
+): (x: number, z: number) => boolean {
+  const roads: { line: MPoint[]; half: number; x0: number; x1: number; z0: number; z1: number }[] =
+    [];
+  for (let seg = 0; seg < net.segSlots; seg++) {
+    if (net.segLive[seg] !== 1 || !isFreeSegment(net, seg)) continue;
+    const line = sampleCentreLine(segmentGeom(net, seg));
+    const half = segmentHalfWidthM(net, seg, lookup);
+    const xs = line.map((p) => p.x);
+    const zs = line.map((p) => p.z);
+    roads.push({
+      line,
+      half,
+      x0: Math.min(...xs) - half,
+      x1: Math.max(...xs) + half,
+      z0: Math.min(...zs) - half,
+      z1: Math.max(...zs) + half,
+    });
+  }
+  return (x, z) =>
+    roads.some(
+      (r) =>
+        x >= r.x0 &&
+        x <= r.x1 &&
+        z >= r.z0 &&
+        z <= r.z1 &&
+        distanceToCentreLineM({ x, z }, r.line) <= r.half,
+    );
+}
+
 /** From a point in centimetres to one in metres, metres. */
 function distanceM(p: CmPoint, q: MPoint): number {
   const dx = p.x / 100 - q.x;

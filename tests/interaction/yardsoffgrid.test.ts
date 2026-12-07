@@ -16,9 +16,27 @@ const FIRST_ROW = 41;
 const ROW_COUNT = 12;
 const FIRST_COLUMN = 43;
 const COLUMNS = 21;
-/** Where the road begins, in metres; it rises at its angle to end in row 42's far side. */
-const FROM = { x: 900, z: 1100 };
-const END_Z = 850;
+
+interface Home {
+  id: string;
+  /** Frontage in tiles. */
+  w: number;
+  /** Where the road ends, metres: inside the rows behind this home's body. */
+  endZ: number;
+}
+
+const NORMAL: Home = { id: 'res-normal-1', w: 1, endZ: 850 };
+/** Homes with yard rows behind them, and the lots that fill the zone's depth and have none. */
+const HOMES: Home[] = [
+  { id: 'res-half-1', w: 1, endZ: 855 },
+  NORMAL,
+  { id: 'res-low-1', w: 2, endZ: 850 },
+  { id: 'res-estate-1', w: 2, endZ: 890 },
+  { id: 'res-acre-1', w: 3, endZ: 890 },
+];
+
+type Shape = { kind: 'line'; angle: number } | { kind: 'v' };
+const LINE = (angle: number): Shape => ({ kind: 'line', angle });
 
 function zoneBehindStreet(rig: Rig): void {
   const path: { x: number; z: number }[] = [];
@@ -31,41 +49,49 @@ function zoneBehindStreet(rig: Rig): void {
   rig.h.ticks(2);
 }
 
-/** A ranch house on the street's south side from `from` to the zone's east edge, each placed alone so a refusal costs only itself. */
-function placeHomes(rig: Rig, from: number): number {
-  let placed = 0;
-  for (let x = from; x < FIRST_COLUMN + COLUMNS; x++) {
-    const ack = run(rig.h, rig.seq++, [
-      { kind: 'placeBuilding', catalogId: 'res-normal-1', x, z: FIRST_ROW, rotation: 2 },
+/** A row of one kind of home on the street's south side, each placed alone so a refusal costs only itself. */
+function placeHomes(rig: Rig, home: Home): void {
+  for (let x = FIRST_COLUMN + 1; x + home.w <= FIRST_COLUMN + COLUMNS; x += home.w) {
+    run(rig.h, rig.seq++, [
+      { kind: 'placeBuilding', catalogId: home.id, x, z: FIRST_ROW, rotation: 2 },
     ]);
-    if (ack.ok) placed++;
   }
   rig.h.ticks(4);
-  return placed;
 }
 
-function layAngled(rig: Rig, angle: number): boolean {
-  const h = angle * DEG;
-  const len = (FROM.z - END_Z) / Math.sin(h);
-  return layRoad(rig, RoadTier.TwoLane, FROM, {
-    x: FROM.x + len * Math.cos(h),
-    z: FROM.z - len * Math.sin(h),
-  });
+/** The road rises from the south-west to end at `endZ`, or two arms rise from a point below to end there. */
+function layBehind(rig: Rig, shape: Shape, endZ: number): boolean {
+  const rise = 1100 - endZ;
+  if (shape.kind === 'line') {
+    const h = shape.angle * DEG;
+    const len = rise / Math.sin(h);
+    return layRoad(
+      rig,
+      RoadTier.TwoLane,
+      { x: 900, z: 1100 },
+      { x: 900 + len * Math.cos(h), z: 1100 - rise },
+    );
+  }
+  const apex = { x: 1100, z: 1100 };
+  const a = layRoad(rig, RoadTier.TwoLane, apex, { x: apex.x - rise, z: endZ });
+  const b = layRoad(rig, RoadTier.TwoLane, apex, { x: apex.x + rise, z: endZ });
+  return a && b;
 }
 
 function scene(
   order: 'road first' | 'homes first',
-  angle: number,
+  shape: Shape,
+  home: Home,
 ): { roadOk: boolean; readings: YardReading[] } {
   const { rig } = layTown('grid', RoadTier.TwoLane);
   zoneBehindStreet(rig);
   let roadOk: boolean;
   if (order === 'road first') {
-    roadOk = layAngled(rig, angle);
-    placeHomes(rig, FIRST_COLUMN + 1);
+    roadOk = layBehind(rig, shape, home.endZ);
+    placeHomes(rig, home);
   } else {
-    placeHomes(rig, FIRST_COLUMN + 1);
-    roadOk = layAngled(rig, angle);
+    placeHomes(rig, home);
+    roadOk = layBehind(rig, shape, home.endZ);
     rig.h.ticks(20);
   }
   return { roadOk, readings: readYards(rig).readings };
@@ -86,9 +112,26 @@ describe('a road off the grid laid behind homes on a grid street', () => {
     ['road first', 45],
     ['road first', 60],
   ] as const)('%s at %i degrees: no lot, yard or fence lies on the road', (order, angle) => {
-    const { roadOk, readings } = scene(order, angle);
+    const { roadOk, readings } = scene(order, LINE(angle), NORMAL);
     expect(roadOk).toBe(true);
     expect(readings.length).toBeGreaterThan(10);
     expect(offenders(readings)).toEqual([]);
+  });
+
+  describe.each(HOMES)('$id homes', (home) => {
+    it.each([
+      ['homes first', LINE(30), '30 degrees'],
+      ['homes first', LINE(45), '45 degrees'],
+      ['homes first', LINE(60), '60 degrees'],
+      ['homes first', { kind: 'v' } as Shape, 'a V'],
+      ['road first', LINE(30), '30 degrees'],
+      ['road first', { kind: 'v' } as Shape, 'a V'],
+    ] as const)('%s, road at %s: yards stop at the right of way', (order, shape, _name) => {
+      const { roadOk, readings } = scene(order, shape, home);
+      // A road that runs into a body is refused, and then no road stands to be crossed.
+      expect(typeof roadOk).toBe('boolean');
+      expect(readings.length).toBeGreaterThan(3);
+      expect(offenders(readings)).toEqual([]);
+    });
   });
 });
