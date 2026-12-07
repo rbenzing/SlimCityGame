@@ -33,7 +33,8 @@
  *   --house-order  with --close-shots: each frame again with the house pools' meshes made again in reverse (dir-houses-reverse) and in order (dir-houses-grown);
  *   --profile      a CPU profile of the main thread over the baseline oblique and street views
  *                  (`--profile-views 3-overview,2-oblique` names others); self and inclusive time;
- *   --drift view   the view read 16 times from the settled state, then after suncast-off, post-off, bloom-off and shadows-off are each put back, with whether the post pipelines still draw (drift-name.json);
+ *   --profile-hide group:vehicles,fam:transit  hides those for the profile only;
+ *   --drift view  the view read 16 times from the settled state, then after suncast-off, post-off, bloom-off and shadows-off are each put back, with whether the post pipelines still draw (drift-name.json);
  *   --exact        run `--cases` in the order given, base only where named; `--case-wait ms` waits that long after a case's switch (default 700; a shadow change recompiles for seconds);
  *   --tag name     names the files written to the out directory (ablate-name.json / .md);
  *   --traffic N    once the city has settled, stand N vehicles on its roads (dev hook fillTraffic).
@@ -176,6 +177,7 @@ const flagValues = new Set([
   '--close-shots',
   '--order-check',
   '--profile-views',
+  '--profile-hide',
   '--drift',
   '--case-wait',
 ]);
@@ -1941,72 +1943,83 @@ try {
     await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
     const profiles = {};
     const profileViews = flag('profile-views', '2-oblique,1-street').split(',');
-    for (const v of costViews.filter((x) => profileViews.includes(x.name))) {
-      await setPhase(0.5);
-      await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
-      await page.waitForTimeout(2500);
-      await cdp.send('Profiler.start');
-      const m = await measure(Math.min(FRAMES, 150));
-      const { profile } = await cdp.send('Profiler.stop');
-      const self = new Map();
-      const byId = new Map(profile.nodes.map((n) => [n.id, n]));
-      const parentOf = new Map();
-      for (const n of profile.nodes) for (const c of n.children ?? []) parentOf.set(c, n.id);
-      const nameOf = (id) => {
-        const fn = byId.get(id).callFrame;
-        return `${fn.functionName || '(anonymous)'} ${fn.url.split('/').slice(-2).join('/')}:${fn.lineNumber}`;
+    // Sets split by `;`, each a list of `group:vehicles` or `fam:pedestrians` hidden for that profile (no shadow switch, so the post pass stays); `none` hides nothing.
+    for (const set of flag('profile-hide', 'none').split(';')) {
+      const hides = set.split(',').filter((h) => h && h !== 'none');
+      const hideHook = (h, off) => {
+        const [kind, name] = h.split(':');
+        return hook(kind === 'group' ? 'setGroupHidden' : 'setFamilyHidden', name, off);
       };
-      // Self time of the busiest non-idle function, split by the three callers above it.
-      const chains = new Map();
-      profile.samples.forEach((id, i) => {
-        const key = nameOf(id);
-        self.set(key, (self.get(key) ?? 0) + (profile.timeDeltas[i] ?? 0));
-        if (key.startsWith('writeBuffer')) {
-          const up = [
-            parentOf.get(id),
-            parentOf.get(parentOf.get(id)),
-            parentOf.get(parentOf.get(parentOf.get(id))),
-          ];
-          const chain = up
-            .filter((x) => x !== undefined)
-            .map(nameOf)
-            .join(' < ');
-          chains.set(chain, (chains.get(chain) ?? 0) + (profile.timeDeltas[i] ?? 0));
-        }
-      });
-      // Inclusive time: each function counted once per sample however deep it sits in the stack.
-      const inclusive = new Map();
-      profile.samples.forEach((id, i) => {
-        const seen = new Set();
-        for (let at = id; at !== undefined; at = parentOf.get(at)) {
-          const key = nameOf(at);
-          if (seen.has(key)) continue;
-          seen.add(key);
-          inclusive.set(key, (inclusive.get(key) ?? 0) + (profile.timeDeltas[i] ?? 0));
-        }
-      });
-      const total = [...self.values()].reduce((a, b) => a + b, 0);
-      const idle = (self.get('(idle) :-1') ?? 0) + (self.get('(program) :-1') ?? 0);
-      profiles[v.name] = {
-        frameMs: m.meanMs,
-        jsFrameMs: m.jsFrameMs,
-        jsRenderMs: m.jsRenderMs,
-        sampledMs: total / 1000,
-        idleOrProgramMs: idle / 1000,
-        top: [...self.entries()]
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 25)
-          .map(([k, us]) => [k, us / 1000]),
-        inclusive: [...inclusive.entries()]
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 45)
-          .map(([k, us]) => [k, us / 1000]),
-        writeBufferCallers: [...chains.entries()]
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 5)
-          .map(([k, us]) => [k, us / 1000]),
-      };
-      console.log('profile', v.name, JSON.stringify(profiles[v.name]));
+      for (const h of hides) await hideHook(h, true);
+      for (const v of costViews.filter((x) => profileViews.includes(x.name))) {
+        await setPhase(0.5);
+        await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
+        await page.waitForTimeout(2500);
+        await cdp.send('Profiler.start');
+        const m = await measure(Math.min(FRAMES, 150));
+        const { profile } = await cdp.send('Profiler.stop');
+        const self = new Map();
+        const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+        const parentOf = new Map();
+        for (const n of profile.nodes) for (const c of n.children ?? []) parentOf.set(c, n.id);
+        const nameOf = (id) => {
+          const fn = byId.get(id).callFrame;
+          return `${fn.functionName || '(anonymous)'} ${fn.url.split('/').slice(-2).join('/')}:${fn.lineNumber}`;
+        };
+        // Self time of the busiest non-idle function, split by the three callers above it.
+        const chains = new Map();
+        profile.samples.forEach((id, i) => {
+          const key = nameOf(id);
+          self.set(key, (self.get(key) ?? 0) + (profile.timeDeltas[i] ?? 0));
+          if (key.startsWith('writeBuffer')) {
+            const up = [
+              parentOf.get(id),
+              parentOf.get(parentOf.get(id)),
+              parentOf.get(parentOf.get(parentOf.get(id))),
+            ];
+            const chain = up
+              .filter((x) => x !== undefined)
+              .map(nameOf)
+              .join(' < ');
+            chains.set(chain, (chains.get(chain) ?? 0) + (profile.timeDeltas[i] ?? 0));
+          }
+        });
+        // Inclusive time: each function counted once per sample however deep it sits in the stack.
+        const inclusive = new Map();
+        profile.samples.forEach((id, i) => {
+          const seen = new Set();
+          for (let at = id; at !== undefined; at = parentOf.get(at)) {
+            const key = nameOf(at);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            inclusive.set(key, (inclusive.get(key) ?? 0) + (profile.timeDeltas[i] ?? 0));
+          }
+        });
+        const total = [...self.values()].reduce((a, b) => a + b, 0);
+        const idle = (self.get('(idle) :-1') ?? 0) + (self.get('(program) :-1') ?? 0);
+        const key = `${v.name}|${set}`;
+        profiles[key] = {
+          frameMs: m.meanMs,
+          jsFrameMs: m.jsFrameMs,
+          jsRenderMs: m.jsRenderMs,
+          sampledMs: total / 1000,
+          idleOrProgramMs: idle / 1000,
+          top: [...self.entries()]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 25)
+            .map(([k, us]) => [k, us / 1000]),
+          inclusive: [...inclusive.entries()]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 45)
+            .map(([k, us]) => [k, us / 1000]),
+          writeBufferCallers: [...chains.entries()]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 5)
+            .map(([k, us]) => [k, us / 1000]),
+        };
+        console.log('profile', key, JSON.stringify(profiles[key]));
+      }
+      for (const h of hides) await hideHook(h, false);
     }
     result.profile = profiles;
     writeFileSync(`${out}/profile-${TAG}.json`, `${JSON.stringify(profiles, null, 2)}\n`);
