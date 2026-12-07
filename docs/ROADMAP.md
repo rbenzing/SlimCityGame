@@ -40,10 +40,9 @@ again, update the figure here and nowhere else.
 - The happiness average demand reads is refreshed once a pump, so a run's
   result depends on how its ticks are batched into pumps (never on the
   page, `[R-architecture-018]`). No CI step runs the stall probe.
-- Three probes measure less than they claim: `growth-probe` and
-  `memory-probe` build a town that never gains a resident, `audio-check`
-  fails one run in two on "track plays", and the road audit's one-section
-  check judges no tile at a tee or a crossroads (its plots are too short).
+- The road audit fails on the undivided corridor: a stop line runs over
+  the edge its two halves share (on some plots), and no crosswalk is
+  painted over it at its two signal junctions.
 - The slow test files build one world a case; the land-value and
   scatter-clearance files could share one a `describe`.
 - Growth, measured in a scripted town: a works levels only where it has
