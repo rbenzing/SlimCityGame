@@ -226,6 +226,8 @@ Slice 3c, lot surfaces and roads `[R-render-063]`. Their cost was their triangle
 | Oblique | 16.9 to 15.1 | 8.0 to 6.3 | 11.2 to 12.0 | 4.0 to 3.6 |
 
 The discrete card is bound by the page and moves within its spread of about 1 ms. Against the bias alone the close frames differ by 36 to 415 edge pixels and the overview by 1.2%, none of it visible.
+
+Slice 3d, measured and not kept: drawing that ground from shared vertices stores 45% fewer lot and 33% fewer road vertices, 65 MB less, but draws as many, and the integrated frame did not fall (`tools/probes/framecost/README.md` "Slice 3d").
 - **What would show:** the post pass off frees 6.1 ms of the page and costs 1.8 ms of GPU, and water and night bloom lose their look; antialiasing off frees 4.0 ms.
 
 ## What was measured wrong before

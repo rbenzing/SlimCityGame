@@ -946,6 +946,30 @@ The discrete frame is bound by the page and does not move; its GPU time falls 2.
 
 **Not built:** vertex sharing (the same triangles drawn from an indexed mesh: 13.15 M vertices to 3.47 M for the lots) would not change a pixel; a probe switch that swapped the geometry in the page threw in three's attribute upload and demoted the post pass, so it was dropped and no number is claimed.
 
+## Slice 3d: shared vertices for the lot and road ground (not kept)
+
+Built at mesh build, not as a page switch: each chunk is a soup of position, colour and normal, then welded (a vertex equal in all nine floats, negative zero taken as zero, stored once and indexed; 16-bit index under 65,536 stored vertices, else 32-bit). 5,023 standing (`--buildings 13700`), overview; the census (`--ground-census`) now reads through the index and reports `drawnVertices` and `bufferMB`. The page built it without a throw and `post` stayed bloom:true, so the earlier switch's throw was the live swap of an existing mesh's geometry, not the indexed geometry.
+
+| Family | Triangles | Vertices stored, base to welded | Vertices drawn | Geometry buffers MB, base to welded |
+| ------ | --------- | ------------------------------- | -------------- | ----------------------------------- |
+| Lots   | 1,340,369 | 4,021,107 to 2,227,209 (-45%)   | 4,021,107      | 138.1 to 87.8                       |
+| Roads  | 577,752   | 1,733,256 to 1,154,197 (-33%)   | 1,733,256      | 59.5 to 44.7                        |
+
+The 13.15 M to 3.47 M figure above is the lots before slice 3c's cut; after it, 4.02 M stored vertices can only fall to 2.23 M.
+
+**Frames (7 `--close-shots`, base against welded):** 1-street, 5-water, 6-civic, 7-midrise byte-identical; 2-oblique 23 px (max delta 32), 3-overview 2,011 px (0.2%, max delta 100), 4-night 24 px (max delta 20). Base against a second base run is 0 px on all, so the differences are the weld's. The oblique ones are single pixels along a thin driveway strip across a lawn, where the base shows a lawn-coloured seam inside the strip and the welded mesh does not; the overview ones lie along the bottom rows and the top right edge.
+
+**Time (3 launches each state, one 240-frame run a launch, alternating; another project's vitest workers held the machine near 50% CPU, 38 node workers, so spreads are wide):**
+
+| Card       | View     | GPU ms base      | GPU ms welded    | frame ms base    | frame ms welded  |
+| ---------- | -------- | ---------------- | ---------------- | ---------------- | ---------------- |
+| integrated | overview | 21.8, 46.5, 21.0 | 26.7, 20.1, 22.5 | 35.1, 71.6, 27.0 | 46.7, 34.4, 35.4 |
+| integrated | oblique  | 18.6, 32.1, 16.3 | 18.8, 15.7, 15.4 | 34.2, 50.1, 34.5 | 35.1, 31.7, 32.5 |
+| discrete   | overview | 16.9, 17.8, 15.1 | 17.7, 15.9, 16.7 | 33.7, 34.8, 31.6 | 34.4, 32.6, 33.7 |
+| discrete   | oblique  | 11.3, 11.9, 10.1 | 12.5, 10.4, 10.3 | 17.1, 17.3, 16.0 | 17.3, 12.8, 12.9 |
+
+**Not kept.** The integrated overview frame does not fall (medians 35.1 against 35.4 ms; GPU 21.8 against 22.5 ms), so the rule to keep a change that frees the integrated card is not met: the vertex shader was not what the 4 M ground vertices cost, because the index changes what is stored, not how many vertices the draw runs. It also moved pixels, and 105 tests in 8 files (`kerbramps`, `lanepaint`, `lotgrounds`, `lotplan`, `parkingstyles`, `roadchunkhash`, `roadsmesh`, `roadstandards`) read a chunk's triangles as consecutive position triples; `roadchunkhash` hashes the buffers, so its goldens would change. The memory fall (-65 MB of geometry) is real but is not the frame. Reverted in the next commit; the code is `8bab284c`. Churn was not run after the frame result.
+
 Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --close-shots <dir> --ground-census --ablate --exact --cases base --views 3-overview,2-oblique --runs 3 --tag <t> --out <dir>` at each state; the split: `--cases base,fam-lots,base,recv-off-lots,base,scale-0.5,scale-0.5-fam-lots,base --case-wait 2500`; the frame comparison: `.scratch`-style PNG diff of the two `--close-shots` folders.
 
 ## Files
