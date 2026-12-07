@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TILE_METERS } from '../shared/constants';
 import {
   CONFORM_MAX_CELL_M,
   conformingQuadVertexCount,
@@ -36,11 +37,99 @@ describe('pushConformingQuad', () => {
     expect(colors.length).toBe(positions.length);
   });
 
-  it('subdivides to cells no larger than the limit', () => {
-    const verts = build(0, 0, 16, 16, 0, () => 0);
-    // 16m at 2m cells -> 8x8 cells, 6 vertices each.
-    expect(verts.length).toBe(8 * 8 * 6);
-    expect(conformingQuadVertexCount(0, 0, 16, 16)).toBe(verts.length);
+  it('subdivides to cells no larger than the limit where the ground is not flat', () => {
+    // A ridge along x: not one of the terrain's planes, so every 2 m cell is sampled.
+    const ridge = (_x: number, z: number): number => 4 - Math.abs(z - 4);
+    const verts = build(0, 0, 8, 8, 0, ridge);
+    // 8m at 2m cells -> 4x4 cells, 6 vertices each.
+    expect(verts.length).toBe(4 * 4 * 6);
+    expect(conformingQuadVertexCount(0, 0, 8, 8)).toBe(verts.length);
+  });
+
+  it('lays flat ground as one piece a terrain tile', () => {
+    expect(build(0, 0, 16, 16, 0, () => 0).length).toBe(6);
+    expect(build(0, 0, 40, 20, 0, () => 0).length).toBe(2 * 6);
+    // A rectangle off the 2 m lattice keeps its own cells.
+    expect(build(0, 0, 15, 15, 0, () => 0).length).toBe(8 * 8 * 6);
+  });
+
+  describe('on the terrain mesh planes', () => {
+    // Random corner heights, split per tile on the (x0,z1)-(x1,z0) diagonal: terrain.heightAt.
+    const corner = (cx: number, cz: number): number => {
+      let h = (cx * 73856093) ^ (cz * 19349663);
+      h = Math.imul(h ^ (h >>> 13), 0x85ebca6b);
+      h = (h ^ (h >>> 16)) >>> 0;
+      return (h / 0xffffffff) * 2.5;
+    };
+    const terrain = (x: number, z: number): number => {
+      const tx = Math.floor(x / TILE_METERS);
+      const tz = Math.floor(z / TILE_METERS);
+      const u = x / TILE_METERS - tx;
+      const v = z / TILE_METERS - tz;
+      if (u + v <= 1) {
+        return (
+          corner(tx, tz) +
+          u * (corner(tx + 1, tz) - corner(tx, tz)) +
+          v * (corner(tx, tz + 1) - corner(tx, tz))
+        );
+      }
+      return (
+        corner(tx + 1, tz + 1) +
+        (1 - u) * (corner(tx, tz + 1) - corner(tx + 1, tz + 1)) +
+        (1 - v) * (corner(tx + 1, tz) - corner(tx + 1, tz + 1))
+      );
+    };
+    /** The height of the emitted triangles over (x, z), or null where none covers it. */
+    const surfaceAt = (verts: { x: number; y: number; z: number }[], x: number, z: number) => {
+      for (let i = 0; i + 2 < verts.length; i += 3) {
+        const [a, b, c] = [verts[i]!, verts[i + 1]!, verts[i + 2]!];
+        const det = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+        if (Math.abs(det) < 1e-12) continue;
+        const l1 = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / det;
+        const l2 = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / det;
+        const l3 = 1 - l1 - l2;
+        if (l1 >= -1e-9 && l2 >= -1e-9 && l3 >= -1e-9) return l1 * a.y + l2 * b.y + l3 * c.y;
+      }
+      return null;
+    };
+
+    it('lays the ground a piece a tile, as exactly as 2 m cells do', () => {
+      // 2.0000001 is not the lattice size, so this is the plain 2 m cell fan.
+      const cells = build(0, 0, 40, 60, 0.1, terrain, CONFORM_MAX_CELL_M + 1e-7);
+      const pieces = build(0, 0, 40, 60, 0.1, terrain);
+      expect(pieces.length).toBe(2 * 3 * 6);
+      expect(cells.length).toBeGreaterThan(40 * pieces.length);
+      for (let x = 0.3; x < 40; x += 1.7) {
+        for (let z = 0.4; z < 60; z += 1.3) {
+          const want = surfaceAt(cells, x, z);
+          const got = surfaceAt(pieces, x, z);
+          expect(got, `no piece over ${x},${z}`).not.toBeNull();
+          expect(got!).toBeCloseTo(want!, 4);
+          expect(got!).toBeCloseTo(terrain(x, z) + 0.1, 4);
+        }
+      }
+    });
+
+    it('cuts a rectangle that ends inside a tile along the fold, each piece in one plane', () => {
+      const pieces = build(4, 6, 34, 28, 0.1, terrain);
+      for (let x = 4.2; x < 34; x += 1.9) {
+        for (let z = 6.2; z < 28; z += 1.1) {
+          const got = surfaceAt(pieces, x, z);
+          expect(got, `no piece over ${x},${z}`).not.toBeNull();
+          expect(got!).toBeCloseTo(terrain(x, z) + 0.1, 4);
+        }
+      }
+    });
+
+    it('keeps the 2 m cells over a tile whose ground is not those planes', () => {
+      // The ground bulges inside the tile at (10, 10), which no corner sees.
+      const bump = (x: number, z: number): number =>
+        terrain(x, z) + Math.max(0, 1 - Math.hypot(x - 10, z - 10) / 3);
+      const verts = build(0, 0, 20, 20, 0, bump);
+      expect(verts.length).toBe(10 * 10 * 6);
+      const peak = verts.find((v) => v.x === 10 && v.z === 10);
+      expect(peak?.y).toBeCloseTo(bump(10, 10), 6);
+    });
   });
 
   it('honours a caller-supplied cell size', () => {
