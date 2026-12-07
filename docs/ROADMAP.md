@@ -65,8 +65,8 @@ again, update the figure here and nowhere else.
   harbours and boats (marinas, docks, shipyards), deferred in
   [DESIGN.md](DESIGN.md).
 - On a laptop's integrated card, the one Chrome picks, a city of 5,000
-  standing buildings draws at 54 to 66 frames a second up close and 30 in
-  the overview, against a 60 fps target; slice 1 and half of slice 2 are built
+  standing buildings draws at 60 to 66 frames a second up close and 45 in
+  the overview, against a 60 fps target; slices 1 to 3c are built
   ([spec](specs/frame-cost.md)). One placement there costs a frame of
   92 to 375 ms against 33: height patches, lamps and road chunks
   ([spec](specs/change-cost.md)); none has been measured with traffic.
