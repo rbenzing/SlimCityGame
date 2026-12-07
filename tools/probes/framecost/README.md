@@ -868,6 +868,36 @@ Three sorts opaque draws by renderOrder, material id, then depth. The extra swit
 
 Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --views 3-overview,2-oblique --cases base --runs 3 --profile --profile-views 3-overview,2-oblique --tag <t> --out <dir>` at each state, `--pipes` for the counts.
 
+## Slice 3b: the vehicles group's page work, not reproduced
+
+No game code changed. 5,023 standing (`--buildings 13700`), settled (91 s after the build, then 20 s), sim paused, integrated card, WebGPU, 1280x800, 3-overview. The machine was loaded by another project's vitest and vite processes during every run, so read the spreads as wide.
+
+**The 4.3 ms ceiling of "Slice 3" does not reproduce.** Hiding the vehicles group (`hide-vehicles`, 4 draws, the traffic, service, transit and pedestrian meshes) with the bases interleaved, 3 runs each, after Slice 3a:
+
+| Read                                              | base ms (n) | hide-vehicles ms (n) | freed ms |
+| ------------------------------------------------- | ----------- | -------------------- | -------- |
+| `--exact`, base and hide alternating              | 31.85 (9)   | 32.06 (6)            | -0.2     |
+| default order after hide-roads, -lots, -buildings | 32.41 (6)   | 31.73 (3)            | 0.7      |
+
+Spreads (sd) are 0.3 to 0.7 ms, so the group frees 0.0 to 0.7 ms at most, not 4.3. Each member alone (`--exact`, 3 runs, base 31.85): traffic and service vehicles together 31.91, transit 31.92, pedestrians 31.74 ms: none moves the frame. The same run read hide-roads 26.15, hide-lots 21.14, hide-buildings 26.60, hide-water 28.33 ms, so the probe still sees real ceilings.
+
+**CPU profile (150 frames, one profile a state, `--profile-hide`):** frame ms, JS ms outside the render call (frame minus render call), with the set hidden.
+
+| Hidden             | frame ms | render call ms | JS outside the render call ms |
+| ------------------ | -------- | -------------- | ----------------------------- |
+| nothing            | 29.8     | 28.3           | 0.6                           |
+| the vehicles group | 29.4     | 28.0           | 0.6                           |
+| vehicles           | 29.6     | 28.1           | 0.6                           |
+| service vehicles   | 29.3     | 27.9           | 0.6                           |
+| transit            | 30.7     | 29.3           | 0.6                           |
+| pedestrians        | 28.8     | 27.5           | 0.6                           |
+
+All of the frame loop's JS outside the render call (camera, terrain, water, vehicles, service vehicles, transit, pedestrians, signals, selection) is 0.6 ms, so no vehicle interpolation, buffer copy or bounding-sphere work can hold more than that. In the profile, hiding the group moved time between `setBindGroup` (22.3 to 11.5 ms over 150 frames of samples) and `setPipeline` (0.0 to 23.8): the same wait on the card appearing under another call, not a function that disappeared. No function differs by more than 0.7 ms per frame.
+
+**Reading:** the 4.3 ms in Slice 3 was most likely the uniform-array writes and drift of that run (the same page's earlier shadow and post cases, which demote the post pass), not work the vehicles do each frame. Nothing is left here to cut without a visible change, so no step was built and the discrete card was not read. The vehicles group leaves the "next, losing nothing" list.
+
+Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --exact --views 3-overview --cases base,hide-vehicles,base,hide-vehicles,fam-vehicles+servicevehicles,fam-transit,fam-pedestrians,base --runs 3 --tag <t> --out <dir>`; for the profiles add `--profile --profile-views 3-overview --profile-hide "none;group:vehicles;fam:transit"` (sets split by `;`, entries `group:<name>` or `fam:<renderer file>`).
+
 ## Files
 
 `ablate-<tag>.json` and `.md` (all cases, per view, with spreads), `census-<tag>.json` (triangles by group and mesh, all views), `profile-<tag>.json` (main-thread profile), `result-<tag>.json` and `.md` (the probe's standard report for the run, including the empty-map baseline and the first city read). Tags: `integrated`, `discrete`, `noaa-integrated`, `noaa-discrete`, `scale-500`, `scale-1500`, `scale-6000`. Re-run: `node tools/probes/frame-budget.mjs http://localhost:5173 --webgpu --buildings 3000 --out tools/probes/framecost --ablate --census --profile --tag <name>`.
