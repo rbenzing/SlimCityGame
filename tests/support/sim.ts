@@ -38,11 +38,12 @@ import { createWorkerSim, type WorkerSim } from '../../src/sim/worker.entry';
 
 /**
  * The timeout for a test that grows a town for a thousand ticks or more. It
- * takes ten to twenty seconds on its own and longer with the rest of the suite
- * running beside it, so the default twenty would fail it on load rather than
- * on anything it checks.
+ * takes ten to fifty seconds on its own and up to three times that on a busy CI
+ * runner (180 s seen for the small town's setup hook), so the default twenty
+ * would fail it on load rather than on anything it checks. Twice the worst CI
+ * time; a test that never ends still fails.
  */
-export const GROWTH_TIMEOUT_MS = 120_000;
+export const GROWTH_TIMEOUT_MS = 360_000;
 
 export const catalog = (catalogData as { buildings: BuildingCatalogEntry[] }).buildings;
 export const roadSpecs = (roadsData as { specs: RoadSpec[] }).specs;
