@@ -117,6 +117,10 @@ checked: every plain tile of a run lays an identical section; no band's
 edge moves more than its tolerance between neighbouring tiles, over the
 whole run _including_ the junction approaches and end caps the first check
 has to excuse; and the grid and the mesh agree about what is being drawn.
+A tee or a crossroads is laid on a plot of 31 tiles with 12-tile arms on
+ground that steps no more than 1.5 m a tile, and judged arm by arm, so
+each arm has tiles clear of the junction; the probe prints the tiles it
+judged for each topology.
 
 Two things it deliberately does not treat as defects. A run's own end tiles
 and the tiles near a junction are excluded from the uniformity comparison,
@@ -162,11 +166,11 @@ is usually the rule working, not a defect.
 | --- | --- |
 | `frame-budget` | Frame time and draw calls over a synthetic Metropolis, by day and night ([performance-budget.md](../performance-budget.md)) |
 | `stall` | The longest read-back from the page while a grown town runs at 4× |
-| `memory-probe` | Heap growth over a run |
-| `growth-probe` | What the growth pass did, as numbers |
+| `memory-probe` | Heap growth over a run, in a city of about 1,400 people; sandbox and unlimited money stay on to build it, and the probe fails on a refused command or no residents |
+| `growth-probe` | The first town's layout in a fresh game, no sandbox: it fails unless a resident arrives within 150 s at 4× |
 | `playthrough` | A new game played through the real interface: each click must change the world the way it promised ([testing.md](testing.md)) |
 | `visual-smoke` | The app boots and answers its hotkeys with no page error |
-| `audio-check` | The audio context unlocks on a gesture, the ambient mix runs, mute reaches the master gain, and a dropped-in song plays. jsdom has no WebAudio, so nothing else can check it |
+| `audio-check` | The audio context unlocks on a gesture, the ambient mix runs, mute reaches the master gain, and a dropped-in song plays, each step waited on with a 15 s timeout, never a fixed sleep. jsdom has no WebAudio, so nothing else can check it |
 
 A taper's edge line against a moving kerb was a probe and is now a test
 (`src/render/roadtaperedge.test.ts`). Its lesson stands for any new probe:
