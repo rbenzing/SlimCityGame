@@ -1,10 +1,13 @@
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { SLOW_TEST_TIMEOUT_MS } from '../../tests/support/timeouts';
 import { SAND_BAND_METERS } from '../shared/constants';
 import { MapGenerator } from '../shared/types';
 import type { MapData } from '../shared/types';
 import { WaterKind, deriveWaterBodies } from '../shared/waterbodies';
 import { generateMap, generateProceduralMap, terrainBuildable } from './maps';
+
+vi.setConfig({ testTimeout: SLOW_TEST_TIMEOUT_MS });
 
 /** What generator 1 gave for these seeds before generator 2 existed. */
 const FROZEN: ReadonlyArray<readonly [seed: number, hash: string, spawn: string]> = [

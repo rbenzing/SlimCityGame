@@ -67,17 +67,24 @@ road-network check every file runs). The Vitest include,
 the TypeScript project and the lint script all cover `tests/` as well as
 `src/`, so an interaction test is typechecked and linted like any other code.
 
-A test that grows a town for a thousand ticks or more takes ten to twenty
-seconds on its own and longer beside the rest of the suite, so it carries
-`GROWTH_TIMEOUT_MS` from `tests/support/sim.ts` as its own timeout. Without it
-the 20-second default fails it on machine load rather than on anything it
-checks. Shorter tests keep the default, so a genuinely stuck one still fails
-fast.
+A test that grows a town for a thousand ticks or more takes 20 to 50 s on
+its own. A busy CI runner takes up to three times that, and the same work
+swings by two between runs: 70 to 150 s for the growth-cadence test and up to
+180 s for the small town's setup hook. Each carries `GROWTH_TIMEOUT_MS` from
+`tests/support/sim.ts` (360 s, twice the worst CI time) as its own timeout.
+Without it the 20-second default fails it on machine load rather than on
+anything it checks. Shorter tests keep the default, so a genuinely stuck one
+still fails fast. Every CI timeout so far was load, never an assertion.
 
-A file whose cases each build a mesh or settle a field takes 5 to 14 s a
-case on a quiet machine. It sets `SLOW_TEST_TIMEOUT_MS` (60 s, in
-`tests/support/timeouts.ts`) for the whole file with `vi.setConfig`, as the
-car-park, scatter-clearance and land-value-reach files do.
+A test loop reads the sim's tick from the latest snapshot (it lands on every
+second tick), never by requesting and decoding a whole save per pump.
+
+A file whose cases each build a mesh, settle a field or generate maps takes 5
+to 14 s a case on a quiet machine, and over three times that on CI. It sets
+`SLOW_TEST_TIMEOUT_MS` (60 s, in `tests/support/timeouts.ts`) for the whole
+file with `vi.setConfig`, as the car-park, scatter-clearance, land-value-reach
+and coast-map files do. The coast file's four 200-seed shards run 20 to 25 s
+each on a quiet machine and keep an explicit 120 s.
 
 Every interaction file calls `guardRoadNetwork()` from `tests/support/guard.ts`
 at its top. After every test it fails if the worker reported a road-network

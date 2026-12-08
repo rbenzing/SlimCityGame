@@ -77,7 +77,8 @@ describe('growth does not depend on how ticks are pumped', () => {
       // Finish a tick at a time: a pump of a tenth of a tick never runs two.
       fast.sim.handleMessage({ type: 'setSpeed', speed: 1 });
       const sliver = TICK_MS / SPEED_MULTIPLIERS[1] / 10;
-      while (simTick(fast) < TARGET_TICKS) fast.sim.pump(sliver);
+      // The target lands on the snapshot cadence, so the snapshot of that tick is the stop signal.
+      while (fast.lastSnapshot()!.stats.tick < TARGET_TICKS) fast.sim.pump(sliver);
       const many = saved(fast);
 
       expect(one.tick).toBe(TARGET_TICKS);
