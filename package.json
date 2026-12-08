@@ -1,6 +1,6 @@
 {
   "name": "slimcity",
-  "version": "1.109.4",
+  "version": "1.109.5",
   "private": true,
   "type": "module",
   "description": "SlimCity — a small-form-factor city builder in the browser, built on Three.js as an engine showcase.",

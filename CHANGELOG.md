@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.109.5](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.4...slimcity-v1.109.5) (2026-12-08)
+
+
+### Bug Fixes
+
+* **world:** yards and fences end at a road's right of way [R-world-074] ([b4e47b3](https://github.com/rbenzing/SlimCityGame/commit/b4e47b380887d02831470cf7f7a5a8a1d37b97dc))
+
 ## [1.109.4](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.3...slimcity-v1.109.4) (2026-12-08)
 
 
