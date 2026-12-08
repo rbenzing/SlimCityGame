@@ -1643,6 +1643,7 @@ try {
           let vertical = 0;
           let planArea = 0;
           let vertices = 0;
+          let drawnVertices = 0;
           let castShadow = 0;
           let receiveShadow = 0;
           let indexed = 0;
@@ -1666,13 +1667,18 @@ try {
             const a = [0, 0, 0];
             const b = [0, 0, 0];
             const c = [0, 0, 0];
-            const n = p.count / 3;
+            const ix = g.index;
+            // The vertex a triangle's corner draws: through the index buffer when there is one.
+            const corner = (i) => (ix ? ix.getX(i) : i);
+            drawnVertices += ix ? ix.count : p.count;
+            const n = (ix ? ix.count : p.count) / 3;
             for (let t = 0; t < n; t++) {
               for (let k = 0; k < 3; k++) {
                 const v = [a, b, c][k];
-                v[0] = p.getX(t * 3 + k);
-                v[1] = p.getY(t * 3 + k);
-                v[2] = p.getZ(t * 3 + k);
+                const at = corner(t * 3 + k);
+                v[0] = p.getX(at);
+                v[1] = p.getY(at);
+                v[2] = p.getZ(at);
               }
               const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
               const e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -1690,7 +1696,13 @@ try {
               planes.set(key, (planes.get(key) ?? 0) + 1);
               const col = g.getAttribute('color');
               if (col) {
-                const ck = [0, 1, 2].map((i) => col.array[t * 3 * 3 + i].toFixed(2)).join(',');
+                const ck = [
+                  col.getX(corner(t * 3)),
+                  col.getY(corner(t * 3)),
+                  col.getZ(corner(t * 3)),
+                ]
+                  .map((v) => v.toFixed(2))
+                  .join(',');
                 let row = colours.get(ck);
                 if (!row) {
                   row = { triangles: 0, areaM2: 0 };
@@ -1711,6 +1723,22 @@ try {
             indexedMeshes: indexed,
             maxAttributes: attributes,
             vertices,
+            drawnVertices,
+            bufferMB:
+              Math.round(
+                (meshes.reduce(
+                  (s, m) =>
+                    s +
+                    Object.values(m.geometry.attributes).reduce(
+                      (t, a) => t + a.array.byteLength,
+                      0,
+                    ) +
+                    (m.geometry.index ? m.geometry.index.array.byteLength : 0),
+                  0,
+                ) /
+                  1048576) *
+                  10,
+              ) / 10,
             triangles,
             upFacing: up,
             otherFacing: vertical,

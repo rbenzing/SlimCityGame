@@ -26,7 +26,11 @@ export const PROBES = [
   { name: 'stall', seconds: 180, what: 'longest page read-back while a grown town runs at 4x' },
   { name: 'frame-budget', seconds: 300, what: 'what a Metropolis costs a frame, by day and night' },
   { name: 'memory-probe', seconds: 270, what: 'heap and geometry counts while a town grows' },
-  { name: 'growth-probe', seconds: 90, what: 'why zones do or do not develop in a minimal town' },
+  {
+    name: 'growth-probe',
+    seconds: 30,
+    what: 'the first town gains a resident, or the probe fails',
+  },
   { name: 'audio-check', seconds: 30, what: 'real audio playback in a real browser' },
   {
     name: 'visual-smoke',
