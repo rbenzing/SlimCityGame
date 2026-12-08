@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.109.4](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.3...slimcity-v1.109.4) (2026-12-08)
+
+
+### Bug Fixes
+
+* **probes:** four probes measure what they claim ([7ba8167](https://github.com/rbenzing/SlimCityGame/commit/7ba81678df3ee0edf0a98ac4ac05a2c3720b0cea))
+* **probes:** four probes now measure what they claim ([2c16f52](https://github.com/rbenzing/SlimCityGame/commit/2c16f52426037ea86ae7183314131e29784f8320))
+
+
+### Performance Improvements
+
+* **render:** draw the lot and road ground from shared vertices ([8bab284](https://github.com/rbenzing/SlimCityGame/commit/8bab284c17bb4522a1df5ef6b863a0a5e450e617))
+
+
+### Reverts
+
+* **render:** draw the lot and road ground from shared vertices ([3a3dec1](https://github.com/rbenzing/SlimCityGame/commit/3a3dec188da6eb06c87e16f697d84033abdf558d))
+
 ## [1.109.3](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.2...slimcity-v1.109.3) (2026-12-07)
 
 
