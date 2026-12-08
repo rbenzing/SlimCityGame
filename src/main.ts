@@ -91,6 +91,7 @@ import { buildingCorners, type WorldPoint } from './shared/lotframe';
 import { platOf, platSourceOf, type Parcel, type Plat, type PlatSource } from './world/plat';
 import { parcelWithYard, yardRowsBehind, yardTilesOf } from './world/yard';
 import { buildRoadCells, type RoadCells } from './world/roadnet';
+import { freeRoadCover } from './world/freeroads';
 import { ROUNDABOUT_CODE } from './shared/roundabout';
 import { CENTRED_ROUNDABOUT_CODE } from './shared/centredring';
 import { culDeSacCentre, culDeSacCodeOf, culDeSacTiles } from './shared/culdesac';
@@ -129,7 +130,7 @@ import { frontWallSetbackM, MassingRenderer } from './render/massing';
 import { SiteRenderer } from './render/sites';
 import { withoutProgressOnly } from './render/progressdelta';
 import { RoofPropRenderer } from './render/props';
-import { HouseRoofRenderer } from './render/houses';
+import { HOUSE_POOL_ORDER, HouseRoofRenderer } from './render/houses';
 import { frontDoorOf } from './render/houselot';
 import { kerbCreditAlongFrame } from './world/kerbcredit';
 import {
@@ -324,6 +325,20 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
   const clientGrid = new ClientGridMirror(map, seed);
   const roadAt = (x: number, z: number): boolean =>
     inBounds(x, z) && clientGrid.roadTier[z * clientGrid.size + x] !== RoadTier.None;
+  // Whether a point in metres is on a road of the grid or within a road off the grid's right of way.
+  let freeCover: { version: number; covers: (x: number, z: number) => boolean } | null = null;
+  const roadUnderM = (x: number, z: number): boolean => {
+    if (roadAt(Math.floor(x / TILE_METERS), Math.floor(z / TILE_METERS))) return true;
+    const net = clientGrid.roads;
+    if (!net) return false;
+    if (freeCover === null || freeCover.version !== net.version) {
+      freeCover = {
+        version: net.version,
+        covers: freeRoadCover(net, (id) => clientGrid.profileById(id)),
+      };
+    }
+    return freeCover.covers(x, z);
+  };
   const streetAt = (x: number, z: number): boolean =>
     inBounds(x, z) && isStreetTier((clientGrid.roadTier[z * clientGrid.size + x] ?? 0) as RoadTier);
   // The only road a farm's gate opens onto, which decides where its farmstead stands.
@@ -686,6 +701,8 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     roadAt,
     street,
     yardRowsOf,
+    HOUSE_POOL_ORDER,
+    roadUnderM,
   );
   // Cosmetic pedestrians: a few idlers at each bus-stop shelter + a sparse
   // deterministic walker scatter near Active buildings, strolling the footway

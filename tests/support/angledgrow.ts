@@ -1,5 +1,5 @@
 import { RoadTier } from '../../src/shared/types';
-import type { BuildingInstance } from '../../src/shared/types';
+import type { BuildingInstance, MapData } from '../../src/shared/types';
 import { presetProfileForTier, profileWidth } from '../../src/shared/roadprofile';
 import { platOf, platSourceOf } from '../../src/world/plat';
 import { buildRoadCells } from '../../src/world/roadnet';
@@ -69,8 +69,9 @@ const zoneIdOf = (tool: string): number =>
 export function layTown(
   shape: RoadShape,
   tier: RoadTier,
+  map?: MapData,
 ): { rig: Rig; heading: number; lines: RoadLine[]; roadOk: boolean; half: number } {
-  const rig = makeRig();
+  const rig = makeRig(map);
   const stub = shape === 'grid' ? 36 : 21;
   run(rig.h, rig.seq++, [{ kind: 'buildRoad', tier, tiles: roadRow(30, 40, stub) }]);
   run(rig.h, rig.seq++, [

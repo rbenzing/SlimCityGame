@@ -155,3 +155,12 @@ Back to [the index](../GROUND-TRUTHS.md).
   industry included: never a grid box turned away from the road it uses. —
   [curved-parcels.md](../specs/curved-parcels.md); `platAlongKerbs` in
   `src/world/plat.ts`, `src/sim/growth.ts`
+
+- [R-world-074] A home's yard, its ground and its fence reach no further than the
+  right-of-way edge of any road behind or beside it, the back of the
+  footway, the lot line the curved-parcels spec gives; a yard row is a whole
+  tile and counts a road by its right of way, never by the tile its centre
+  line crosses. A road laid after the home shortens the yard. A yard once ran 5 m into a 30° road's
+  footway, and fences crossed roads laid behind a row of homes. —
+  [curved-parcels.md](../specs/curved-parcels.md); `yardRowsBehind` in
+  `src/world/yard.ts`, `trimFence` in `src/render/fencelines.ts`

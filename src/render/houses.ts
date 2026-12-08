@@ -569,6 +569,8 @@ function ridgeBox(
 export class HouseRoofRenderer {
   private readonly heightAt: (x: number, z: number) => number;
   private readonly roadAt: (x: number, z: number) => boolean;
+  /** Whether a point in world metres is on a road or in its right of way. */
+  private readonly roadUnderM: (x: number, z: number) => boolean;
   private readonly street: StreetLookup;
   private readonly yardRows: YardLookup;
   private readonly catalogById: Map<string, BuildingCatalogEntry>;
@@ -587,9 +589,11 @@ export class HouseRoofRenderer {
     street: StreetLookup = NO_STREETS,
     yardRows: YardLookup = NO_YARD,
     poolOrder: readonly PoolKey[] = HOUSE_POOL_ORDER,
+    roadUnderM: (x: number, z: number) => boolean = () => false,
   ) {
     this.heightAt = heightAt;
     this.roadAt = roadAt;
+    this.roadUnderM = roadUnderM;
     this.street = street;
     this.yardRows = yardRows;
     this.catalogById = new Map(catalog.map((entry) => [entry.id, entry]));
@@ -745,7 +749,7 @@ export class HouseRoofRenderer {
     slots.parts = slots.parts.filter((p) => p.part !== 'fence');
     if (owned.state === BuildingState.Constructing) return;
     const { plan } = owned;
-    const runs = trimFence(lot, this.fenceBook.neighboursOf(lot), this.roadAt);
+    const runs = trimFence(lot, this.fenceBook.neighboursOf(lot), this.roadUnderM);
     const fenceHex = FENCE_COLOR[plan.yard.fenceColour];
     const pool = this.poolOf('fence');
     for (const run of runs) {

@@ -19,7 +19,7 @@ How to use it:
 | Roads: rail, tram and transit          | [roads-transit.md](truths/roads-transit.md)   | 12    | `R-roads-007, 008, 011–014, 037–039, 082, 088, 096` |
 | World: grid and simulation core        | [world-grid.md](truths/world-grid.md)         | 27    | `R-world-001–006, 019–024, 027, 030–035, 049–054, 069, 073` |
 | World: growth and population           | [world-growth.md](truths/world-growth.md)     | 36    | `R-world-007–018, 025, 026, 028, 029, 036, 043–048, 055–063, 065–068` |
-| World: lots and parcels                | [world-lots.md](truths/world-lots.md)         | 10    | `R-world-037–042, 064, 070–072`      |
+| World: lots and parcels                | [world-lots.md](truths/world-lots.md)         | 11    | `R-world-037–042, 064, 070–072, 074` |
 | Utilities and services                 | [services.md](truths/services.md)             | 44    | `R-services-001` to `R-services-044` |
 | Saves and the data model               | [saves.md](truths/saves.md)                   | 14    | `R-saves-001` to `R-saves-014`       |
 | Architecture and the thread boundary   | [architecture.md](truths/architecture.md)     | 18    | `R-architecture-001` to `R-architecture-018` |

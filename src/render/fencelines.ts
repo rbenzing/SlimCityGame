@@ -155,6 +155,7 @@ function remainder(len: number, cuts: Interval[]): Interval[] {
 export function trimFence(
   lot: FenceLot,
   neighbours: readonly FenceLot[],
+  /** Whether a point in world metres is on a road or in its right of way. */
   roadAt: (x: number, z: number) => boolean,
 ): FenceRun[] {
   const out: FenceRun[] = [];
