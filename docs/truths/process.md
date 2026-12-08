@@ -70,3 +70,7 @@ Back to [the index](../GROUND-TRUTHS.md).
   second, which stay at zero once the town is warm. A paused city has no
   snapshots: it read 11 ms where the running one took 128.
   — [change-cost.md](../specs/change-cost.md); `tools/probes/sim-cost.mjs`
+- [R-process-014] An agent stops every process it started before it reports, and removes
+  its worktree, branch and scratch files once its work merges or is dropped.
+  A shell left waiting on stdin held a worktree's folder for four days. —
+  [branching.md](../engineering/standards/branching.md#worktrees-and-leftovers)

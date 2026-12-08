@@ -5,12 +5,12 @@ DO
 - write meaningful documentation
 - build and lint check at the end of every development task
 - use Ephemeral and Idempotent strategies
-- clean up scripts created to perform tasks that are not part of the codebase
+- stop every process you start; when done, remove worktrees, branches and unneeded files [R-process-014]
 
 DON'T
 
 - write comments referencing documentation
-- extend documentation with v2 or versioning per section, only overall documentation maintains version.
+- version docs per section (no v2); only the docs as a whole carry a version
 - write code unless we have solid documentation
 
 READING THE DOCS (docs/engineering/documentation-strategy.md decides this)
