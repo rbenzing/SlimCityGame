@@ -155,32 +155,34 @@ describe('crosswalkFindings', () => {
     Array.from({ length: COLS * COLS }, (_, i) =>
       paint(Math.floor(i / COLS), i % COLS) ? WHITE : ASPHALT,
     );
-  /** Bars three cells wide on a four-cell pitch in row 20, from column 4 to column 43. */
-  const bars = (c: number) => c >= 4 && c < 44 && (c - 4) % 4 < 2;
+  /** A line over both halves, two rows thick, from column 0 to 47. */
+  const crossing = (r: number) => r === 28 || r === 34;
+  /** A stop line over the left half only, ending at the shared edge (column 24). */
+  const stopAtSeam = (r: number, c: number) => (r === 21 || r === 22) && c < 24;
 
-  it('accepts an even run of bars across both halves', () => {
+  it('accepts a crossing of two lines over both halves beside a stop line ending at the edge', () => {
     const found = crosswalkFindings(
-      cells((r, c) => r === 20 && bars(c)),
+      cells((r, c) => crossing(r) || stopAtSeam(r, c)),
       COLS,
     );
     expect(found.failures).toEqual([]);
-    expect(found.bars).toBe(10);
+    expect(found.lines).toBe(2);
   });
 
-  it('fails a stop line over the shared edge, a lost rhythm and a missing crosswalk', () => {
+  it('fails a stop line over the shared edge, a short crossing line and a missing crosswalk', () => {
     const stop = crosswalkFindings(
-      cells((r, c) => (r === 20 && bars(c)) || (r === 30 && c > 6 && c < 40)),
+      cells((r, c) => crossing(r) || (r === 21 && c > 6 && c < 40)),
       COLS,
     );
     expect(stop.failures).toEqual([expect.stringContaining('stop line')]);
-    const uneven = crosswalkFindings(
-      cells((r, c) => r === 20 && bars(c) && c !== 20 && c !== 21 && c !== 22),
+    const short = crosswalkFindings(
+      cells((r, c) => (r === 28 && c < 26) || r === 34),
       COLS,
     );
-    expect(uneven.failures.some((f) => f.includes('lose their rhythm'))).toBe(true);
+    expect(short.failures).toEqual([expect.stringContaining('both halves')]);
     expect(
       crosswalkFindings(
-        cells(() => false),
+        cells((r, c) => stopAtSeam(r, c)),
         COLS,
       ).failures,
     ).toEqual([expect.stringContaining('no crosswalk')]);

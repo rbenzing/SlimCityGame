@@ -25,7 +25,7 @@ current behavior only and carry no dates of their own._
 
 ## Status (2026-09-29)
 
-**Test suite:** 12,599 tests passing across 363 test files, run 2026-12-08.
+**Test suite:** 12,610 tests passing across 363 test files, run 2026-12-08.
 This is the only test count in the documentation set. When the suite changes
 again, update the figure here and nowhere else.
 
@@ -40,9 +40,9 @@ again, update the figure here and nowhere else.
 - The happiness average demand reads is refreshed once a pump, so a run's
   result depends on how its ticks are batched into pumps (never on the
   page, `[R-architecture-018]`). No CI step runs the stall probe.
-- The road audit fails on the undivided corridor: a stop line runs over
-  the edge its two halves share (on some plots), and no crosswalk is
-  painted over it at its two signal junctions.
+- Wild trees stay drawn on a road just laid until the next snapshot lands
+  (`keepTreesOffOccupied` in `src/main.ts`); how long a player sees them is
+  not measured.
 - The slow test files build one world a case; the land-value and
   scatter-clearance files could share one a `describe`.
 - Growth, measured in a scripted town: a works levels only where it has

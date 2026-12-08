@@ -11,7 +11,7 @@
  *
  * Two read-backs of the road-composition work run beside it: lamps stand at the kerb of a row
  * with a parking lane (not in the parking lane), and the crosswalk over an undivided corridor
- * is one run of bars on an even pitch with no stop line over the edge the halves share.
+ * is two lines, each one run over both halves, with no stop line over the edge the halves share.
  *
  * Usage: node tools/probes/road-audit.mjs [url]
  * Exits 1 when any check fails. A failure is a finding about the game, not about the probe.
@@ -275,7 +275,7 @@ async function lampCheck(session, cam, plot, failures, log) {
     failures.push('lamps: a parked-row lamp is not at the 6 m kerb');
 }
 
-/** The crosswalk over an undivided six-lane corridor is one run of even bars across both halves. */
+/** The crosswalk over an undivided six-lane corridor is two lines, each one run across both halves. */
 async function corridorCheck(session, cam, plot, failures, log) {
   const { page, send } = session;
   const SOUTH = 3;
@@ -345,10 +345,10 @@ async function corridorCheck(session, cam, plot, failures, log) {
     await settle(page);
     cells = await read();
     findings = crosswalkFindings(cells, COLS);
-  } while (findings.bars === 0 && performance.now() < deadline);
+  } while (findings.lines === 0 && performance.now() < deadline);
   const junctions = await junctionsOn();
   log(
-    `corridor crosswalk: ${findings.bars} bars in the best row, ${junctions.length} junctions on the T row`,
+    `corridor crosswalk: ${findings.lines} lines over the shared edge, ${junctions.length} junctions on the T row`,
   );
   if (findings.failures.length > 0) {
     log(`corridor junctions: ${JSON.stringify(junctions)}`);
