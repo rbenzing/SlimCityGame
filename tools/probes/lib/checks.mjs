@@ -337,12 +337,16 @@ export function judgeFootway(walk, serviceArms) {
 
 /**
  * Judges the crosswalk painted over an undivided corridor's junction from a `cols` by `cols`
- * window of surface cells whose middle column is the edge the two halves share: no stop line
- * (a long white run) over that edge, and one run of bars on an even pitch across both halves.
- * Returns `{ failures, bars }` where `bars` is how many bars the best row held.
+ * window of surface cells whose middle column is the edge the two halves share. A signal or a
+ * stop holds the arm, so its crossing is two transverse lines, each one run kerb to kerb over
+ * both halves; the stop line is a third long line that ends at the shared edge. Exactly two long
+ * lines may carry over that edge, and each must reach well into both halves.
+ * Returns `{ failures, lines }` where `lines` is how many long lines carry over the edge.
  */
 export function crosswalkFindings(cells, cols) {
   const seam = cols / 2;
+  const longRun = 16;
+  const reach = 4;
   const isWhite = (c) => typeof c === 'string' && c.startsWith('0.95');
   const rows = Array.from({ length: cols }, (_, r) => {
     const runs = [];
@@ -357,21 +361,20 @@ export function crosswalkFindings(cells, cols) {
     }
     return runs;
   });
+  const over = rows.map((runs) =>
+    runs.filter((run) => run.len >= longRun && run.start < seam && run.start + run.len > seam),
+  );
+  // One line is the consecutive rows that hold a long run over the edge.
+  const lines = over.filter((runs, r) => runs.length > 0 && (r === 0 || over[r - 1].length === 0));
   const failures = [];
-  const crossesSeam = (run) => run.start < seam && run.start + run.len > seam;
-  if (rows.some((runs) => runs.some((run) => run.len >= 16 && crossesSeam(run))))
+  if (lines.length > 2)
     failures.push('a stop line runs on over the edge the two halves of the corridor share');
-  const bars = rows.find((runs) => runs.length >= 8);
-  if (!bars) failures.push('no crosswalk was painted over the undivided corridor');
-  else {
-    const pitches = bars.slice(1).map((run, i) => run.start - bars[i].start);
-    // Bars sit on a pitch the cells cannot quite resolve, so it wobbles by one cell.
-    if (Math.max(...pitches) - Math.min(...pitches) > 1)
-      failures.push(`the crosswalk's bars lose their rhythm across the corridor: ${pitches}`);
-    if (!bars.some((run) => run.start < seam) || !bars.some((run) => run.start >= seam))
-      failures.push('the crosswalk does not run across both halves of the corridor');
+  if (lines.length < 2) failures.push('no crosswalk was painted over the undivided corridor');
+  for (const [run] of lines) {
+    if (run.start >= seam - reach || run.start + run.len <= seam + reach)
+      failures.push('a crossing line does not run across both halves of the corridor');
   }
-  return { failures, bars: bars?.length ?? 0 };
+  return { failures, lines: lines.length };
 }
 
 /**

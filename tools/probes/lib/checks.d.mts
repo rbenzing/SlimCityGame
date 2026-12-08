@@ -79,7 +79,7 @@ export function judgeFootway(
 export function crosswalkFindings(
   cells: (string | null)[],
   cols: number,
-): { failures: string[]; bars: number };
+): { failures: string[]; lines: number };
 export function rowLampOffsets(
   poles: { x: number; z: number }[],
   at: { z: number; x0: number; x1: number; tile: number },

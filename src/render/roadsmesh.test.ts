@@ -4770,13 +4770,16 @@ describe('RoadMeshRenderer — a T onto a corridor nothing divides', () => {
     ],
   };
   const ID = 41;
-  const LEFT = 4;
-  const RIGHT = 5;
+  const LEFT = 10;
+  const RIGHT = 11;
   const JZ = 6;
   const COLS = 48;
 
   /** The paint on a 12 m window about the edge the halves share, just before the junction row. */
-  const paint = (): string[][] => {
+  const paint = (
+    streets: { east: boolean; west: boolean } = { east: true, west: false },
+    control: 'signal' | 'allWayStop' | 'stop' | 'yield' = 'signal',
+  ): string[][] => {
     const renderer = new RoadMeshRenderer(new THREE.Scene(), flatHeightAt, (id) =>
       id === ID ? undivided : null,
     );
@@ -4787,7 +4790,8 @@ describe('RoadMeshRenderer — a T onto a corridor nothing divides', () => {
     ] as const) {
       for (let z = 0; z <= 12; z++) {
         const mask = (z === 0 ? 0 : N) | (z === 12 ? 0 : S);
-        const joins = z === JZ ? (x === LEFT ? E : E | W) : 0;
+        const joins =
+          z !== JZ ? 0 : x === LEFT ? E | (streets.west ? W : 0) : W | (streets.east ? E : 0);
         deltas.push({
           x,
           z,
@@ -4799,15 +4803,20 @@ describe('RoadMeshRenderer — a T onto a corridor nothing divides', () => {
         });
       }
     }
-    for (let x = RIGHT + 1; x <= 12; x++) {
-      deltas.push(
-        makeDelta(x, JZ, RoadTier.TwoLane, (x === RIGHT + 1 ? W : E | W) | (x === 12 ? 0 : E)),
-      );
+    if (streets.east) {
+      for (let x = RIGHT + 1; x <= RIGHT + 8; x++) {
+        deltas.push(makeDelta(x, JZ, RoadTier.TwoLane, W | (x === RIGHT + 8 ? 0 : E)));
+      }
+    }
+    if (streets.west) {
+      for (let x = LEFT - 8; x < LEFT; x++) {
+        deltas.push(makeDelta(x, JZ, RoadTier.TwoLane, E | (x === LEFT - 8 ? 0 : W)));
+      }
     }
     renderer.apply(deltas);
     renderer.setJunctionControls([
-      { x: LEFT, z: JZ, control: 'signal' },
-      { x: RIGHT, z: JZ, control: 'signal' },
+      { x: LEFT, z: JZ, control },
+      { x: RIGHT, z: JZ, control },
     ]);
     const x0 = RIGHT * TILE_METERS - 6;
     const z0 = JZ * TILE_METERS - 4;
@@ -4833,35 +4842,54 @@ describe('RoadMeshRenderer — a T onto a corridor nothing divides', () => {
   };
   const seam = COLS / 2;
 
+  const carriesOver = ([s, len]: [number, number]): boolean =>
+    len >= 16 && s < seam && s + len > seam;
+  const endsAtSeam = ([s, len]: [number, number]): boolean =>
+    len >= 16 && s < seam && Math.abs(s + len - seam) <= 1;
+
   /** The consecutive rows holding a long white run over the shared edge, one group per line laid across it. */
-  const linesOverTheSeam = (): number => {
-    const rows = paint()
-      .map(runs)
-      .map((r) => r.some(([s, len]) => len >= 16 && s < seam && s + len > seam));
+  const linesOverTheSeam = (cells: string[][]): number => {
+    const rows = cells.map(runs).map((r) => r.some(carriesOver));
     return rows.filter((over, i) => over && !rows[i - 1]).length;
   };
 
-  it('stops the stop line at the edge the halves share', () => {
-    const lines = paint()
-      .map(runs)
-      .flat()
-      .filter(([, len]) => len >= 16);
-    // The stop line is the one long run that ends at the edge; the two lines
-    // of the crossing are the only ones that carry over it.
-    expect(lines.some(([s, len]) => s < seam && s + len <= seam)).toBe(true);
-    expect(linesOverTheSeam()).toBe(2);
-  });
+  const layouts: Array<[string, { east: boolean; west: boolean }]> = [
+    ['a T from the east', { east: true, west: false }],
+    ['a T from the west', { east: false, west: true }],
+    ['a crossroads through both halves', { east: true, west: true }],
+  ];
 
-  it('lays the crossing’s two lines over both halves as one run across the shared edge', () => {
-    expect(linesOverTheSeam()).toBe(2);
-    for (const row of paint().map(runs)) {
-      const over = row.filter(([s, len]) => len >= 16 && s < seam && s + len > seam);
-      for (const [s, len] of over) {
-        // Kerb to kerb: it starts in the left half and ends in the right.
-        expect(s).toBeLessThan(seam - 4);
-        expect(s + len).toBeGreaterThan(seam + 4);
-      }
+  for (const [name, streets] of layouts) {
+    for (const control of ['signal', 'allWayStop'] as const) {
+      describe(`${name} under ${control}`, () => {
+        it('stops the stop line at the edge the halves share', () => {
+          const cells = paint(streets, control);
+          const stops = cells.filter((row) => runs(row).some(endsAtSeam));
+          expect(stops.length).toBeGreaterThan(0);
+          for (const row of stops) {
+            // The line covers the arriving lanes only: nothing of it past the edge.
+            expect(row.slice(seam + 1).some((c) => c.startsWith('0.95'))).toBe(false);
+          }
+        });
+
+        it('lays the crossing as two lines, each one run over both halves', () => {
+          const cells = paint(streets, control);
+          expect(linesOverTheSeam(cells)).toBe(2);
+          for (const row of cells.map(runs)) {
+            for (const run of row.filter(carriesOver)) {
+              // Kerb to kerb: it starts in the left half and ends in the right.
+              expect(run[0]).toBeLessThan(seam - 4);
+              expect(run[0] + run[1]).toBeGreaterThan(seam + 4);
+            }
+          }
+        });
+      });
     }
+  }
+
+  it('paints nothing over the corridor where a minor road only stops, as the road through is not held', () => {
+    expect(linesOverTheSeam(paint({ east: true, west: false }, 'stop'))).toBe(0);
+    expect(linesOverTheSeam(paint({ east: true, west: false }, 'yield'))).toBe(0);
   });
 });
 
