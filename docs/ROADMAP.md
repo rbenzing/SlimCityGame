@@ -25,7 +25,7 @@ current behavior only and carry no dates of their own._
 
 ## Status (2026-09-29)
 
-**Test suite:** 12,559 tests passing across 360 test files, run 2026-12-07.
+**Test suite:** 12,599 tests passing across 363 test files, run 2026-12-08.
 This is the only test count in the documentation set. When the suite changes
 again, update the figure here and nowhere else.
 
