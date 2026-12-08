@@ -206,8 +206,9 @@ Back to [the index](../GROUND-TRUTHS.md).
   1C.02 def. 113(c)). Between the halves the box carries no edge line, stop
   line, crosswalk or arrow. The crossing over the divided road runs kerb to
   kerb unbroken and the median's nose ends behind it. Where nothing divides
-  a corridor's halves the crossing is one run of bars over both, and each
-  stop line ends at their shared edge. The graph still holds
+  a corridor's halves the crossing is one run over both, lines or bars as
+  `[R-roads-094]` gives, and each stop line ends at their shared edge. The
+  graph still holds
   a node on each half `[R-roads-054]`. —
   [how roads meet](../world-sim/road-model/how-roads-meet-rank-replacement-and-transitions.md);
   `src/shared/junctionpaint.ts`
