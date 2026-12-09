@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  freshSweepPace,
-  SWEEP_INTERVAL_MS,
-  sweepDue,
-  type SweepPace,
-} from './sweeppace';
+import { freshSweepPace, SWEEP_INTERVAL_MS, sweepDue, type SweepPace } from './sweeppace';
 
 const FRAME_MS = 16;
 
