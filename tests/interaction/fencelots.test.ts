@@ -4,7 +4,7 @@ import { presetProfileForTier, profileWidth } from '../../src/shared/roadprofile
 import { entryOf, run, standingBuildings } from '../support/sim';
 import { brush, entryFor, layRoad, type Rig } from '../support/angledrig';
 import { JOIN, layTown } from '../support/angledgrow';
-import { footprintOf } from '../support/angledmeasure';
+import { footprintOf, sharedArea } from '../support/angledmeasure';
 import { readYards } from '../support/yardmeasure';
 
 /*
@@ -189,5 +189,18 @@ describe('a home beside a shop or a civic building', () => {
       .filter((q) => q.neighbour.startsWith('fire-station@') && q.deepestM > TOLERANCE_M)
       .map((q) => `${q.home} into ${q.neighbour} by ${q.deepestM.toFixed(2)} m`);
     expect(inside).toEqual([]);
+    const stations = [...standingBuildings(rig.h).values()].filter(
+      (b) => b.catalogId === 'fire-station',
+    );
+    const overlapping = readYards(rig).readings.flatMap((r) =>
+      stations
+        .map((s) => ({ r, s, area: sharedArea(r.groundQuad, footprintOf(s, entryOf(s)).corners) }))
+        .filter((q) => q.area > 0.5)
+        .map(
+          (q) =>
+            `${q.r.kind}@${q.r.x},${q.r.z} ground over fire-station@${q.s.x},${q.s.z}: ${q.area.toFixed(1)} m2`,
+        ),
+    );
+    expect(overlapping).toEqual([]);
   });
 });

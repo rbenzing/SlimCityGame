@@ -34,6 +34,8 @@ export interface YardReading {
   yardTilesGap: number;
   /** The same for the drawn lot ground: the lot rectangle, yard included. */
   groundGap: number;
+  /** The drawn lot ground's corners in world metres. */
+  groundQuad: Pt[];
   /** The same for the trimmed fence panels' centre lines. */
   fenceGap: number;
   fenceRuns: number;
@@ -174,15 +176,13 @@ export function readYards(rig: Rig): { readings: YardReading[]; lines: RoadLine[
         lines,
       );
     }
-    const ground = quadGap(
-      [
-        lotToWorld(plan.frame, 0, 0),
-        lotToWorld(plan.frame, plan.edgeLenM, 0),
-        lotToWorld(plan.frame, plan.edgeLenM, plan.lotDepthM),
-        lotToWorld(plan.frame, 0, plan.lotDepthM),
-      ],
-      lines,
-    );
+    const groundQuad = [
+      lotToWorld(plan.frame, 0, 0),
+      lotToWorld(plan.frame, plan.edgeLenM, 0),
+      lotToWorld(plan.frame, plan.edgeLenM, plan.lotDepthM),
+      lotToWorld(plan.frame, 0, plan.lotDepthM),
+    ];
+    const ground = quadGap(groundQuad, lines);
     const lot = book.get(b.id)!;
     const runs = trimFence(lot, book.neighboursOf(lot), roadUnderM);
     let fence = Infinity;
@@ -206,6 +206,7 @@ export function readYards(rig: Rig): { readings: YardReading[]; lines: RoadLine[
       bodyGap: body,
       yardTilesGap: yardTiles,
       groundGap: ground,
+      groundQuad,
       fenceGap: fence,
       fenceRuns: runs.length,
       fenceWorld: runs.map((r) => ({
