@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.109.9](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.8...slimcity-v1.109.9) (2026-12-09)
+
+
+### Bug Fixes
+
+* **world:** yards and fences stop at any building's plot [R-render-035] [R-world-074] ([0e538ef](https://github.com/rbenzing/SlimCityGame/commit/0e538ef64388241fc4bdfb164f70b191f8c0e6fc))
+
 ## [1.109.8](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.7...slimcity-v1.109.8) (2026-12-09)
 
 
