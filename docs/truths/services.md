@@ -325,3 +325,10 @@ Back to [the index](../GROUND-TRUTHS.md).
   cut for it. —
   [redevelopment.md](../specs/redevelopment.md); `builtInParking` in
   `src/shared/garage.ts`
+- [R-services-045] A command that changes where a utility reaches (a road laid or
+  removed, a line, a pipe, a building) marks the utilities stale, and they
+  are worked out again in the drain that applied it, paused or running,
+  never left to the ten-tick cadence. A street laid while the game was
+  paused once had no power and no lamps until it was unpaused. —
+  [utilities-model.md](../world-sim/utilities-model.md); `utilitiesDirty` in
+  `src/sim/worker.entry.ts`

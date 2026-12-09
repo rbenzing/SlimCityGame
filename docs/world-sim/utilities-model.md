@@ -127,6 +127,11 @@ pass skips any tile the grid reports as unpowered, so the network's reach
 reads directly off the street after dark. See [../art/README.md](../art/README.md)
 for what a lit or dark pole looks like.
 
+Power, water and sewage are worked out again every ten ticks, and at once
+after any command that changes where they reach: a road, a line, a pipe or
+a building `[R-services-045]`. So a new street is lit with its own
+snapshot, with the game paused too.
+
 ## Sewage
 
 Sewage is the third utility, and it runs the other way. Every building that
