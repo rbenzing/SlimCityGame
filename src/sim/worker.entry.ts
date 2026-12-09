@@ -2259,6 +2259,9 @@ class SimWorld implements WorkerSim {
   private syncRoads(): void {
     if (!this.roadsEdited) return;
     this.roadsEdited = false;
+    // Power, water and sewers reach along the streets, so a changed street
+    // changes who they reach.
+    this.utilitiesDirty = true;
     reconcileRoads(this.roads, this.grid);
     reportRoadProblems('command', syncRoadLayers(this.grid, this.roads));
     this.deriveFootprint();
