@@ -1,10 +1,9 @@
-/** The whole-city sweeps run no more often than this, in ms, counted from the last sweep that did work. */
-export const SWEEP_INTERVAL_MS = 500;
 /**
- * A mark that has waited this long, in ms, is swept even in a frame a snapshot landed in: when
+ * The whole-city sweeps run no more often than this, in ms, counted from the last sweep that did
+ * work. A mark that has waited this long is swept even in a frame a snapshot landed in: when
  * frames are slower than snapshots arrive, no frame is ever free of one.
  */
-export const SWEEP_STARVED_MS = 2000;
+export const SWEEP_INTERVAL_MS = 500;
 
 /** What the pacing remembers between frames. */
 export interface SweepPace {
@@ -25,9 +24,9 @@ export const freshSweepPace = (): SweepPace => ({
 /**
  * Whether the sweeps a snapshot marked run in this frame, and the pacing to carry to the next.
  *
- * A mark runs on the first frame after the one its snapshot landed in, and no sooner than
- * `SWEEP_INTERVAL_MS` after the last sweep that did work. A frame with nothing marked never
- * moves that clock. `everything` runs at once, for a reader of the scene outside the frame loop.
+ * A mark runs on the first frame after the one its snapshot landed in, or once it has waited
+ * `SWEEP_INTERVAL_MS` for such a frame, and no sooner than `SWEEP_INTERVAL_MS` after the last
+ * sweep that did work. A frame with nothing marked never moves that clock. `everything` runs at once, for a reader of the scene outside the frame loop.
  */
 export function sweepDue(
   pace: SweepPace,
@@ -40,7 +39,7 @@ export function sweepDue(
     frame.marked &&
     (frame.everything ||
       (frame.nowMs - pace.workedAtMs >= SWEEP_INTERVAL_MS &&
-        (!landed || waited >= SWEEP_STARVED_MS)));
+        (!landed || waited >= SWEEP_INTERVAL_MS)));
   return {
     due,
     pace: {

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   freshSweepPace,
   SWEEP_INTERVAL_MS,
-  SWEEP_STARVED_MS,
   sweepDue,
   type SweepPace,
 } from './sweeppace';
@@ -78,7 +77,7 @@ describe('sweepDue', () => {
     expect(p.frame(true)).toBe(true);
   });
 
-  it('still sweeps, but only after the starvation wait, when a snapshot lands in every frame', () => {
+  it('sweeps every interval, and no more often, when a snapshot lands in every frame', () => {
     const p = player();
     let sweeps = 0;
     const frames = Math.round(10_000 / FRAME_MS);
@@ -86,8 +85,9 @@ describe('sweepDue', () => {
       p.snapshot();
       if (p.frame(true)) sweeps += 1;
     }
-    expect(sweeps).toBeGreaterThan(0);
-    expect(sweeps).toBeLessThanOrEqual(Math.ceil(10_000 / SWEEP_STARVED_MS));
+    const most = Math.ceil(10_000 / SWEEP_INTERVAL_MS);
+    expect(sweeps).toBeGreaterThanOrEqual(most - 2);
+    expect(sweeps).toBeLessThanOrEqual(most);
   });
 
   it('sweeps at most every interval while snapshots land on one frame in three', () => {

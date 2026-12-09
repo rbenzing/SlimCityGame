@@ -40,9 +40,9 @@ again, update the figure here and nowhere else.
 - The happiness average demand reads is refreshed once a pump, so a run's
   result depends on how its ticks are batched into pumps (never on the
   page, `[R-architecture-018]`). No CI step runs the stall probe.
-- Wild trees stay drawn on a road just laid until the next snapshot lands
-  (`keepTreesOffOccupied` in `src/main.ts`); how long a player sees them is
-  not measured.
+- Some of a new street's lamps arrive only with the power snapshot: 1.0 to
+  1.4 s after it at speed 1, and not until the next command while the sim
+  is paused. Which lamps, and why, is not traced.
 - The slow test files build one world a case; the land-value and
   scatter-clearance files could share one a `describe`.
 - Growth, measured in a scripted town: a works levels only where it has
