@@ -251,6 +251,7 @@ import { mountUi } from './ui/App';
 import { AutoSaver, getSaveById, loadLatest, saveNow, storeSave } from './app/persist';
 import { CursorChipStack } from './app/cursorchip';
 import { ClientGridMirror } from './app/clientgrid';
+import { freshSweepPace, sweepDue } from './app/sweeppace';
 import { readAppSession, terrainSource, type AppSession, type GameSettings } from './app/session';
 import { audioRuntime } from './app/audioruntime';
 import { ambientMix } from './app/audio';
@@ -773,6 +774,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     roadProfiles: 0,
     roundabouts: 0,
     heightPatches: 0,
+    sweeps: 0,
   };
   if (import.meta.env.DEV) {
     (window as unknown as Record<string, unknown>).__slimcity = {
@@ -1302,6 +1304,12 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
           const pole = lamps.polePosition(slot);
           return { x: pole.x, z: pole.z };
         }),
+      // How many wild trees stand, so a harness can see a sweep take some down.
+      readTreeCount: (): number =>
+        trees.treeCount('broadleaf') +
+        trees.treeCount('pine') +
+        trees.treeCount('poplar') +
+        trees.treeCount('shrub'),
       // Where every power-line pole stands, in world metres — so a harness
       // can tell a run that was strung from one the sim quietly refused.
       readPowerPoles: (): { x: number; z: number }[] =>
@@ -2692,19 +2700,16 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     pedestrianRenderer.apply({ stops: latestStopPoints, buildings: relaid });
   };
 
-  /** Snapshots taken so far, and how many had been when the furniture and trees were last swept. */
+  /** Snapshots taken so far, and what the sweep pacing remembers of the frames before. */
   let snapshotsTaken = 0;
-  let sweptAtSnapshot = -1;
-  let sweptAtMs = Number.NEGATIVE_INFINITY;
-  /** While snapshots keep arriving, the furniture and tree sweeps run at most this often, in ms. */
-  const SWEEP_INTERVAL_MS = 500;
+  let sweepPace = freshSweepPace();
   /**
    * Does the whole-city work snapshots marked since the last frame, once. The
    * frame loop runs it before drawing; anything that reads the scene outside
    * the loop calls it first with `everything`, which also skips the pacing.
-   * The furniture and tree sweeps wait for a frame no snapshot arrived before
-   * (or for the interval), so a town growing fast sweeps a few times a second
-   * rather than once a snapshot.
+   * The furniture and tree sweeps wait for a frame no snapshot landed in and
+   * for the interval since the last sweep, so a town growing fast sweeps a few
+   * times a second rather than once a snapshot.
    */
   const flushDeferred = (everything = false): void => {
     const junctions = deferred.junctions;
@@ -2729,11 +2734,15 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     relayBeside(whole, new Set(), false);
     relayBeside(kerb, new Set(), true);
     if (import.meta.env.DEV) costLap('defer.relayBeside');
-    const now = performance.now();
-    const settled = snapshotsTaken === sweptAtSnapshot;
-    if (!everything && !settled && now - sweptAtMs < SWEEP_INTERVAL_MS) return;
-    sweptAtSnapshot = snapshotsTaken;
-    sweptAtMs = now;
+    const pacing = sweepDue(sweepPace, {
+      snapshots: snapshotsTaken,
+      nowMs: performance.now(),
+      marked: deferred.lamps || deferred.trees,
+      everything,
+    });
+    sweepPace = pacing.pace;
+    if (!pacing.due) return;
+    if (import.meta.env.DEV) snapshotCounts.sweeps! += 1;
     if (deferred.lamps) {
       rebuildLamps();
       flushPoles(false);

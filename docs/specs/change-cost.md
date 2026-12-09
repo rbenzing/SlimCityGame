@@ -71,6 +71,15 @@ The tries differ widely, so the table gives each. What was sized by the city, an
 
 **How.** A tile's drawn cross-section is worked out once and kept. A change drops the kept ones within `SECTION_REACH_TILES` plus one of the changed tile or junction, the furthest a tile's section is read from; a change of more than 64 tiles, or of the profile table, a roundabout or a cul-de-sac, drops them all. Held-clear discs are found by tile. The tree sweep reads the road tiles the page already keeps.
 
+**When the sweeps run** `[R-render-064]`. A snapshot marks the tree sweep, and the lamp sweep where a drive moved; a new road's own lamps are laid with its snapshot. Neither sweep runs in the snapshot's frame, which already holds the change's work: they run on the next frame, or after 500 ms (`SWEEP_INTERVAL_MS`) where a snapshot lands in every frame, and no more often than that.
+
+| Street through wild trees, city at rest | Trees gone after the road is drawn |
+| --------------------------------------- | ---------------------------------- |
+| Before | 491 to 492 ms, 37 to 53 frames |
+| Now | 67 to 83 ms, 1 frame |
+
+A town growing at speed 4 swept 1.6 times a second before and 1.7 to 1.8 now.
+
 **Tried and taken out.** Cutting a height patch down to the tiles that moved: a tree beside a flattened tile stayed at its old height, and the work measured no shorter.
 
 ## After a load
