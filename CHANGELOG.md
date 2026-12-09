@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.109.6](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.5...slimcity-v1.109.6) (2026-12-08)
+
+
+### Bug Fixes
+
+* **probes:** judge the corridor crossing as the two lines a held arm paints ([710ae33](https://github.com/rbenzing/SlimCityGame/commit/710ae335c7364c2681a6b6352f45f4dacc5f3d9e))
+* **probes:** the corridor's two audit faults were the audit's [R-roads-083] ([5ed43b9](https://github.com/rbenzing/SlimCityGame/commit/5ed43b9006c3787407f97bdba90dd9de72c2f848))
+
 ## [1.109.5](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.4...slimcity-v1.109.5) (2026-12-08)
 
 
