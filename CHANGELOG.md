@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.109.7](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.6...slimcity-v1.109.7) (2026-12-09)
+
+
+### Bug Fixes
+
+* **render:** a new road's trees leave on the next frame, not half a second later ([6360c0c](https://github.com/rbenzing/SlimCityGame/commit/6360c0cd84ceb800e0e5c561a9240066671cd281))
+* **render:** the sweep waits one interval at most; docs for the measured pacing [R-render-064] ([9c3e731](https://github.com/rbenzing/SlimCityGame/commit/9c3e731307339fdbda1efb0851c36594639ec92c))
+* **render:** trees leave a new road on the next frame, not half a second later [R-render-064] ([737666d](https://github.com/rbenzing/SlimCityGame/commit/737666deae3b871fcf96b777df5f943616c7009f))
+
 ## [1.109.6](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.5...slimcity-v1.109.6) (2026-12-08)
 
 
