@@ -54,3 +54,10 @@ Back to [the index](../GROUND-TRUTHS.md).
   in the overview, and the stripes moved with how the ground was cut. Its
   triangles follow the terrain's planes, one piece a tile where it is flat.
   — [frame-cost.md](../specs/frame-cost.md#where-the-overview-goes)
+- [R-render-064] The whole-city sweeps a snapshot marks (lamps, signs and poles; wild
+  trees off roads and buildings) run on the first frame after the one the
+  snapshot landed in, and no more often than `SWEEP_INTERVAL_MS` (500 ms)
+  while snapshots keep arriving. The interval is counted from the last sweep
+  that did work, never from an idle frame. A road once stood half a second
+  with trees on it and no lamps in a city at rest.
+  — [change-cost.md](../specs/change-cost.md#one-placement); `sweepDue`
