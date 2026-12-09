@@ -97,9 +97,6 @@ again, update the figure here and nowhere else.
   mask of tiles lifted about 0.4 to 0.5 m: the incremental and the derived
   masks disagree at `GROUND_HUGGING_LIFT_M`. Seen with a two-lane road at
   elevation 6 on a 1.9 m a tile slope; not yet traced.
-- A home's fence is cut back against other homes only `[R-render-035]`: a
-  turned home beside a shop's or a civic plot's lot is cut to its own
-  outline and no further.
 - [Power distribution](specs/power-distribution.md) is built
   `[R-services-039]`; what it leaves is in its Open line: a line whose
   source is removed stays and delivers nothing, and at a junction the cable

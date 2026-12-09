@@ -212,7 +212,8 @@ Back to [the index](../GROUND-TRUTHS.md).
   body or roof, its own lot's or a neighbour's, and where two
   lots share a line one fence stands on it. A lot turned to a curved street
   is fenced to its own outline, cut back where a neighbour's outline meets
-  it; a lot that cannot be fenced without crossing has no fence. A turned
+  it; a lot that cannot be fenced without crossing has no fence. A neighbour
+  is any standing building, home or not, by its rectangle. A turned
   lot's rectangle once lay across its neighbours' yards and fences. —
   [curved-parcels.md](../specs/curved-parcels.md);
   `trimFence` in `src/render/fencelines.ts`, `src/render/houses.ts`

@@ -161,6 +161,10 @@ Back to [the index](../GROUND-TRUTHS.md).
   footway, the lot line the curved-parcels spec gives; a yard row is a whole
   tile and counts a road by its right of way, never by the tile its centre
   line crosses. A road laid after the home shortens the yard. A yard once ran 5 m into a 30° road's
-  footway, and fences crossed roads laid behind a row of homes. —
+  footway, and fences crossed roads laid behind a row of homes. The same
+  holds for a building turned to a road off the grid: a yard row gives up a
+  tile its rectangle covers `[R-world-071]`, though the tile's centre lies
+  outside it. A yard once lay 30 m² into a fire station's plot, its fence
+  4.9 m. —
   [curved-parcels.md](../specs/curved-parcels.md); `yardRowsBehind` in
   `src/world/yard.ts`, `trimFence` in `src/render/fencelines.ts`
