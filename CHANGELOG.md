@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.109.8](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.7...slimcity-v1.109.8) (2026-12-09)
+
+
+### Bug Fixes
+
+* **sim:** a changed street marks utilities stale in the drain that laid it ([18f7c68](https://github.com/rbenzing/SlimCityGame/commit/18f7c68adeaa8e587d5d74a73dc41a6ddf7dee16))
+* **sim:** a new street is powered, and lit, when it is laid [R-services-045] ([e0bfcb0](https://github.com/rbenzing/SlimCityGame/commit/e0bfcb013462d7e4964423017908f9f47ee9d474))
+
 ## [1.109.7](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.6...slimcity-v1.109.7) (2026-12-09)
 
 
