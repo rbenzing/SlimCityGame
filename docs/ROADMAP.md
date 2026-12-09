@@ -25,7 +25,7 @@ current behavior only and carry no dates of their own._
 
 ## Status (2026-09-29)
 
-**Test suite:** 12,661 tests passing across 365 test files, run 2026-12-09.
+**Test suite:** 12,670 tests passing across 366 test files, run 2026-12-09.
 This is the only test count in the documentation set. When the suite changes
 again, update the figure here and nowhere else.
 
@@ -97,9 +97,6 @@ again, update the figure here and nowhere else.
   mask of tiles lifted about 0.4 to 0.5 m: the incremental and the derived
   masks disagree at `GROUND_HUGGING_LIFT_M`. Seen with a two-lane road at
   elevation 6 on a 1.9 m a tile slope; not yet traced.
-- A home's fence is cut back against other homes only `[R-render-035]`: a
-  turned home beside a shop's or a civic plot's lot is cut to its own
-  outline and no further.
 - [Power distribution](specs/power-distribution.md) is built
   `[R-services-039]`; what it leaves is in its Open line: a line whose
   source is removed stays and delivers nothing, and at a junction the cable

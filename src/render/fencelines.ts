@@ -78,6 +78,22 @@ export function fenceLotOf(id: number, plan: HouseLotPlan, draws: boolean): Fenc
   };
 }
 
+/** A building that is no home, as its neighbours' fences see it: its rectangle is a lot no fence enters, and it draws none. */
+export function fenceLotOfRect(id: number, rect: readonly Pt[]): FenceLot {
+  const xs = rect.map((p) => p.x);
+  const zs = rect.map((p) => p.z);
+  return {
+    id,
+    draws: false,
+    outline: [...rect],
+    blocks: [],
+    own: [],
+    runs: [],
+    toWorld: (u, v) => ({ x: u, z: v }),
+    bounds: { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs) },
+  };
+}
+
 type Interval = [number, number];
 
 /** The stretch of the segment P + t·D, 0 ≤ t ≤ len, inside a convex polygon; null where it misses. */

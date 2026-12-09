@@ -323,7 +323,7 @@ function indexOfRects(rects: readonly (readonly WorldPoint[])[] | undefined): Re
 
 /** Whether the w by d tiles at (x, z) overlap the rectangle of a framed standing building, which overhangs tiles whose centres it does not hold. */
 export function overlapsFramedBuilding(
-  src: PlatSource,
+  src: Pick<PlatSource, 'framedStanding'>,
   x: number,
   z: number,
   w: number,

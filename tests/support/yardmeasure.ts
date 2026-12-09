@@ -7,7 +7,7 @@ import { platOf, platSourceOf } from '../../src/world/plat';
 import { buildRoadCells } from '../../src/world/roadnet';
 import { yardRowsBehind } from '../../src/world/yard';
 import { freeRoadCover } from '../../src/world/freeroads';
-import { FenceBook, fenceLotOf, trimFence } from '../../src/render/fencelines';
+import { FenceBook, fenceLotOf, fenceLotOfRect, trimFence } from '../../src/render/fencelines';
 import { isHouseEntry } from '../../src/render/archetypes';
 import { lotToWorld, planHouseLot } from '../../src/render/houselot';
 import type { YardLookup } from '../../src/render/houselot';
@@ -34,9 +34,13 @@ export interface YardReading {
   yardTilesGap: number;
   /** The same for the drawn lot ground: the lot rectangle, yard included. */
   groundGap: number;
+  /** The drawn lot ground's corners in world metres. */
+  groundQuad: Pt[];
   /** The same for the trimmed fence panels' centre lines. */
   fenceGap: number;
   fenceRuns: number;
+  /** The trimmed runs as world segments. */
+  fenceWorld: { a: Pt; b: Pt }[];
   /** Runs the kit planned before any were cut back. */
   plannedRuns: number;
 }
@@ -138,6 +142,9 @@ export function readYards(rig: Rig): { readings: YardReading[]; lines: RoadLine[
     roadAt(Math.floor(x / TILE_METERS), Math.floor(z / TILE_METERS)) || covers(x, z);
   const book = new FenceBook();
   const homes: { b: BuildingInstance; plan: NonNullable<ReturnType<typeof planHouseLot>> }[] = [];
+  all.forEach((b, i) => {
+    if (!isHouseEntry(entryOf(b))) book.set(fenceLotOfRect(b.id, rects[i]!));
+  });
   for (const b of all) {
     const entry = entryOf(b);
     if (!isHouseEntry(entry)) continue;
@@ -169,15 +176,13 @@ export function readYards(rig: Rig): { readings: YardReading[]; lines: RoadLine[
         lines,
       );
     }
-    const ground = quadGap(
-      [
-        lotToWorld(plan.frame, 0, 0),
-        lotToWorld(plan.frame, plan.edgeLenM, 0),
-        lotToWorld(plan.frame, plan.edgeLenM, plan.lotDepthM),
-        lotToWorld(plan.frame, 0, plan.lotDepthM),
-      ],
-      lines,
-    );
+    const groundQuad = [
+      lotToWorld(plan.frame, 0, 0),
+      lotToWorld(plan.frame, plan.edgeLenM, 0),
+      lotToWorld(plan.frame, plan.edgeLenM, plan.lotDepthM),
+      lotToWorld(plan.frame, 0, plan.lotDepthM),
+    ];
+    const ground = quadGap(groundQuad, lines);
     const lot = book.get(b.id)!;
     const runs = trimFence(lot, book.neighboursOf(lot), roadUnderM);
     let fence = Infinity;
@@ -201,8 +206,13 @@ export function readYards(rig: Rig): { readings: YardReading[]; lines: RoadLine[
       bodyGap: body,
       yardTilesGap: yardTiles,
       groundGap: ground,
+      groundQuad,
       fenceGap: fence,
       fenceRuns: runs.length,
+      fenceWorld: runs.map((r) => ({
+        a: lotToWorld(plan.frame, r.u0, r.v0),
+        b: lotToWorld(plan.frame, r.u1, r.v1),
+      })),
       plannedRuns: plan.yard.fence.length,
     });
   }
