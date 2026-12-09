@@ -34,6 +34,8 @@ import {
   VehicleKind,
 } from '../shared/types';
 import { TILE_METERS } from '../shared/constants';
+import { footprintForRotation } from '../shared/footprint';
+import { buildingCorners } from '../shared/lotframe';
 import type { CellInstancePool, CellSlot } from './cellpool';
 import { maxHeightOverRect } from './footprint';
 import { InstancedSlotPool, massingLifecycleTint } from './massing';
@@ -70,7 +72,7 @@ import {
   type LotRect,
   type YardLookup,
 } from './houselot';
-import { FenceBook, fenceLotOf, trimFence } from './fencelines';
+import { FenceBook, fenceLotOf, fenceLotOfRect, trimFence } from './fencelines';
 import { DRIVE_Y_OFFSET } from './lots';
 import {
   buildBroadleafGeometry,
@@ -791,7 +793,12 @@ export class HouseRoofRenderer {
     this.lotPlans.delete(building.id);
 
     const entry = this.catalogById.get(building.catalogId);
-    if (!entry || !isHouseEntry(entry)) return;
+    if (!entry) return;
+    if (!isHouseEntry(entry)) {
+      const { w, d } = footprintForRotation(entry, building.rotation);
+      this.fenceBook.set(fenceLotOfRect(building.id, buildingCorners({ ...building, w, d })));
+      return;
+    }
     const plan = planHouseLot(building, entry, this.roadAt, this.street, this.yardRows);
     if (!plan) return;
     this.lotPlans.set(building.id, { plan, state: building.state });
