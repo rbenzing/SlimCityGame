@@ -972,6 +972,54 @@ The 13.15 M to 3.47 M figure above is the lots before slice 3c's cut; after it, 
 
 Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --close-shots <dir> --ground-census --ablate --exact --cases base --views 3-overview,2-oblique --runs 3 --tag <t> --out <dir>` at each state; the split: `--cases base,fam-lots,base,recv-off-lots,base,scale-0.5,scale-0.5-fam-lots,base --case-wait 2500`; the frame comparison: `.scratch`-style PNG diff of the two `--close-shots` folders.
 
+## Slice 4: where 22 ms goes
+
+Measure only, no game code changed (main a2a1c852). 5,023 standing (`--buildings 13700`), settled, sim paused, WebGPU, 1280x800, shipped post pass (the sun's shadow never toggled). **The machine was too loaded for a spread under 1 ms**: another project's vitest (about 55 node processes, CPU 42 to 57% between and during runs) shared it, so the integrated overview base reads 20.9 to 25.9 ms between launches (sd 0.5 to 4.4 a launch) against 22.3 in Slice 3c. Read the frame columns as bands; draws, triangles and counts are exact.
+
+### Base (frame ms mean, sd in brackets; render call ms; GPU ms; two launches each, 3 runs x 3 reads a launch)
+
+| Card       | View       | frame ms (sd)          | render call ms | GPU ms     | draws | triangles |
+| ---------- | ---------- | ---------------------- | -------------- | ---------- | ----- | --------- |
+| integrated | 3-overview | 24.3 (2.1), 20.9 (2.0) | 23.2, 19.8     | 13.7, 12.8 | 1,004 | 12.40 M   |
+| integrated | 2-oblique  | 15.8 (1.2), 15.8 (0.9) | 14.7, 14.6     | 7.0, 6.6   | 504   | 9.28 M    |
+| discrete   | 3-overview | 15.4 (1.3), 18.7 (0.7) | 14.7, 17.9     | 5.5, 5.8   | 1,004 | 12.40 M   |
+| discrete   | 2-oblique  | 11.0 (1.9), 13.2 (0.7) | 10.3, 12.4     | 3.6, 3.7   | 504   | 9.28 M    |
+
+The integrated overview is bound by the page (render call 20 to 23 of 21 to 24 ms), the GPU is 13 to 14 ms of it. The discrete card is page-bound too (GPU 5.5).
+
+### Where the render call goes (CPU profile, integrated overview, 245 frames, profiled frame 27.0 ms; ms a frame)
+
+Self time, top ten (program is the idle and native wait): program 3.1, `setVertexBuffer` 1.6, `_projectObject` 1.6, `intersectsObject` 1.45, `get` (three_webgpu 20744) 1.4, `updateMatrixWorld` 1.4, `_update` 1.3, `updateAttribute` 1.25, `updateForRender` 1.2, `_renderObjectDirect` 1.1. Next: `setBindGroup` 0.7, `_draw` 0.7.
+
+Inclusive: `updateShadow` (whole shadow pass) 5.55, `draw` 4.2, `_projectObject` 3.4, `getForRender` 3.2, `updateForRender` 2.6, `renderObjectFunction` 2.8. `writeBuffer` totals 0.1 (0.02 of it for attributes). `setPipeline` is not among the 27 largest entries (under 0.27). The frame holds three's own per-object bookkeeping, not one hot function.
+
+Pipelines (`--pipes`, counts only): overview shadow pass 165 draws, 107 `setPipeline`, 79 distinct; main pass 825 draws, 295 sets, 123 distinct. Oblique: shadow 182, 112, 83; main 308, 166, 111. Same as Slice 3a.
+
+### Ceiling per family (integrated overview, base interleaved, 3 runs; base n=30)
+
+Base in this launch read 25.9 ms mean (sd 4.4), min 18.6; each case n=3. Freed by hiding (mean, then min against base min; GPU mean; draws):
+
+| Family hidden                | frame freed ms (by min) | GPU freed ms | draws freed |
+| ---------------------------- | ----------------------- | ------------ | ----------- |
+| Buildings group              | 7.9 (5.9)               | 3.6          | 310         |
+| Water and sea                | 4.1 (1.6)               | -4.6         | 1           |
+| Trees                        | 3.0 (-2.2)              | 1.7          | 119         |
+| Roads (roadsmesh)            | 2.7 (-0.7)              | 0.3          | 107         |
+| Lots                         | 2.5 (-1.3)              | 1.6          | 107         |
+| Terrain                      | 2.1 (-2.0)              | 0.4          | 113         |
+| Vehicles group               | 1.4 (-5.5)              | 1.3          | 4           |
+| Parked (both cars and paint) | 0.2 (-2.5)              | 0.3          | 140         |
+| House parts                  | -1.1 (-2.6)             | 0.3          | 24          |
+
+Only the buildings group and the water stand clear of the noise. The oblique reads the same way (buildings 6.8 ms, the rest within 2.2 ms and inside the sd). The shadow pass is counted through its draws only.
+
+### The two leads
+
+- **Fewer pipeline switches: dropped.** `setPipeline` is under 0.27 ms a frame in the profile (4.9 ms in Slice 3, 0.3 after Slice 3a); 402 sets at about 12 microseconds is 4.8 ms only if each cost that, and the profile shows it does not.
+- **Parked cars one pool a kind (`--cell 16`, which pools the trees too): dropped, it is slower.** Draws 1,004 to 834 (overview), 504 to 433 (oblique), triangles 12.40 M to 21.28 M and 9.28 M to 20.49 M. Integrated frame 20.9 and 24.3 to 25.8 and 26.3 ms overview, 15.8 to 22.3 and 23.1 ms oblique, GPU 13.2 to 14.5, 6.8 to 10.8. Discrete frame 15.4 and 18.7 to 18.3 and 16.7 ms overview (inside the spread), GPU 5.6 to 7.2; oblique 11.0 and 13.2 to 12.3 and 12.1, GPU 3.6 to 6.6. Oblique frames are byte-identical, the overview differs between two base launches too (clouds and water move), so only the oblique is a like-for-like check.
+
+Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --exact --census --profile --profile-views 3-overview --views 3-overview,2-oblique --cases base,hide-buildings,base,fam-lots,base,fam-roadsmesh,base,hide-trees,base,hide-water,base,hide-terrain,base,fam-houses,base,fam-parked,base,hide-vehicles,base --runs 3 --tag <t> --out <dir>`; `--pipes` for the counts; the base and cell comparison `--cases base,base,base --runs 3` with and without `--cell 16`, two launches each; `SHOTS_DISCRETE_GPU=1` for the discrete card.
+
 ## Files
 
 `ablate-<tag>.json` and `.md` (all cases, per view, with spreads), `census-<tag>.json` (triangles by group and mesh, all views), `profile-<tag>.json` (main-thread profile), `result-<tag>.json` and `.md` (the probe's standard report for the run, including the empty-map baseline and the first city read). Tags: `integrated`, `discrete`, `noaa-integrated`, `noaa-discrete`, `scale-500`, `scale-1500`, `scale-6000`. Re-run: `node tools/probes/frame-budget.mjs http://localhost:5173 --webgpu --buildings 3000 --out tools/probes/framecost --ablate --census --profile --tag <name>`.
