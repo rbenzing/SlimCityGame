@@ -188,7 +188,7 @@ const base =
   args.find((a, i) => !a.startsWith('--') && !flagValues.has(args[i - 1] ?? '')) ??
   'http://localhost:5173';
 const TARGET = Number(flag('buildings', 10000));
-const out = flag('out', 'tools/shots-framebudget');
+const out = flag('out', 'tools/probes/framecost/budget');
 const SEED = Number(flag('seed', 7));
 const FRAMES = Number(flag('frames', 240));
 const GENERATOR = flag('generator', undefined);

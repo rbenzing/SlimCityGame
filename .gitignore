@@ -18,6 +18,7 @@ tools/shots-*/*.jpeg
 tools/shots-*/*.log
 tools/shots-*/*.txt
 tools/shots/out/
+tools/probes/framecost/budget/*.png
 
 # Playwright MCP session artifacts
 .playwright-mcp/
