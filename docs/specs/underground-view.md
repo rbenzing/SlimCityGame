@@ -96,6 +96,8 @@ Every carrier of water, drawn as what it is.
   | Up to three travel lanes (two-lane, one-way, alley, bus, bike, tram street) | One pair, water beside sewer, down the middle |
   | Four or more (avenue, four-lane road, a wider custom profile, a corridor across its two halves) | One pair along each side, under the outermost travel lane |
   | Dirt road, highway, ramp, rail | None `[R-services-006]` |
+
+  Travel lanes are counted, never parking, bus or bike lanes. A narrow road's water main lies 0.9 m to one side of its middle and its sewer 0.9 m to the other. A wide road's pairs lie under its outermost travel lanes, sewer inboard: an avenue's sewers 5.3 m from its middle and its water mains 7.1 m, a four-lane road's 4.7 m and 6.5 m (`mainLinesOf` in `src/shared/mainlines.ts`). A corridor's halves each carry their outer pair and nothing on the edge they share. A bend turns each line with its own flow; where a narrower road meets a wider one, each of its lines joins the wider road's nearer line of the same flow. A building's service lead leaves the pair nearer its lot. The page asks the sim's own `tierCarriesWater` whether a road carries water.
 - **Laid pipes.** The player's own runs, brighter than the mains, since they are the part the player is responsible for.
 - **Service connections.** From each building on the mains, a short lead from the main to the building's lot, so a served building visibly hangs off the network and an unserved one does not.
 - **Risers.** A tower, a pumping station, a drain and a works each show a riser, the point where the buried system comes up into the building and the one place a pipe can be joined to it. Each kit gains one, drawn only underground, at the footprint tile the network reaches through.
