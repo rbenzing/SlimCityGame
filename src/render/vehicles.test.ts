@@ -4,6 +4,7 @@ import {
   archetypeForKind,
   buildVehicleGeometry,
   headingAlongX,
+  kitCellPool,
   laneOffset,
   lerpVehicle,
   measuredSnapshotIntervalMs,
@@ -15,6 +16,7 @@ import {
   paletteIndexForSlot,
   sizeForKind,
   variantIndexForSlot,
+  VehicleKitPool,
   VehicleRenderer,
   LANE_OFFSET_METERS,
   VEHICLE_NIGHT_LIGHT_THRESHOLD,
@@ -22,6 +24,7 @@ import {
   VEHICLE_PALETTE,
   VEHICLE_REGION,
 } from './vehicles';
+import { CELL_MESH_FLOOR } from './cellpool';
 import { LANE_WIDTH_M, ROAD_Y_OFFSET } from './roadsmesh';
 import { MAX_VEHICLES, VEHICLE_STRIDE, INACTIVE_VEHICLE_X, VehicleKind } from '../shared/types';
 
@@ -766,5 +769,24 @@ describe('snapshot interpolation interval', () => {
   it('never exceeds 1 and never goes below 0', () => {
     expect(snapshotAlpha(500, 50)).toBe(1);
     expect(snapshotAlpha(-5, 50)).toBe(0);
+  });
+});
+
+describe('which cars cast a shadow', () => {
+  it('a parked car, in a cell mesh and after the cell grows, casts none; a moving car and a drawn-whole truck do', () => {
+    const scene = new THREE.Scene();
+    const parked = kitCellPool(scene, VehicleKind.Car);
+    for (let i = 0; i < CELL_MESH_FLOOR + 1; i++) parked.take(0, 0);
+    parked.finalize();
+    const cellMeshes = parked.meshes();
+    expect(cellMeshes.length).toBeGreaterThan(0);
+    for (const mesh of cellMeshes) expect(mesh.castShadow).toBe(false);
+
+    const movingScene = new THREE.Scene();
+    new VehicleRenderer(movingScene, flatHeightAt);
+    for (const kind of [VehicleKind.Car, VehicleKind.Truck, VehicleKind.Bus]) {
+      expect(meshForKind(movingScene, kind).castShadow).toBe(true);
+    }
+    expect(new VehicleKitPool(scene, VehicleKind.Truck, 8).mesh.castShadow).toBe(true);
   });
 });
