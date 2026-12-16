@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.110.0](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.9...slimcity-v1.110.0) (2026-12-16)
+
+
+### Features
+
+* **render:** a wide road carries a main pair under each side, and the manhole covers lie over its sewers ([d130b2d](https://github.com/rbenzing/SlimCityGame/commit/d130b2d9bf7ffb87092aafdf4fb13eef7b9f85d9))
+
+
+### Bug Fixes
+
+* **render:** at a junction a narrower arm's mains run to the crossing road's nearer like line and stop ([34a2e12](https://github.com/rbenzing/SlimCityGame/commit/34a2e12ebe37368cdc4d76af186d71de660e034e))
+* **render:** mains under every road that carries water, on both sides of a wide one [R-world-075] ([58873c6](https://github.com/rbenzing/SlimCityGame/commit/58873c6d1c7997058dcb7499ab75f17b2a30c67f))
+* **render:** the underground shows a main under every road off the grid, and the pipe tool joins it ([ac543d8](https://github.com/rbenzing/SlimCityGame/commit/ac543d8f5c13762835a1c8bdc0084b813968314a))
+* **sim:** power, water and sewage cross a corridor's two halves [R-services-046] ([bdcf4fc](https://github.com/rbenzing/SlimCityGame/commit/bdcf4fc85b29d1c58972f378b8d97bfb12117d60))
+* **sim:** power, water and sewage cross between a corridor's two halves [R-services-046] ([20766f3](https://github.com/rbenzing/SlimCityGame/commit/20766f3109f1c8297b1dd2b69c3b946465a875dc))
+
 ## [1.109.9](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.8...slimcity-v1.109.9) (2026-12-09)
 
 
