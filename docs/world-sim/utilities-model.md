@@ -132,6 +132,12 @@ after any command that changes where they reach: a road, a line, a pipe or
 a building `[R-services-045]`. So a new street is lit with its own
 snapshot, with the game paused too.
 
+A corridor's two halves are two roads to traffic and to the road graph, but
+one road to its utilities `[R-services-046]`: power, water and sewage
+reach across from either half to the other, median or not, so the homes on
+both sides of a six-lane road are served by a pipe or a line to either
+side. Services still reach only along the roads a vehicle could drive.
+
 ## Sewage
 
 Sewage is the third utility, and it runs the other way. Every building that

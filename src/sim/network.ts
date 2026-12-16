@@ -57,7 +57,7 @@ import {
 import { averageOutputMW } from '../shared/power';
 import { footprintForRotation } from '../shared/footprint';
 import { standingTiles } from './buildings';
-import { roadStep } from '../world/roads';
+import { isAcrossCorridor, roadStep } from '../world/roads';
 import {
   cellCarriesWater,
   cellTile,
@@ -250,7 +250,8 @@ function networkCellsAdjacentTo(
  * A utility travels two ways: along the roads built to carry it, where it goes
  * only where the road network joins one road to the next — over a road it
  * crosses and never down into it, and never across to a road that merely lies
- * alongside — and along its own line (a power line, a water pipe), which is
+ * alongside, except from one half of a corridor to the other — and along its
+ * own line (a power line, a water pipe), which is
  * not a road and hands it on to whatever stands next to it.
  *
  * Returns each reached tile with its steps along the network: a seed is 1,
@@ -315,7 +316,17 @@ function reachableNetworkTiles(
         const next = roadStep(g, cur, ddx, ddz);
         if (next !== null && next < n && isLine(next)) out.push(next);
       }
-    } else {
+    }
+    if (cur < n) {
+      // The other half of a corridor is one road to the mains and cables under it.
+      const x = cur % g.size;
+      const z = (cur - x) / g.size;
+      for (const [ddx, ddz] of ORTHOGONAL) {
+        if (!isAcrossCorridor(g, x, z, x + ddx, z + ddz)) continue;
+        out.push(tileIndex(x + ddx, z + ddz));
+      }
+    }
+    if (cur >= keys) {
       for (const tile of besideTile(cellTile(cells, cur))) if (isLine(tile)) out.push(tile);
     }
     return out;
