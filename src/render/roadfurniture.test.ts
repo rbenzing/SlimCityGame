@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { castsShadow } from './scene';
 import {
   CANTILEVER_FACE_Z,
   computeBoxPlacements,
@@ -892,7 +893,7 @@ describe('RoadFurnitureRenderer', () => {
     expect(renderer.signalAspects()).toEqual([]);
   });
 
-  it('no furniture layer casts a shadow: covers, boxes, meters, signs and signal heads and frames', () => {
+  it('covers, boxes, meters, signs and signal heads cast no shadow; a signal frame casts as its geometry says', () => {
     const scene = new THREE.Scene();
     const renderer = new RoadFurnitureRenderer(scene, flatHeightAt);
     renderer.rebuild(representativeGrid());
@@ -907,7 +908,11 @@ describe('RoadFurnitureRenderer', () => {
     const kinds = new Set(meshes.map((m) => m.userData.furnitureKind));
     for (const kind of ['manhole', 'box', 'sign', 'signalFrame'])
       expect(kinds.has(kind)).toBe(true);
-    for (const mesh of meshes) expect(mesh.castShadow).toBe(false);
+    for (const mesh of meshes) {
+      expect(mesh.castShadow).toBe(
+        mesh.userData.furnitureKind === 'signalFrame' ? castsShadow(mesh.geometry) : false,
+      );
+    }
     const manhole = meshes.find((m) => m.userData.furnitureKind === 'manhole')!;
     expect(manhole.receiveShadow).toBe(true);
   });
@@ -1825,7 +1830,7 @@ describe('a street tramway is hung from contact poles at the kerb', () => {
     expect(meshes).toHaveLength(2);
     for (const mesh of meshes) {
       expect(mesh.count).toBe(mesh.userData.furnitureKind === 'tramArm' ? 1 : poles.length);
-      expect(mesh.castShadow).toBe(false);
+      expect(mesh.castShadow).toBe(true);
     }
     const arm = meshes.find((m) => m.userData.furnitureKind === 'tramArm')!;
     arm.geometry.computeBoundingBox();

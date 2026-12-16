@@ -396,9 +396,8 @@ export class InstancedSlotPool {
     mesh.count = 0;
     mesh.renderOrder = this.renderOrder;
     mesh.visible = false; // empty until commit() says otherwise — see commit()
-    // Shadow sweep: pooled building-massing tiers + prop/landmark/utility
-    // kits both cast and receive the sun's shadow (one instanced draw each,
-    // so the budget cost is a single extra shadow-map draw per pool).
+    // A pool casts into the sun's shadow map unless it was built with the flag
+    // off (one extra shadow-map draw per casting pool); every pool receives.
     mesh.castShadow = this.castsShadow;
     mesh.receiveShadow = true;
     mesh.instanceColor = new THREE.InstancedBufferAttribute(

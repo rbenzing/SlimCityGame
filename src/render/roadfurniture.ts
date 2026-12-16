@@ -55,6 +55,7 @@ import { isSeparateRoad } from '../shared/approachzone';
 import type { SeparateRoadSurroundings } from '../shared/approachzone';
 import type { JunctionControl, RoadProfile } from '../shared/types';
 import { materialHex } from './palette';
+import { castsShadow } from './scene';
 import { markingPlan } from './roadmarkings';
 import {
   buildWireGeometry,
@@ -2521,8 +2522,9 @@ export interface FurnitureCounts {
 /**
  * One instanced layer that outlives a rebuild: a disposed mesh takes its
  * material's compiled pipeline with it, so the mesh is replaced only to hold
- * more, by doubling, and its live count follows the placements. No layer casts
- * into the sun's shadow map: a cover, box, meter or sign throws under a pixel.
+ * more, by doubling, and its live count follows the placements. A layer casts
+ * into the sun's shadow map only where its setup says so (default off): a
+ * cover, box, meter or sign throws under a pixel.
  */
 class KeptInstances {
   private mesh: THREE.InstancedMesh | null = null;
@@ -2686,7 +2688,9 @@ export class RoadFurnitureRenderer {
       this.signalFrameGeometry,
       this.signMaterial,
       { furnitureKind: 'signalFrame' },
-      () => {},
+      (mesh) => {
+        mesh.castShadow = castsShadow(this.signalFrameGeometry);
+      },
     );
     this.lampLayer = new KeptInstances(
       scene,
@@ -2700,14 +2704,18 @@ export class RoadFurnitureRenderer {
       this.tramPoleGeometry,
       this.tramPoleMaterial,
       { furnitureKind: 'tramPole' },
-      () => {},
+      (mesh) => {
+        mesh.castShadow = true;
+      },
     );
     this.tramArmLayer = new KeptInstances(
       scene,
       this.tramArmGeometry,
       this.tramPoleMaterial,
       { furnitureKind: 'tramArm' },
-      () => {},
+      (mesh) => {
+        mesh.castShadow = true;
+      },
     );
   }
 
