@@ -1179,6 +1179,17 @@ The saving is the same 2 to 3 ms at every distance (the shadow draws are the sam
 - Within the set: kit parts are the visible one in the close mid-rise (39,045 px) and the oblique; house parts are visible beside every house (1,843 to 2,002 over 16 in the oblique, 1,202 to 1,266 in the civic close); trees are faint ground blobs (360 to 493 over 16 in the oblique); props, road furniture and parked cars change under 40 pixels at any hour and are the free part of the cut (the saving of each alone is inside the noise, Slice 5).
 - The probe's noon sun made every view look shadowless; read a shadow cost at a phase of 0.3 or 0.7.
 
+### The three kept off, timed before the change (case `cast-off-props+roadfurniture+parked:cells+houses:cells`, 122 meshes; phase 0.3, 3 runs, base n=9, case n=6; shadow draws 217 to 193 oblique, 217 to 194 overview)
+
+| Card       | View       | Base frame / render / GPU | Case frame / render / GPU | Freed frame / render / GPU |
+| ---------- | ---------- | ------------------------- | ------------------------- | -------------------------- |
+| integrated | 2-oblique  | 17.6 / 16.7 / 6.9         | 17.1 / 16.3 / 6.9         | 0.5 / 0.4 / 0.0            |
+| integrated | 3-overview | 26.2 / 25.4 / 15.4        | 26.1 / 24.6 / 16.1        | 0.1 / 0.8 / -0.7           |
+| discrete   | 2-oblique  | 10.1 / 9.5 / 3.1          | 9.3 / 8.7 / 3.1           | 0.8 / 0.8 / 0.0            |
+| discrete   | 3-overview | 13.6 / 13.0 / 5.3         | 12.6 / 12.0 / 5.4         | 1.0 / 1.0 / -0.1           |
+
+The keep rule holds: the integrated frame falls, the discrete frame does not rise. The machine was loaded (integrated base 26 ms against 23.8 in the table above), the integrated overview GPU 15.4 to 16.1 is inside its spread (sd 0.6 and 1.2), and the saving is page work. Built in `src/render` (props `InstancedSlotPool` castsShadow flag, `kitCellPool`, `KeptInstances`). Re-run the timing line below with `--cases base,cast-off-props+roadfurniture+parked:cells+houses:cells,base,cast-off-props+roadfurniture+parked:cells+houses:cells,base` once per card.
+
 Re-run: pixels `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --no-timing --close-pixels --views 1-street,6-close-civic,7-close-midrise,2-oblique,3-overview --cases cast-off-small,cast-off-props,cast-off-roadfurniture,cast-off-cars,cast-off-houseparts,cast-off-kitparts,cast-off-trees --case-pixels <dir> --phase <0.3|0.5|0.7> --tag <t> --out <dir>` (one launch and one `--case-pixels` directory per phase); timing `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --exact --views 3-overview,2-oblique --cases base,cast-off-small,base,cast-off-small,base --runs 3 --phase 0.3 --tag <t> --out <dir>` with `SHOTS_DISCRETE_GPU=1` for the discrete card; sweep `--sweep 600,900,1300,1800,2400 --views 2-oblique,8-sweep-600,8-sweep-900,8-sweep-1300,8-sweep-1800,8-sweep-2400,3-overview --cases base,cast-off-small,base --runs 4 --case-pixels <dir> --phase 0.3`.
 
 ## Files

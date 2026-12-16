@@ -102,4 +102,5 @@ A set stops casting into the sun's map (`castShadow` off, the sun untouched). Pi
 
 - **All six off** free 2.3 to 2.6 ms of the integrated oblique and 0.8 discrete at a low sun, page work (87 fewer shadow draws), not GPU. Rooftop plant and awning shadows go, a house's pointed roof shadow turns square, a tree's ground blob goes: the player's choice was to keep them `[R-render-065]`.
 - **A camera-height gate wins nothing:** the saving is a flat 2 to 3 ms at every distance, and the pixels fall tenfold only above 2,400 m, the zoom limit.
+- **The three kept off, built:** roof props, parked cars and road furniture out of the pass (24 fewer shadow draws), phase 0.3, 3 runs: frame freed 0.5 integrated oblique, 0.1 overview, 0.8 discrete oblique, 1.0 overview; render call 0.4, 0.8, 0.8, 1.0; GPU 0.0, -0.7, 0.0, -0.1 (inside the spread). README "Slice 6".
 - **Stacks and silos keep casting:** they stand up to tens of metres, and no view read held a heavy works.
