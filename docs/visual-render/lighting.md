@@ -198,7 +198,7 @@ simulation tick, save or calendar date; which sim rules read this clock is
 Every element that stands in the world casts and receives a shadow so
 it reads as grounded: lamps, bus-stop shelters, pedestrians, moving and
 service vehicles, trees, buildings, and the house, utility and park kits
-cast; terrain and water receive. Parked cars, road furniture and a roof's
+cast; terrain and water receive. Parked cars, low road furniture and a roof's
 vents, AC units and antennas cast none: their shadow changes under 40
 pixels and its draws cost the page `[R-render-065]`.
 
