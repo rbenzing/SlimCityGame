@@ -66,7 +66,7 @@ Measured by `tools/probes/frame-budget.mjs` on an Intel Arc Pro 140T
 (a laptop-class GPU) at 1280 × 800, headless, the browser's frame cap off:
 a synthetic Metropolis of 8,759 buildings in the catalog's real mix and one
 of every kit, placed by command on seed 7, the sim paused. The record is
-`tools/shots-framebudget/result.md`.
+`tools/probes/framecost/budget/result.md`.
 
 | View           | Frame, mean | Draw calls | Triangles | The buildings' share  |
 | -------------- | ----------- | ---------- | --------- | --------------------- |
@@ -78,7 +78,7 @@ of every kit, placed by command on seed 7, the sim paused. The record is
 The second reading, the same seed, views and flags after the performance
 slice (lots one mesh per chunk, the species and yard parts at their
 ceilings, the solar row and fence thinned; the record is
-`tools/shots-framebudget/result.md`, the first kept beside it as
+`tools/probes/framecost/budget/result.md`, the first kept beside it as
 the `-before` result):
 
 | View           | Frame, mean, before → after | Draw calls, before → after | Triangles, before → after |
