@@ -375,6 +375,35 @@ describe('computeSiloClusterPlacements', () => {
 // ---------------------------------------------------------------------------
 
 describe('RoofPropRenderer', () => {
+  it('vents, AC units and antennas cast no shadow, smokestacks and silos do, also after a pool grows', () => {
+    const scene = new THREE.Scene();
+    const e = entry({ category: 'ind', level: MIN_SMOKESTACK_LEVEL, footprint: { w: 4, d: 4 } });
+    const renderer = new RoofPropRenderer(scene, flatHeightAt, [e]);
+    const caster = (kind: PropKind): boolean => renderer.meshCastsShadow(kind);
+    expect(['vent', 'ac', 'antenna'].map((k) => caster(k as PropKind))).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(caster('smokestack')).toBe(true);
+    expect(caster('silo')).toBe(true);
+
+    // A pool past its first capacity swaps its mesh; the new one keeps the same setting.
+    const buildings = Array.from({ length: 200 }, (_, i) =>
+      building({
+        id: i + 1,
+        level: MIN_SMOKESTACK_LEVEL,
+        x: (i % 20) * 8,
+        z: Math.floor(i / 20) * 8,
+      }),
+    );
+    renderer.apply(deltaAdd(...buildings));
+    expect(renderer.instanceCount('ac')).toBeGreaterThan(0);
+    expect(caster('ac')).toBe(false);
+    expect(caster('vent')).toBe(false);
+    expect(caster('smokestack')).toBe(true);
+  });
+
   it('a single-floor building (height rounds to 1 floor) gets exactly 1 vent and 0 AC/antenna slots', () => {
     const scene = new THREE.Scene();
     // height=3 -> round(3/3.2)=1 floor.

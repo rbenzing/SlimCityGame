@@ -659,8 +659,12 @@ const HIDDEN_MATRIX = new THREE.Matrix4().makeScale(0, 0, 0);
  * vertices; no emissive node is attached, so parked vehicles keep their lights
  * off at night. Each mesh gets its own geometry shell sharing the kit's
  * buffers, since the tint attribute belongs to the mesh and not to the kind.
+ * `castsShadow` is off for parked cars, whose shadow is under a pixel or two.
  */
-function kitMeshBuilder(kind: number): (capacity: number) => THREE.InstancedMesh {
+function kitMeshBuilder(
+  kind: number,
+  castsShadow: boolean,
+): (capacity: number) => THREE.InstancedMesh {
   const geometry = buildVehicleGeometry(kind);
   const material = new VehiclePartMaterial();
   material.vertexColors = true;
@@ -672,7 +676,7 @@ function kitMeshBuilder(kind: number): (capacity: number) => THREE.InstancedMesh
     }
     shell.groups = geometry.groups;
     const mesh = new THREE.InstancedMesh(shell, material, capacity);
-    mesh.castShadow = true;
+    mesh.castShadow = castsShadow;
     mesh.receiveShadow = true;
     const tintAttribute = new THREE.InstancedBufferAttribute(
       new Float32Array(capacity * 3).fill(1),
@@ -699,7 +703,7 @@ export class VehicleKitPool {
     this.kind = kind;
     this.slots = new InstanceSlots(
       scene,
-      kitMeshBuilder(kind),
+      kitMeshBuilder(kind, true),
       HIDDEN_MATRIX,
       Math.max(MIN_INSTANCE_CAPACITY, capacity),
     );
@@ -729,7 +733,7 @@ export class VehicleKitPool {
 
 /** A pool of ONE vehicle kind drawn a mesh a map cell, for cars that stand still. */
 export function kitCellPool(scene: THREE.Scene, kind: number): CellInstancePool {
-  return new CellInstancePool(scene, kitMeshBuilder(kind));
+  return new CellInstancePool(scene, kitMeshBuilder(kind, false));
 }
 
 /**

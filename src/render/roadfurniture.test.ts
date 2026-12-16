@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { SHADOW_TEXEL_METERS } from './scene';
+import { castsShadow } from './scene';
 import {
   CANTILEVER_FACE_Z,
   computeBoxPlacements,
@@ -893,49 +893,46 @@ describe('RoadFurnitureRenderer', () => {
     expect(renderer.signalAspects()).toEqual([]);
   });
 
-  it('manholes receive but do not cast shadows; boxes cast shadows', () => {
+  it('covers, boxes, meters, signs and signal heads cast no shadow; a signal frame casts as its geometry says', () => {
     const scene = new THREE.Scene();
     const renderer = new RoadFurnitureRenderer(scene, flatHeightAt);
     renderer.rebuild(representativeGrid());
+    const signalScene = new THREE.Scene();
+    new RoadFurnitureRenderer(signalScene, flatHeightAt).rebuild(
+      controlledPlus('signal', RoadTier.Avenue),
+    );
 
-    const meshes = scene.children.filter(
+    const meshes = [...scene.children, ...signalScene.children].filter(
       (c): c is THREE.InstancedMesh => c instanceof THREE.InstancedMesh,
     );
-    const manhole = meshes.find((m) => m.userData.furnitureKind === 'manhole')!;
-    expect(manhole.castShadow).toBe(false);
-    expect(manhole.receiveShadow).toBe(true);
-
-    const box = meshes.find((m) => m.userData.furnitureKind === 'box')!;
-    expect(box.castShadow).toBe(true);
-  });
-
-  it('a signal head casts a shadow but its mast and arm, thinner than a shadow texel, cast none', () => {
-    const scene = new THREE.Scene();
-    const renderer = new RoadFurnitureRenderer(scene, flatHeightAt);
-    renderer.rebuild(controlledPlus('signal', RoadTier.Avenue));
-
-    const meshes = scene.children.filter(
-      (c): c is THREE.InstancedMesh => c instanceof THREE.InstancedMesh,
-    );
-    const head = meshes.filter(
-      (m) => m.userData.furnitureKind === 'sign' && m.userData.signType === 'signal',
-    );
-    const frame = meshes.filter((m) => m.userData.furnitureKind === 'signalFrame');
-    expect(head).toHaveLength(1);
-    expect(frame).toHaveLength(1);
-    expect(head[0]!.castShadow).toBe(true);
-    expect(frame[0]!.castShadow).toBe(false);
-    expect(frame[0]!.count).toBe(head[0]!.count);
-    for (const geometry of [head[0]!.geometry, frame[0]!.geometry]) {
-      geometry.computeBoundingBox();
-      const size = geometry.boundingBox!.getSize(new THREE.Vector3());
-      expect(Math.min(size.x, size.y, size.z) >= SHADOW_TEXEL_METERS).toBe(
-        geometry === head[0]!.geometry,
+    const kinds = new Set(meshes.map((m) => m.userData.furnitureKind));
+    for (const kind of ['manhole', 'box', 'sign', 'signalFrame'])
+      expect(kinds.has(kind)).toBe(true);
+    for (const mesh of meshes) {
+      expect(mesh.castShadow).toBe(
+        mesh.userData.furnitureKind === 'signalFrame' ? castsShadow(mesh.geometry) : false,
       );
     }
+    const manhole = meshes.find((m) => m.userData.furnitureKind === 'manhole')!;
+    expect(manhole.receiveShadow).toBe(true);
   });
 
-  it('tags each sign layer by furnitureKind and its signType, casting shadows', () => {
+  it('keeps a layer off the sun’s map after it grows past its first mesh', () => {
+    const scene = new THREE.Scene();
+    const renderer = new RoadFurnitureRenderer(scene, flatHeightAt);
+    const grid = representativeGrid();
+    renderer.rebuild(grid.slice(0, 6));
+    const first = scene.children.filter((c) => c instanceof THREE.InstancedMesh);
+    expect(first.length).toBeGreaterThan(0);
+    renderer.rebuild(
+      Array.from({ length: 400 }, (_, k) => grid.map((t) => ({ ...t, x: t.x + 40 * k }))).flat(),
+    );
+    const grown = scene.children.filter((c) => c instanceof THREE.InstancedMesh);
+    expect(first.some((m) => !grown.includes(m))).toBe(true);
+    for (const mesh of grown) expect((mesh as THREE.InstancedMesh).castShadow).toBe(false);
+  });
+
+  it('tags each sign layer by furnitureKind and its signType', () => {
     const scene = new THREE.Scene();
     const renderer = new RoadFurnitureRenderer(scene, flatHeightAt);
     renderer.rebuild(representativeGrid());
@@ -945,10 +942,7 @@ describe('RoadFurnitureRenderer', () => {
     );
     const signMeshes = meshes.filter((m) => m.userData.furnitureKind === 'sign');
     expect(signMeshes.length).toBeGreaterThan(0);
-    for (const mesh of signMeshes) {
-      expect(mesh.castShadow).toBe(true);
-      expect(typeof mesh.userData.signType).toBe('string');
-    }
+    for (const mesh of signMeshes) expect(typeof mesh.userData.signType).toBe('string');
   });
 
   it('rebuilds with the same or fewer props keep the same meshes and add no children', () => {
@@ -1836,6 +1830,7 @@ describe('a street tramway is hung from contact poles at the kerb', () => {
     expect(meshes).toHaveLength(2);
     for (const mesh of meshes) {
       expect(mesh.count).toBe(mesh.userData.furnitureKind === 'tramArm' ? 1 : poles.length);
+      expect(mesh.castShadow).toBe(true);
     }
     const arm = meshes.find((m) => m.userData.furnitureKind === 'tramArm')!;
     arm.geometry.computeBoundingBox();

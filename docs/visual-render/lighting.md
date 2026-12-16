@@ -195,12 +195,12 @@ simulation tick, save or calendar date; which sim rules read this clock is
 
 ## Shadows and grounding
 
-Every small element that stands in the world casts and receives a shadow so
-it reads as grounded: lamps, bus-stop shelters, pedestrians, cosmetic and
-service vehicles, trees, buildings, and every instanced prop pool (house,
-utility and park kits) cast; terrain and water receive. An InstancedMesh
-casts as a single draw call regardless of instance count, so this costs
-nothing extra per instance.
+Every element that stands in the world casts and receives a shadow so
+it reads as grounded: lamps, bus-stop shelters, pedestrians, moving and
+service vehicles, trees, buildings, and the house, utility and park kits
+cast; terrain and water receive. Parked cars, low road furniture and a roof's
+vents, AC units and antennas cast none: their shadow changes under 40
+pixels and its draws cost the page `[R-render-065]`.
 
 Road and parking-apron surfaces render with a lit (Lambert) material rather
 than an unlit one specifically so they can receive a cast shadow — the

@@ -1099,6 +1099,99 @@ Cells are frame ms (sd) / GPU ms. Draws and triangles (the same on both cards): 
 
 Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --exact --census --views 3-overview,2-oblique --cases base,hide-buildings,base,fam-lots,base,fam-roadsmesh,base,hide-trees,base,hide-water,base,hide-terrain,base,fam-houses,base,fam-parked,base,hide-vehicles,base --runs 3 --tag <t> --out <dir>` (ceilings); the same with `--cases base,cast-off-props,base,cast-off-roadfurniture,base,cast-off-cars,base,cast-off-houseparts,base,cast-off-kitparts,base,cast-off-trees,base,cast-off-small,base` (switch A; `base,cast-off-small,base,cast-off-small,base --runs 4` for the repeat); pixels `--ablate --no-timing --views 1-street,2-oblique,3-overview --cases <cast-off cases> --case-pixels <dir>` (control `--cases cast-off-buildings+builtins+garages`); drift `--drift 3-overview --drift-cases cast-off-small --cases cast-off-small`; cells `--cases base,base,base --runs 3` with and without `--cell 4` and `--cell 8`, `SHOTS_DISCRETE_GPU=1` for the discrete card.
 
+## Slice 6: small casters at every hour
+
+Measure only, no game code changed (branch from PR #433, lane/frame5). The probe gained `--phase t` (the day phase every daylight view is read at, default 0.5), `--close-pixels` (`--case-pixels` also reads `6-close-civic` and `7-close-midrise`) and `--sweep d1,d2` (the default oblique again at each camera distance, view `8-sweep-<d>`). The case is Slice 5's `cast-off-small` (337 meshes: props, road furniture, parked cars, house parts, kit parts, trees stop casting into the sun's shadow map; the sun's shadow never toggled). 5,023 standing (`--buildings 13700`), settled, sim paused, WebGPU, 1280x800, clouds out and wave clock pinned for pixels; base shot twice in every view and every launch: 0 differing pixels.
+
+### The phases (sun elevation from `sunDirection`, `src/render/sun.ts`: `-cos(2 pi t)` over a fixed 0.15 tilt)
+
+| Phase | Clock | Sun elevation | Shadow length per metre of height | Why                                                                                                  |
+| ----- | ----- | ------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 0.30  | 07:12 | 17.8 degrees  | 3.1 m                             | morning: low sun, between the golden-hour and day keyframes (shadow intensity 0.80), scene still lit |
+| 0.50  | 12:00 | 81.5 degrees  | 0.15 m                            | Slice 5's phase: shadows are stubs under every caster                                                |
+| 0.70  | 16:48 | 17.8 degrees  | 3.1 m                             | evening, the mirror of the morning (the sun in the other half of the sky)                            |
+
+The camera's vertical field is 45 degrees: one pixel of 800 covers `d x 0.00104` m on the ground at the target (0.39 m at the default oblique, 380 m; 2.5 m at 2,400 m, the game's `CAMERA_MAX_DISTANCE`; the probe's overview at 3,000 m is beyond it). The shadow map covers only 360 m each side of the camera target (`SHADOW_SPAN_METERS`), so a far view holds shadows only in its middle.
+
+### Pixels against base: differing; differing by over 16 of 255; largest 8-connected patch (of 1,024,000)
+
+Morning (0.30):
+
+| Set            | 1-street      | 6-close-civic     | 7-close-midrise        | 2-oblique            | 3-overview     |
+| -------------- | ------------- | ----------------- | ---------------------- | -------------------- | -------------- |
+| props          | 0; 0; 0       | 0; 0; 0           | 0; 0; 0                | 9; 0; 5              | 5; 0; 1        |
+| road furniture | 0; 0; 0       | 0; 0; 0           | 0; 0; 0                | 0; 0; 0              | 0; 0; 0        |
+| parked cars    | 0; 0; 0       | 0; 0; 0           | 0; 0; 0                | 0; 0; 0              | 0; 0; 0        |
+| house parts    | 509; 166; 122 | 2,026; 1,202; 650 | 0; 0; 0                | 3,947; 1,843; 487    | 1,741; 23; 27  |
+| kit parts      | 0; 0; 0       | 0; 0; 0           | 39,045; 11,343; 15,268 | 18,499; 3,425; 4,453 | 1,382; 109; 53 |
+| trees          | 35; 4; 4      | 307; 41; 40       | 235; 66; 22            | 1,329; 493; 55       | 187; 34; 3     |
+| all small      | 544; 170; 122 | 2,333; 1,243; 650 | 39,280; 11,409; 15,268 | 23,794; 5,761; 4,463 | 3,315; 166; 53 |
+
+Noon (0.50), the same as Slice 5 for its three views, plus the close ones: everything is 0 except kit parts (and all small) 2,468; 1,991; 615 in the close mid-rise, 3,848; 804; 739 in the oblique and 9; 7; 4 in the overview, and parked cars 8; 4; 6 in the close mid-rise.
+
+Evening (0.70):
+
+| Set            | 1-street        | 6-close-civic     | 7-close-midrise        | 2-oblique            | 3-overview     |
+| -------------- | --------------- | ----------------- | ---------------------- | -------------------- | -------------- |
+| props          | 0; 0; 0         | 0; 0; 0           | 0; 0; 0                | 39; 6; 17            | 2; 0; 1        |
+| road furniture | 0; 0; 0         | 0; 0; 0           | 0; 0; 0                | 0; 0; 0              | 0; 0; 0        |
+| parked cars    | 0; 0; 0         | 0; 0; 0           | 17; 0; 7               | 0; 0; 0              | 2; 0; 1        |
+| house parts    | 1,232; 571; 596 | 2,416; 1,266; 909 | 0; 0; 0                | 3,887; 2,002; 458    | 1,709; 60; 32  |
+| kit parts      | 7; 0; 5         | 0; 0; 0           | 33,144; 12,377; 13,136 | 6,331; 1,726; 1,219  | 566; 41; 30    |
+| trees          | 54; 26; 9       | 556; 46; 57       | 333; 112; 37           | 1,084; 360; 54       | 246; 47; 5     |
+| all small      | 1,293; 597; 596 | 2,972; 1,312; 909 | 33,494; 12,489; 13,136 | 11,343; 4,098; 1,219 | 2,525; 149; 32 |
+
+**Slice 5's "changed no pixel" was a noon reading.** At a low sun a player sees the change in every view but the overview. Frames opened (worst pair per member, `.scratch/frames/worst/`, base / case / diff; the sun's elevation 17.8 degrees):
+
+- Kit parts, close mid-rise, evening (`kitparts-evening-7-close-midrise-*`): the rooftop plant boxes on the shop roof stop throwing their long diagonal shadow bars across the roof, the awnings stop shadowing the pavement strip under them, the fuel canopy at the left stops shading its forecourt, and the long shadow bands across the lawn to the lower right fade. The roof reads as one flat colour.
+- House parts, oblique, evening (`houseparts-evening-2-oblique-*`): each house's roof-peak and gable throw a pointed tip on the lawn; with them off the house shadow ends in a squared-off block. A shadow of a dozen pixels per house, on every house.
+- Trees, oblique, morning (`trees-morning-2-oblique-*`): the faint dark blob on the lawn beside each tree is gone (up to 55 px each); the trees themselves are unchanged.
+- Props (39 px at most) and parked cars (17 px at most): not seen. Road furniture: 0 in every view and every phase (the cause was not read: its five meshes have `castShadow` set, so their shadows are under what a pixel shows).
+
+### Timing, morning phase (frame ms mean (sd); render call; GPU; base interleaved with the case, 3 runs, base n=9, case n=6; shadow draws 217 to 130 in the oblique, 217 to 129 in the overview)
+
+| Card       | View       | Base frame / render / GPU | Case frame / render / GPU | Freed frame / render / GPU |
+| ---------- | ---------- | ------------------------- | ------------------------- | -------------------------- |
+| discrete   | 2-oblique  | 9.4 (0.6) / 8.8 / 3.0     | 8.6 (0.8) / 8.1 / 2.9     | 0.8 / 0.7 / 0.1            |
+| discrete   | 3-overview | 14.6 (0.9) / 14.0 / 5.2   | 14.3 (0.5) / 13.6 / 5.2   | 0.3 / 0.4 / 0.0            |
+| integrated | 2-oblique  | 16.3 (1.8) / 15.3 / 6.1   | 14.0 (3.3) / 13.0 / 7.3   | 2.3 / 2.3 / -1.2           |
+| integrated | 3-overview | 23.8 (1.1) / 22.8 / 14.9  | 23.6 (2.3) / 22.0 / 14.5  | 0.2 / 0.8 / 0.4            |
+
+Machine load at launch: CPU 10 to 17% (three 2 s samples), other lanes' browsers up (23 processes); the integrated reads are wider than Slice 5's quiet-machine reads (1.8 overview, 2.9 oblique at noon). **The keep rule holds in time**: the integrated frame falls in the oblique (2.3) and holds in the overview (0.2, inside the sd), the discrete frame does not rise (0.8 and 0.3 lower, GPU unchanged). The saving is page work (87 and 88 fewer shadow draws), not GPU, on both cards.
+
+### Distance sweep (integrated, morning, the default oblique at each camera distance; 4 runs, base n=8, case n=4)
+
+| Camera distance (m) | m per pixel | Differing; over 16; largest patch | Frame ms base -> case (freed)               | Render call freed | GPU freed |
+| ------------------- | ----------- | --------------------------------- | ------------------------------------------- | ----------------- | --------- |
+| 380 (2-oblique)     | 0.39        | 23,794; 5,761; 4,463              | 16.5 -> 13.9 (2.6)                          | 2.6               | -0.1      |
+| 600                 | 0.62        | 18,306; 8,375; 933                | 16.5 -> 14.6 (1.9)                          | 2.0               | 0.1       |
+| 900                 | 0.93        | 22,444; 5,915; 1,769              | 19.9 -> 17.1 (2.7)                          | 2.8               | 0.1       |
+| 1,300               | 1.35        | 8,991; 4,537; 213                 | 23.0 -> 21.1 (1.9)                          | 1.9               | -0.1      |
+| 1,800               | 1.87        | 4,873; 2,282; 90                  | 26.5 -> 23.9 (2.6)                          | 2.1               | 0.6       |
+| 2,400 (game max)    | 2.49        | 2,874; 295; 44                    | 29.2 -> 26.3 (2.9)                          | 2.9               | 0.8       |
+| 3,000 (3-overview)  | 3.1         | 3,315; 166; 53                    | 23.6 -> 21.5 (2.1; 0.2 in the launch above) | 2.6               | -1.0      |
+
+The saving is the same 2 to 3 ms at every distance (the shadow draws are the same 87 fewer wherever the camera is; the frame rises with distance because more of the city is drawn), and the pixels it changes fall by an order of magnitude only between 1,800 m (2,282 over 16) and 2,400 m (295, the largest patch 44 px: dashes of rooftop shadow along the building rows, seen in the diff). A shadow of a 3 m rooftop unit is under a pixel only above 2,900 m; a tree's (5 m) above 4,800 m. So **a distance gate buys nothing in the range a player zooms**: the cut that is invisible is invisible only at the very top of the zoom. The gated variant itself (members off above a distance, on below) is the overview and oblique read with the members off and the street views read with them on, which are the rows above; no src or probe switch was needed.
+
+### Reading
+
+- Verdict: **a player would see it** in the default oblique, the close views and the street at any low sun: rooftop-unit and awning shadows on roofs and pavement, the pointed shadow tips of house roofs, the faint ground blob beside each tree (11,343 to 23,794 differing pixels in the oblique, 4,098 to 5,761 over 16 of 255, for 2.3 to 2.6 ms integrated and 0.8 discrete). It loses nothing only at the top of the zoom: at 2,400 m and the 3,000 m overview under 300 pixels move by more than 16, for about 2 to 3 ms integrated and 0.3 discrete.
+- Within the set: kit parts are the visible one in the close mid-rise (39,045 px) and the oblique; house parts are visible beside every house (1,843 to 2,002 over 16 in the oblique, 1,202 to 1,266 in the civic close); trees are faint ground blobs (360 to 493 over 16 in the oblique); props, road furniture and parked cars change under 40 pixels at any hour and are the free part of the cut (the saving of each alone is inside the noise, Slice 5).
+- The probe's noon sun made every view look shadowless; read a shadow cost at a phase of 0.3 or 0.7.
+
+### The three kept off, timed before the change (case `cast-off-props+roadfurniture+parked:cells+houses:cells`, 122 meshes; phase 0.3, 3 runs, base n=9, case n=6; shadow draws 217 to 193 oblique, 217 to 194 overview)
+
+| Card       | View       | Base frame / render / GPU | Case frame / render / GPU | Freed frame / render / GPU |
+| ---------- | ---------- | ------------------------- | ------------------------- | -------------------------- |
+| integrated | 2-oblique  | 17.6 / 16.7 / 6.9         | 17.1 / 16.3 / 6.9         | 0.5 / 0.4 / 0.0            |
+| integrated | 3-overview | 26.2 / 25.4 / 15.4        | 26.1 / 24.6 / 16.1        | 0.1 / 0.8 / -0.7           |
+| discrete   | 2-oblique  | 10.1 / 9.5 / 3.1          | 9.3 / 8.7 / 3.1           | 0.8 / 0.8 / 0.0            |
+| discrete   | 3-overview | 13.6 / 13.0 / 5.3         | 12.6 / 12.0 / 5.4         | 1.0 / 1.0 / -0.1           |
+
+The keep rule holds: the integrated frame falls, the discrete frame does not rise. The machine was loaded (integrated base 26 ms against 23.8 in the table above), the integrated overview GPU 15.4 to 16.1 is inside its spread (sd 0.6 and 1.2), and the saving is page work. Built in `src/render` (props `InstancedSlotPool` castsShadow flag, `kitCellPool`, `KeptInstances`). Re-run the timing line below with `--cases base,cast-off-props+roadfurniture+parked:cells+houses:cells,base,cast-off-props+roadfurniture+parked:cells+houses:cells,base` once per card.
+
+Re-run: pixels `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --no-timing --close-pixels --views 1-street,6-close-civic,7-close-midrise,2-oblique,3-overview --cases cast-off-small,cast-off-props,cast-off-roadfurniture,cast-off-cars,cast-off-houseparts,cast-off-kitparts,cast-off-trees --case-pixels <dir> --phase <0.3|0.5|0.7> --tag <t> --out <dir>` (one launch and one `--case-pixels` directory per phase); timing `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --exact --views 3-overview,2-oblique --cases base,cast-off-small,base,cast-off-small,base --runs 3 --phase 0.3 --tag <t> --out <dir>` with `SHOTS_DISCRETE_GPU=1` for the discrete card; sweep `--sweep 600,900,1300,1800,2400 --views 2-oblique,8-sweep-600,8-sweep-900,8-sweep-1300,8-sweep-1800,8-sweep-2400,3-overview --cases base,cast-off-small,base --runs 4 --case-pixels <dir> --phase 0.3`.
+
 ## Files
 
 `ablate-<tag>.json` and `.md` (all cases, per view, with spreads), `census-<tag>.json` (triangles by group and mesh, all views), `profile-<tag>.json` (main-thread profile), `result-<tag>.json` and `.md` (the probe's standard report for the run, including the empty-map baseline and the first city read). Tags: `integrated`, `discrete`, `noaa-integrated`, `noaa-discrete`, `scale-500`, `scale-1500`, `scale-6000`. Re-run: `node tools/probes/frame-budget.mjs http://localhost:5173 --webgpu --buildings 3000 --out tools/probes/framecost --ablate --census --profile --tag <name>`.

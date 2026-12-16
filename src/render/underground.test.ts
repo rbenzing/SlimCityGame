@@ -55,6 +55,20 @@ describe('UndergroundView', () => {
     expect(house.castShadow).toBe(true);
   });
 
+  it('gives a shadow back only to what cast one: a mesh that never cast stays off', () => {
+    const scene = new THREE.Scene();
+    const caster = box();
+    caster.castShadow = true;
+    const small = box();
+    small.castShadow = false;
+    scene.add(caster, small);
+    const view = new UndergroundView(scene);
+    view.setActive(true);
+    view.setActive(false);
+    expect(caster.castShadow).toBe(true);
+    expect(small.castShadow).toBe(false);
+  });
+
   it('restores every material exactly when the surface comes back', () => {
     const scene = new THREE.Scene();
     const glass = new THREE.Mesh(

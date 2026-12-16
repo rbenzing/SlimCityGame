@@ -304,6 +304,8 @@ export class InstancedSlotPool {
   private readonly material: THREE.Material;
   /** Kept on every mesh the pool makes, so growth never changes where the pool draws among its ties. */
   private readonly renderOrder: number;
+  /** False for small things whose shadow is under a pixel or two; the sun's map skips the pool. */
+  private readonly castsShadow: boolean;
   private mesh: THREE.InstancedMesh;
   private capacity: number;
   private used = 0;
@@ -315,11 +317,13 @@ export class InstancedSlotPool {
     material: THREE.Material,
     initialCapacity: number,
     renderOrder = 0,
+    castsShadow = true,
   ) {
     this.scene = scene;
     this.geometry = geometry;
     this.material = material;
     this.renderOrder = renderOrder;
+    this.castsShadow = castsShadow;
     this.capacity = Math.max(MIN_INSTANCE_CAPACITY, initialCapacity);
     this.mesh = this.buildMesh(this.capacity);
     this.scene.add(this.mesh);
@@ -392,10 +396,9 @@ export class InstancedSlotPool {
     mesh.count = 0;
     mesh.renderOrder = this.renderOrder;
     mesh.visible = false; // empty until commit() says otherwise — see commit()
-    // Shadow sweep: pooled building-massing tiers + prop/landmark/utility
-    // kits both cast and receive the sun's shadow (one instanced draw each,
-    // so the budget cost is a single extra shadow-map draw per pool).
-    mesh.castShadow = true;
+    // A pool casts into the sun's shadow map unless it was built with the flag
+    // off (one extra shadow-map draw per casting pool); every pool receives.
+    mesh.castShadow = this.castsShadow;
     mesh.receiveShadow = true;
     mesh.instanceColor = new THREE.InstancedBufferAttribute(
       new Float32Array(capacity * 3).fill(1),

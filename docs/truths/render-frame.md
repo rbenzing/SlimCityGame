@@ -62,3 +62,9 @@ Back to [the index](../GROUND-TRUTHS.md).
   idle frame. A road laid in a city at rest once stood half a second with
   trees on it. — [change-cost.md](../specs/change-cost.md#one-placement);
   `sweepDue` in `src/app/sweeppace.ts`
+- [R-render-065] A roof's vents, AC units and antennas, a parked car and low road
+  furniture (covers, boxes, pedestals, meters, signs, signal heads) cast no
+  shadow; a smokestack, a silo, a signal's mast, a tram pole, building kit and
+  house parts, trees and lamps do. The three changed under 40 pixels at an
+  18° sun; the rest changed thousands, the player kept them. —
+  [frame-cost-overview.md](../specs/frame-cost-overview.md#small-casters)

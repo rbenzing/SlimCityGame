@@ -426,9 +426,23 @@ export class RoofPropRenderer {
     // Every body prop shades toward the shared night tint; only the warning light glows.
     const body = (): THREE.Material => nightBodyMaterial(this.nightFactorUniform);
     this.pools = {
-      vent: new InstancedSlotPool(scene, baseAnchoredBox(), body(), INITIAL_PROP_CAPACITY),
-      ac: new InstancedSlotPool(scene, baseAnchoredBox(), body(), INITIAL_PROP_CAPACITY),
-      antenna: new InstancedSlotPool(scene, baseAnchoredCylinder(), body(), INITIAL_PROP_CAPACITY),
+      vent: new InstancedSlotPool(
+        scene,
+        baseAnchoredBox(),
+        body(),
+        INITIAL_PROP_CAPACITY,
+        0,
+        false,
+      ),
+      ac: new InstancedSlotPool(scene, baseAnchoredBox(), body(), INITIAL_PROP_CAPACITY, 0, false),
+      antenna: new InstancedSlotPool(
+        scene,
+        baseAnchoredCylinder(),
+        body(),
+        INITIAL_PROP_CAPACITY,
+        0,
+        false,
+      ),
       warningLight: new InstancedSlotPool(
         scene,
         new THREE.SphereGeometry(0.5, 8, 6),
@@ -484,6 +498,11 @@ export class RoofPropRenderer {
 
   instanceCount(kind: PropKind): number {
     return this.pools[kind].instanceCount();
+  }
+
+  /** Whether the kind's mesh casts into the sun's shadow map. */
+  meshCastsShadow(kind: PropKind): boolean {
+    return this.pools[kind].getMesh().castShadow;
   }
 
   private place(

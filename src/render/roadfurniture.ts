@@ -2522,7 +2522,9 @@ export interface FurnitureCounts {
 /**
  * One instanced layer that outlives a rebuild: a disposed mesh takes its
  * material's compiled pipeline with it, so the mesh is replaced only to hold
- * more, by doubling, and its live count follows the placements.
+ * more, by doubling, and its live count follows the placements. A layer casts
+ * into the sun's shadow map only where its setup says so (default off): a
+ * cover, box, meter or sign throws under a pixel.
  */
 class KeptInstances {
   private mesh: THREE.InstancedMesh | null = null;
@@ -2544,6 +2546,7 @@ class KeptInstances {
       while (this.capacity < count) this.capacity *= 2;
       const mesh = new THREE.InstancedMesh(this.geometry, this.material, this.capacity);
       Object.assign(mesh.userData, this.userData);
+      mesh.castShadow = false;
       this.setup(mesh);
       this.mesh = mesh;
       this.scene.add(mesh);
@@ -2656,7 +2659,6 @@ export class RoadFurnitureRenderer {
       this.manholeMaterial,
       { furnitureKind: 'manhole' },
       (mesh) => {
-        mesh.castShadow = false; // flat disc — nothing to cast
         mesh.receiveShadow = true;
       },
     );
@@ -2665,27 +2667,21 @@ export class RoadFurnitureRenderer {
       this.boxGeometry,
       this.boxMaterial,
       { furnitureKind: 'box' },
-      (mesh) => {
-        mesh.castShadow = true;
-      },
+      () => {},
     );
     this.pedestalLayer = new KeptInstances(
       scene,
       this.pedestalGeometry,
       this.boxMaterial,
       { furnitureKind: 'pedestal' },
-      (mesh) => {
-        mesh.castShadow = true;
-      },
+      () => {},
     );
     this.meterLayer = new KeptInstances(
       scene,
       this.meterGeometry,
       this.meterMaterial,
       { furnitureKind: 'meter' },
-      (mesh) => {
-        mesh.castShadow = true;
-      },
+      () => {},
     );
     this.signalFrameLayer = new KeptInstances(
       scene,
@@ -2793,9 +2789,7 @@ export class RoadFurnitureRenderer {
           this.signGeometries[type],
           this.signMaterial,
           { furnitureKind: 'sign', signType: type },
-          (mesh) => {
-            mesh.castShadow = true;
-          },
+          () => {},
         ),
       );
     }
