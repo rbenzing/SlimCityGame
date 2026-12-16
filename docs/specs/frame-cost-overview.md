@@ -83,6 +83,23 @@ README "Slices 4 and 5". The overview is bound by the page: about 1,000 draws, n
 | Roads | 1.6 | 0.6 |
 | Trees | 1.2 | 1.5 |
 
-- **Small things out of the shadow pass** (lot and road furniture, parked cars, house and kit parts, trees: 337 meshes, `castShadow` off, the sun untouched): integrated overview 23.6 to 21.7 ms, oblique 16.9 to 14.0, GPU up 0.4. No pixel changed in the street, oblique or overview frames but 739 under the HUD, read at noon only, where the sun's shadow is faint in every view. Morning and evening, and the discrete card, are not read.
+- **Small things out of the shadow pass:** read at every hour under [Small casters](#small-casters).
 - **Trees and cars in larger cells are slower** (`--cell` 4 and 8 against the shipped 2): fewer draws, up to 21.2 M triangles for 12.4 M, GPU up on both cards. Cars and trees in one pool a kind was slower too (834 draws, 21.3 M triangles). Dropped.
 - **Lots and roads share terrain's 16-tile chunk;** the probe cannot vary it without a source change.
+
+## Small casters
+
+A set stops casting into the sun's map (`castShadow` off, the sun untouched). Pixels differing by over 16 in the worst of the street, close, oblique and overview views, at morning and evening (phase 0.3 and 0.7, the sun 18° up); README "Slice 6". At noon the six together change 804 in the oblique and 1,999 in the close mid-rise, which is why noon alone read as lossless.
+
+| Stops casting | Worst view | Morning | Evening | Kept off |
+| ------------- | ---------- | ------- | ------- | -------- |
+| Building kit parts | close mid-rise | 39,045 | 33,144 | no |
+| House parts | oblique | 3,947 | 3,887 | no |
+| Trees | oblique | 1,329 | 1,084 | no |
+| Roof props | any | 39 or fewer | 39 or fewer | yes, but stacks and silos |
+| Parked cars | any | 17 or fewer | 17 or fewer | yes |
+| Road furniture | any | 0 | 0 | yes |
+
+- **All six off** free 2.3 to 2.6 ms of the integrated oblique and 0.8 discrete at a low sun, page work (87 fewer shadow draws), not GPU. Rooftop plant and awning shadows go, a house's pointed roof shadow turns square, a tree's ground blob goes: the player's choice was to keep them `[R-render-065]`.
+- **A camera-height gate wins nothing:** the saving is a flat 2 to 3 ms at every distance, and the pixels fall tenfold only above 2,400 m, the zoom limit.
+- **Stacks and silos keep casting:** they stand up to tens of metres, and no view read held a heavy works.
