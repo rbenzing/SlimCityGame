@@ -261,6 +261,16 @@ export function roadPriceOf(sizeSpec: RoadSpec, profile: RoadProfile): RoadPrice
   };
 }
 
+/** RoadTier -> whether the tier's road carries water mains (default true; a dirt road and the motorway network set false). */
+const CARRIES_WATER_BY_TIER = new Map<number, boolean>(
+  ROAD_PRESETS.map((s) => [s.tier, s.carriesWater ?? true]),
+);
+
+/** Whether a road of this tier carries a water main and a sewer: the one answer the sim and the underground share. */
+export function tierCarriesWater(tier: number): boolean {
+  return CARRIES_WATER_BY_TIER.get(tier) ?? true;
+}
+
 /** The preset profile a tier is shorthand for. Every tier has one. */
 export function presetProfileForTier(tier: RoadTier): RoadProfile {
   const spec = ROAD_PRESETS.find((s) => s.tier === tier);

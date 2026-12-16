@@ -13,6 +13,7 @@ import {
 } from './pipes';
 import type { TilePoint } from '../shared/types';
 import { TILE_METERS } from '../shared/constants';
+import type { MainRun } from '../world/mains';
 
 const none = { east: false, west: false, south: false, north: false };
 
@@ -76,6 +77,8 @@ describe('PipeOverlayRenderer', () => {
   const view = (opts: {
     pipes?: TilePoint[];
     mains?: TilePoint[];
+    freeMains?: MainRun[];
+    freeTiles?: TilePoint[];
     leads?: PipeLead[];
     risers?: TilePoint[];
     connections?: PipeConnection[];
@@ -84,12 +87,16 @@ describe('PipeOverlayRenderer', () => {
   }): PipeSystemView => {
     const pipes = opts.pipes ?? [];
     const mains = opts.mains ?? [];
-    const carriers = new Set([...pipes, ...mains].map((t) => key(t.x, t.z)));
+    const freeTiles = opts.freeTiles ?? [];
+    const carriers = new Set([...pipes, ...mains, ...freeTiles].map((t) => key(t.x, t.z)));
+    const free = new Set(freeTiles.map((t) => key(t.x, t.z)));
     const wet = new Set((opts.wet ?? []).map((t) => key(t.x, t.z)));
     const drained = new Set((opts.drained ?? []).map((t) => key(t.x, t.z)));
     return {
       pipes,
       mains,
+      freeMains: opts.freeMains ?? [],
+      onFreeRoad: (x, z) => free.has(key(x, z)),
       leads: opts.leads ?? [],
       risers: opts.risers ?? [],
       connections: opts.connections ?? [],
@@ -185,6 +192,90 @@ describe('PipeOverlayRenderer', () => {
     );
     // The riser tile: a hub along X and an arm east; the edge tile: a hub, an arm west and an arm on east.
     expect(renderer.triangleCount().water).toBe((2 + 3) * 2);
+  });
+
+  describe('the mains under a road off the grid', () => {
+    const along = (flow: 'water' | 'sewer', z: number): MainRun => ({
+      flow,
+      points: [
+        { x: 100, z },
+        { x: 110, z: z + 5 },
+        { x: 120, z: z + 5 },
+      ],
+    });
+    /** The x, z of every vertex of the meshes holding mains. */
+    const vertices = (view: PipeSystemView): Array<[number, number]> => {
+      const scene = new THREE.Scene();
+      new PipeOverlayRenderer(scene, flat).rebuild(view);
+      const out: Array<[number, number]> = [];
+      scene.traverse((o) => {
+        // The risers' boxes carry no vertex colour; the strips and ribbons do.
+        if (!(o instanceof THREE.Mesh) || !o.geometry.getAttribute('color')) return;
+        const p = o.geometry.getAttribute('position');
+        for (let i = 0; i < (p?.count ?? 0); i++) out.push([p!.getX(i), p!.getZ(i)]);
+      });
+      return out;
+    };
+
+    it('draws a ribbon along each line, a quad to a stretch, in the main meshes', () => {
+      const renderer = new PipeOverlayRenderer(new THREE.Scene(), flat);
+      renderer.rebuild(view({ freeMains: [along('water', 90), along('sewer', 92)] }));
+      const counts = renderer.triangleCount();
+      expect(counts.mainWater).toBe(2 * 2);
+      expect(counts.mainSewer).toBe(2 * 2);
+      expect(counts.water + counts.sewer).toBe(0);
+    });
+
+    it('keeps the ribbon to the road’s own course, a strip’s width across', () => {
+      const run = along('water', 90);
+      const v = vertices(view({ freeMains: [run] }));
+      expect(v.length).toBe(12);
+      for (const [x, z] of v) {
+        const nearest = Math.min(
+          ...run.points.map((p) => Math.hypot(p.x - x, p.z - z)),
+          // The stretch between two points: sample it.
+          ...Array.from({ length: 99 }, (_, i) => {
+            const k = i < 50 ? 0 : 1;
+            const t = (i % 50) / 49;
+            const a = run.points[k]!;
+            const b = run.points[k + 1]!;
+            return Math.hypot(a.x + (b.x - a.x) * t - x, a.z + (b.z - a.z) * t - z);
+          }),
+        );
+        expect(nearest).toBeLessThan(PIPE_STRIP_WIDTH_M / 2 + 0.3);
+      }
+    });
+
+    it('colours each stretch by the tile under it: blue where water reaches, grey where it does not', () => {
+      const renderer = new PipeOverlayRenderer(new THREE.Scene(), flat);
+      // The run lies over tiles (5, 4) at its start and (5, 5) near its end.
+      const run: MainRun = {
+        flow: 'water',
+        points: [
+          { x: 100, z: 70 },
+          { x: 108, z: 78 },
+          { x: 112, z: 110 },
+        ],
+      };
+      renderer.rebuild(view({ freeMains: [run], wet: [{ x: 5, z: 5 }] }));
+      expect(renderer.waterColorAt(5, 5)![2]).toBeGreaterThan(renderer.waterColorAt(5, 5)![0]);
+      const dry = renderer.waterColorAt(5, 3)!;
+      expect(Math.abs(dry[0] - dry[2])).toBeLessThan(0.05);
+    });
+
+    it('runs a laid pipe’s arm on to the middle of a road off the grid beside it', () => {
+      const farEast = (free: TilePoint[]): number =>
+        Math.max(...vertices(view({ pipes: [{ x: 3, z: 3 }], freeTiles: free })).map(([x]) => x));
+      expect(farEast([])).toBeLessThan(4 * TILE_METERS);
+      expect(farEast([{ x: 4, z: 3 }])).toBeCloseTo(4.5 * TILE_METERS, 4);
+    });
+
+    it('leaves a service lead from the point of the main it is given, not the tile’s middle', () => {
+      const lead: PipeLead = { x: 5, z: 5, dx: 1, dz: 0, from: { x: 104, z: 112 } };
+      const xs = vertices(view({ leads: [lead] })).map(([x]) => x);
+      expect(Math.min(...xs)).toBeCloseTo(104, 4);
+      expect(Math.max(...xs)).toBeCloseTo(6 * TILE_METERS + LEAD_INTO_LOT_M, 4);
+    });
   });
 
   it('stands a riser on every water building, and grows its pool by doubling', () => {

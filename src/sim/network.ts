@@ -58,18 +58,21 @@ import { averageOutputMW } from '../shared/power';
 import { footprintForRotation } from '../shared/footprint';
 import { standingTiles } from './buildings';
 import { roadStep } from '../world/roads';
-import { cellTile, freeCellsOn, neighbours, roadCellsOf } from '../world/roadnet';
+import {
+  cellCarriesWater,
+  cellTile,
+  freeCellsOn,
+  freeRoadCarriesWater,
+  neighbours,
+  roadCellsOf,
+} from '../world/roadnet';
+import { tierCarriesWater } from '../shared/roadprofile';
 import type { RoadCells } from '../world/roadnet';
 import roadsData from '../data/roads.json';
 
 const ROAD_DATA = roadsData as { specs: RoadSpec[]; classes: RoadClassSpec[] };
 const ROAD_SPECS = ROAD_DATA.specs;
 const SURFACE_BY_CLASS = new Map(ROAD_DATA.classes.map((c) => [c.id, c.surface]));
-
-/** RoadTier -> whether the tier's pipes carry water (default true; highways set false). */
-const CARRIES_WATER_BY_TIER = new Map<number, boolean>(
-  ROAD_SPECS.map((s) => [s.tier, s.carriesWater ?? true]),
-);
 
 /**
  * RoadTier -> whether the road is sealed. A cable is laid in a made-up road
@@ -85,10 +88,6 @@ const IS_SEALED_BY_TIER = new Map<number, boolean>(
     return [s.tier, surface === undefined || surface === 'paved'];
   }),
 );
-
-function tierCarriesWater(tier: number): boolean {
-  return CARRIES_WATER_BY_TIER.get(tier) ?? true;
-}
 
 /** Whether the tier's road is made up; an unknown tier is assumed sealed. */
 export function tierIsSealed(tier: number): boolean {
@@ -426,8 +425,7 @@ function streetCarriesPower(tier: number): boolean {
  */
 function conductsWater(g: GridState, cells: RoadCells, id: number): boolean {
   if (id < g.size * g.size && g.waterPipe[id] === 1) return true;
-  const tier = cells.tier[id] ?? 0;
-  return isStreetTier(tier) && tierCarriesWater(tier as RoadTier);
+  return cellCarriesWater(cells, id);
 }
 
 /**
@@ -441,8 +439,8 @@ function mainBeside(g: GridState, tiles: readonly number[]): boolean {
     for (const ni of besideTile(idx)) {
       if (g.waterPipe[ni] === 1) return true;
       const tier = g.roadTier[ni]!;
-      if (isStreetTier(tier) && tierCarriesWater(tier as RoadTier)) return true;
-      if (cells && freeCellsOn(cells, ni).some((c) => conductsWater(g, cells, c))) return true;
+      if (isStreetTier(tier) && tierCarriesWater(tier)) return true;
+      if (cells && freeRoadCarriesWater(cells, ni)) return true;
     }
   }
   return false;
