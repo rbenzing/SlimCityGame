@@ -106,11 +106,11 @@ road a crossing, and no corridor carried a lamp, a board or a signal head.
 - **Lamps** stand only on a kerb with no road beside it. A lamp tile is
   chosen by its x + z, so the two halves are lit one tile apart, each from its
   own outer kerb.
-- **Manhole covers.** A sewer runs under the middle of the street it serves.
-  On a corridor nothing divides, the middle is the shared edge, so the covers
-  lie there, laid by the half at the lower coordinate so the road carries one
-  line of them. A divided corridor has a median there and carries none, like
-  any road with a median.
+- **Manhole covers.** A cover lies over the sewer it opens `[R-world-075]`. A
+  road of up to three travel lanes has one sewer under its middle and one
+  line of covers there. A road of four or more has a sewer along each side,
+  under its outermost travel lane, and a line of covers over each; so does a
+  corridor across its two halves, divided or not, and a road with a median.
 - **Control boards.** A stop or give-way board and a signal head stand on an
   approach only where traffic arrives at the junction, the lanes a stop line
   is painted across. On a corridor that is the half whose lanes run toward

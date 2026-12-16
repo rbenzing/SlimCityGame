@@ -40,12 +40,13 @@ import {
   isServiceClass,
   kerbWidthOf,
   parkingSides,
-  plainLaneCentres,
+  pieceAtOffset,
   presetProfileForTier,
   rankForTier,
   roadClass,
   runsAgainstDrawing,
 } from '../shared/roadprofile';
+import { mainLinesOf } from '../shared/mainlines';
 import { armGivesWay, signalAspect } from '../shared/junction';
 import type { SignalAspect } from '../shared/junction';
 import { corridorPartnerTile, rampJoinAround } from '../shared/corridor';
@@ -766,16 +767,6 @@ function isJunctionTile(tileSet: RoadTileIndex, x: number, z: number): boolean {
   return (sides.n ? 1 : 0) + (sides.e ? 1 : 0) + (sides.s ? 1 : 0) + (sides.w ? 1 : 0) >= 3;
 }
 
-/**
- * Whether a raised median runs down the middle of this tile's road, leaving no
- * centreline to seat a cover on. Every composed section puts its median at the
- * centre, and a corridor half carries its share of one at the edge it shares,
- * which is the whole road's middle.
- */
-function hasCentralMedian(tile: FurnitureRoadTile): boolean {
-  return profileOf(tile).pieces.some((p) => p.kind === 'median');
-}
-
 /** The cross-section a tile carries: its own where it has one, else its tier's preset. */
 function profileOf(tile: FurnitureRoadTile): RoadProfile {
   return tile.profile ?? presetProfileForTier(tile.tier ?? RoadTier.TwoLane);
@@ -935,15 +926,15 @@ function periodHits(x: number, z: number, period: number): boolean {
 // ---------------------------------------------------------------------------
 
 /**
- * Manhole covers down one lane of a run, one every MANHOLE_PERIOD_TILES.
+ * Manhole covers over the sewers of a run, one every MANHOLE_PERIOD_TILES.
  *
- * A cover lies in the middle of a plain travel lane, clear of every painted
- * line: the first such lane from the low side of the tile's own cross-section,
- * so the covers of a run stand in one line down the same lane. A lane that
- * carries tram rails, a turn bay (where arrows, a stop line and a crosswalk
- * lie), a bike or bus lane and a parking lane take none. A road with a raised
- * MEDIAN carries none: its sewer runs under one carriageway rather than under
- * the planting, and rather than guess which, that road has no covers.
+ * A cover lies over a sewer (see `mainLinesOf`), so the covers of a run stand
+ * in one line over each sewer the road has: down the middle of a narrow road,
+ * and over the sewer under each outermost lane of a wide one or the outer lane
+ * of a corridor half. It lies in a plain travel lane, clear of every painted
+ * line: a lane that carries tram rails or is a turn bay (where arrows, a stop
+ * line and a crosswalk lie), a median, a centre turn lane, a bike or bus lane
+ * and a parking lane take none.
  */
 export function computeManholePlacements(
   roadTiles: readonly FurnitureRoadTile[],
@@ -957,24 +948,28 @@ export function computeManholePlacements(
     if (tile.elevated) continue; // a deck has no sewer under it to cover
     if (isTurnTile(tileSet, tile.x, tile.z)) continue; // curved carriageway: no straight-axis seat
     if (isJunctionTile(tileSet, tile.x, tile.z)) continue; // the box is busy enough
-    if (hasCentralMedian(tile)) continue;
     if (!periodHits(tile.x, tile.z, MANHOLE_PERIOD_TILES)) continue;
     const profile = profileOf(tile);
     if (profile.pieces.some((p) => p.bay === true)) continue; // a junction's approach is all paint
     const axis = lateralAxis(tileSet, tile.x, tile.z);
     // A one-way road paints an arrow down every lane of every third tile along its run.
     if (tile.tier === RoadTier.OneWay && isArrowTile(axis === 'x' ? tile.z : tile.x)) continue;
-    const lane = plainLaneCentres(profile)[0];
-    if (lane === undefined) continue; // no plain lane to lie in
-    out.push({
-      x: tile.x,
-      z: tile.z,
-      axis,
-      // The lane's middle, from the tile's middle: half of a corridor's
-      // carriageway is pushed against the edge it shares.
-      lateral: lane + carriagewayShiftOf(profile),
-      rotationY: hashTile(tile.x, tile.z, HASH_MANHOLE_ROT) * Math.PI * 2,
-    });
+    // A cover lies over each sewer the road has, where that is a plain travel lane:
+    // under a median, a tram rail or a centre turn lane there is nothing to open.
+    const shift = carriagewayShiftOf(profile);
+    for (const line of mainLinesOf(profile, corridorHalfOf(tile.flow ?? 0))) {
+      if (line.flow !== 'sewer') continue;
+      const lane = pieceAtOffset(profile, line.offset - shift);
+      if (lane?.kind !== 'travel' || lane.tram === true || lane.bay === true) continue;
+      out.push({
+        x: tile.x,
+        z: tile.z,
+        axis,
+        // From the tile's middle: half of a corridor's carriageway is pushed against the edge it shares.
+        lateral: line.offset,
+        rotationY: hashTile(tile.x, tile.z, HASH_MANHOLE_ROT) * Math.PI * 2,
+      });
+    }
   }
   return out;
 }

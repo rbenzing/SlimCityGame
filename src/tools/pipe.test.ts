@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { WATER_PIPE_COST_PER_TILE } from '../shared/constants';
+import { MAP_SIZE, WATER_PIPE_COST_PER_TILE } from '../shared/constants';
+import { RoadTier } from '../shared/types';
 import type { TilePoint } from '../shared/types';
+import { waterMainOnTile } from '../world/mains';
+import { addNode, addSegment, buildRoadCells, createRoadNetwork } from '../world/roadnet';
 import { pipeJoinAt, planPipeRun, snapPipeEnd, type PipeWorld } from './pipe';
 
 const key = (x: number, z: number): string => `${x},${z}`;
@@ -98,5 +101,60 @@ describe('planPipeRun', () => {
     expect(planPipeRun(row(0, 0, 1), world({ pipes: [{ x: 0, z: 0 }] })).note).toBe(
       'Joins your pipe',
     );
+  });
+});
+
+describe('a pipe drag at a road off the grid', () => {
+  const cm = (metres: number): number => Math.round(metres * 100);
+  const bareGrid = new Uint8Array(MAP_SIZE * MAP_SIZE);
+
+  /** A road off the grid of `tier` from (1010, 1010) m to (1190, 1090) m, and the pipe world over it. */
+  function overRoad(tier: RoadTier): { w: PipeWorld; road: TilePoint[] } {
+    const net = createRoadNetwork();
+    const facts = { tier, profile: tier, flow: 0 };
+    const a = addNode(net, { ...facts, x: cm(1010), z: cm(1010), height: 0 });
+    const b = addNode(net, { ...facts, x: cm(1190), z: cm(1090), height: 0 });
+    addSegment(net, { ...facts, a, b, h0: 0, h1: 0, control: null });
+    const cells = buildRoadCells(net, MAP_SIZE);
+    const mainAt = (x: number, z: number): boolean =>
+      waterMainOnTile(bareGrid, MAP_SIZE, cells, x, z);
+    const road: TilePoint[] = [];
+    for (let z = 45; z <= 60; z++)
+      for (let x = 48; x <= 62; x++) if (mainAt(x, z)) road.push({ x, z });
+    return { w: { ...world({}), mainAt }, road };
+  }
+
+  it('joins the street main, lays nothing along the road and charges for the tiles it lays', () => {
+    const { w, road } = overRoad(RoadTier.TwoLane);
+    expect(road.length).toBeGreaterThan(8);
+    // A column from open ground two tiles above a road tile that has none above it, down onto it.
+    const onto = road.find(
+      (t) => !w.mainAt(t.x, t.z - 1) && !w.mainAt(t.x, t.z - 2) && !w.mainAt(t.x, t.z - 3),
+    )!;
+    const path = [{ x: onto.x, z: onto.z - 2 }, { x: onto.x, z: onto.z - 1 }, onto];
+    const plan = planPipeRun(path, w);
+    expect(plan.laid).toEqual(path.slice(0, 2));
+    expect(plan.cost).toBe(2 * WATER_PIPE_COST_PER_TILE);
+    expect(plan.note).toBe('Reaches a street main');
+    expect(pipeJoinAt(onto, w)).toBe('a street main');
+    // Along the road itself nothing is laid, as along a grid street.
+    const along = planPipeRun(road.slice(0, 4), w);
+    expect(along.laid).toEqual([]);
+    expect(along.cost).toBe(0);
+    expect(along.note).toBe('The street carries a main');
+  });
+
+  it('snaps a drag that ends beside the road onto it', () => {
+    const { w, road } = overRoad(RoadTier.TwoLane);
+    const onto = road.find((t) => !w.mainAt(t.x, t.z - 1))!;
+    expect(snapPipeEnd({ x: onto.x, z: onto.z - 1 }, w)).toEqual(onto);
+  });
+
+  it('finds no main under a dirt road or a motorway, and says so', () => {
+    for (const tier of [RoadTier.Gravel, RoadTier.Highway]) {
+      const { w, road } = overRoad(tier);
+      expect(road).toEqual([]);
+      expect(planPipeRun(row(52, 50, 3), w).note).toBe('Reaches nothing');
+    }
   });
 });

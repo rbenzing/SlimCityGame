@@ -24,8 +24,13 @@ import {
   tileOfCm,
 } from '../shared/roadgeom';
 import type { Bend, BendRun, CmPoint, MPoint, SegmentGeom } from '../shared/roadgeom';
-import { bendRadiusOf, isPresetProfileId, presetProfileForTier } from '../shared/roadprofile';
-import { RoadTier } from '../shared/types';
+import {
+  bendRadiusOf,
+  isPresetProfileId,
+  presetProfileForTier,
+  tierCarriesWater,
+} from '../shared/roadprofile';
+import { RoadTier, isStreetTier } from '../shared/types';
 import type { GridState, RoadNet } from '../shared/types';
 import { deserializeGrid, savedRoadNetwork, serializeGrid } from './grid';
 import { recomputeRoadMasks, roadKeyMask, roadStep } from './roads';
@@ -569,6 +574,17 @@ export function cellWeight(cells: RoadCells, id: number): number {
 /** The free cells on a tile. */
 export function freeCellsOn(cells: RoadCells, tile: number): readonly number[] {
   return cells.freeOnTile.get(tile) ?? [];
+}
+
+/** Whether a cell is a street whose spec carries water: the sim's and the underground's one answer for a main. */
+export function cellCarriesWater(cells: RoadCells, id: number): boolean {
+  const tier = cells.tier[id] ?? 0;
+  return isStreetTier(tier) && tierCarriesWater(tier);
+}
+
+/** Whether a road off the grid on this tile carries a main. */
+export function freeRoadCarriesWater(cells: RoadCells, tile: number): boolean {
+  return freeCellsOn(cells, tile).some((c) => cellCarriesWater(cells, c));
 }
 
 const NO_CELL = -1;

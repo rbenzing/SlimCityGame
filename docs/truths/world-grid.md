@@ -243,3 +243,12 @@ Back to [the index](../GROUND-TRUTHS.md).
   48 showed 24 cars, half its people. —
   [traffic-model.md](../world-sim/traffic-model.md); `tripsForTick` and
   `vehicleDensityCap` in `src/sim/traffic.ts`
+- [R-world-075] Every road that carries water `[R-services-006]` shows its mains
+  underground, on the grid or off it, straight or curved, and the pipe tool
+  joins a main under a road off the grid as it joins one under a grid
+  street. A road of four or more travel lanes runs a water main and a sewer
+  along each side, under its outermost lanes; a narrower one runs one pair
+  down its middle. The underground once drew no main under any road off the
+  grid, and a pipe drawn to one read "Reaches nothing". —
+  [underground-view.md](../specs/underground-view.md#what-the-underground-shows);
+  `src/render/pipes.ts`, `src/tools/pipe.ts`

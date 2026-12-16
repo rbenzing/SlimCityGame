@@ -261,6 +261,16 @@ export function roadPriceOf(sizeSpec: RoadSpec, profile: RoadProfile): RoadPrice
   };
 }
 
+/** RoadTier -> whether the tier's road carries water mains (default true; a dirt road and the motorway network set false). */
+const CARRIES_WATER_BY_TIER = new Map<number, boolean>(
+  ROAD_PRESETS.map((s) => [s.tier, s.carriesWater ?? true]),
+);
+
+/** Whether a road of this tier carries a water main and a sewer: the one answer the sim and the underground share. */
+export function tierCarriesWater(tier: number): boolean {
+  return CARRIES_WATER_BY_TIER.get(tier) ?? true;
+}
+
 /** The preset profile a tier is shorthand for. Every tier has one. */
 export function presetProfileForTier(tier: RoadTier): RoadProfile {
   const spec = ROAD_PRESETS.find((s) => s.tier === tier);
@@ -884,6 +894,43 @@ export function plainLaneCentres(profile: RoadProfile): number[] {
     }
   });
   return out;
+}
+
+/**
+ * Metres from the carriageway's centre line to the middle of each travel lane,
+ * low side first: tram-carrying lanes and turn bays included; a bus lane, a
+ * bike lane, a parking lane and a tram reservation are not travel lanes.
+ */
+export function travelLaneCentres(profile: RoadProfile): number[] {
+  const centres = pieceCentres(profile);
+  const out: number[] = [];
+  profile.pieces.forEach((piece, i) => {
+    const at = centres[i];
+    if (piece.kind === 'travel' && at != null) out.push(at);
+  });
+  return out;
+}
+
+/** How many travel lanes a cross-section has, both directions summed; a piece for both ways is two. */
+export function travelLaneCount(profile: RoadProfile): number {
+  return profile.pieces.reduce(
+    (n, p) => (p.kind === 'travel' ? n + ((p.flow ?? 'both') === 'both' ? 2 : 1) : n),
+    0,
+  );
+}
+
+/**
+ * The carriageway piece lying `offset` metres from its centre line (low side
+ * negative), or null where the offset is off the carriageway.
+ */
+export function pieceAtOffset(profile: RoadProfile, offset: number): LanePiece | null {
+  let from = -carriagewayHalfWidthOf(profile);
+  for (const piece of profile.pieces) {
+    if (!CARRIAGEWAY_KINDS.has(piece.kind)) continue;
+    if (offset >= from && offset < from + piece.width) return piece;
+    from += piece.width;
+  }
+  return null;
 }
 
 function pieceCentres(profile: RoadProfile): (number | null)[] {

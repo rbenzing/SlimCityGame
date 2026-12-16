@@ -221,8 +221,8 @@ Back to [the index](../GROUND-TRUTHS.md).
   its centre 0.46 m behind the kerb face, and the walk behind it stays clear
   for 1.2 m. None stands in a bus stop's span, on a drive, a kerb ramp or a
   crosswalk. Where there is no kerb it stands back from the travelled way by
-  the clear zone, or at the tile's edge. A manhole cover lies in the middle
-  of a lane, never on paint. One question, "is this place on this kerb
+  the clear zone, or at the tile's edge. A manhole cover lies over the sewer
+  it opens `[R-world-075]`, wholly inside a lane, never on paint. One question, "is this place on this kerb
   free", is asked by every placer of one shared module. A lamp once stood
   between a bus stop's pad and the bus door. —
   [street-furniture.md](../specs/street-furniture.md);
