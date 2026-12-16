@@ -37,6 +37,10 @@
  *                  (`--profile-views 3-overview,2-oblique` names others); self and inclusive time;
  *   --profile-hide group:vehicles,fam:transit  hides those for the profile only;
  *   --drift view  the view read 16 times from the settled state, then after suncast-off, post-off, bloom-off and shadows-off are each put back, with whether the post pipelines still draw (drift-name.json);
+ *   --drift-cases a,b  the switches `--drift` puts on and back (default the four above);
+ *   --case-pixels dir  with `--ablate`: each `--cases` case's frame against base in each view (clouds out, wave clock held; base shot twice), PNGs in dir and pixels-name.json: pixels differing, differing by over 16, the largest 8-connected patch;
+ *                  cases `cast-off-<props|roadfurniture|cars|houseparts|kitparts|trees|small>` (or `cast-off-fam+fam`) stop those meshes casting into the sun's shadow map;
+ *   --no-timing    with `--ablate`: skip the timed table (the settle, `--case-pixels` and `--drift` still run);
  *   --exact        run `--cases` in the order given, base only where named; `--case-wait ms` waits that long after a case's switch (default 700; a shadow change recompiles for seconds);
  *   --tag name     names the files written to the out directory (ablate-name.json / .md);
  *   --traffic N    once the city has settled, stand N vehicles on its roads (dev hook fillTraffic).
@@ -181,6 +185,8 @@ const flagValues = new Set([
   '--profile-views',
   '--profile-hide',
   '--drift',
+  '--drift-cases',
+  '--case-pixels',
   '--bias-sweep',
   '--case-wait',
 ]);
@@ -1625,6 +1631,45 @@ try {
       };
     }
   }
+  // `cast-off-<set>` stops the small things' meshes casting into the sun's shadow map (the sun itself keeps casting, which would demote the post pass); the bodies keep casting.
+  const CAST_SETS = {
+    props: ['props'],
+    roadfurniture: ['roadfurniture'],
+    cars: ['parked:cells', 'houses:cells'],
+    houseparts: ['houses'],
+    kitparts: ['buildingkit'],
+    trees: ['trees', 'trees:cells'],
+  };
+  CAST_SETS.small = Object.values(CAST_SETS).flat();
+  for (const name of ONLY_CASES ?? []) {
+    const cast = /^cast-off-(.+)$/.exec(name);
+    if (!cast) continue;
+    const fams = CAST_SETS[cast[1]] ?? cast[1].split('+');
+    CASES[name] = {
+      on: async () => {
+        const n = await page.evaluate(
+          ([script, list]) => {
+            // eslint-disable-next-line no-eval
+            const find = (0, eval)(script);
+            window.__castSaved = [];
+            for (const fam of list)
+              for (const m of find(fam)) {
+                window.__castSaved.push([m, m.castShadow]);
+                m.castShadow = false;
+              }
+            return window.__castSaved.length;
+          },
+          [familyMeshesScript, fams],
+        );
+        console.log('cast off on', name, n, 'meshes');
+      },
+      off: () =>
+        page.evaluate(() => {
+          for (const [m, was] of window.__castSaved ?? []) m.castShadow = was;
+          window.__castSaved = [];
+        }),
+    };
+  }
   if (GROUND_CENSUS) {
     // The chunks are still being laid over the frames after a build.
     await page.waitForTimeout(20000);
@@ -1790,7 +1835,8 @@ try {
   const costViews = VIEWS.filter((v) => !ONLY_VIEWS || ONLY_VIEWS.includes(v.name));
   // The renderers lay their chunks over the frames after a build; the first reads include that work, so the cost runs wait it out.
   // The renderers lay their chunks over the frames after a build; the cost runs wait it out.
-  if (ABLATE || CENSUS || PROFILE || PIPES || CLOSE_SHOTS) await page.waitForTimeout(20000);
+  if (ABLATE || CENSUS || PROFILE || PIPES || CLOSE_SHOTS || flag('case-pixels', undefined))
+    await page.waitForTimeout(20000);
 
   if (CLOSE_SHOTS) {
     // The probe views plus a close frame of the kit-heavy civic block and of a mid-rise street, at fixed cameras, for a byte comparison between builds.
@@ -1881,6 +1927,111 @@ try {
     console.log('close shots in', CLOSE_SHOTS, closeViews.map((v) => v.name).join(' '));
   }
 
+  if (flag('case-pixels', undefined)) {
+    // Each case's frame against base, per view, with the clouds out and the wave clock held: pixels that differ (any channel; and by more than 16 of 255) and the largest 8-connected patch of them.
+    const dir = flag('case-pixels', undefined);
+    mkdirSync(dir, { recursive: true });
+    const compare = (a, b) =>
+      page.evaluate(
+        async ([x, y]) => {
+          const load = async (b64) => {
+            const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+            const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+            const c = new OffscreenCanvas(bmp.width, bmp.height);
+            const g = c.getContext('2d');
+            g.drawImage(bmp, 0, 0);
+            return g.getImageData(0, 0, bmp.width, bmp.height);
+          };
+          const A = await load(x);
+          const B = await load(y);
+          const w = A.width;
+          const h = A.height;
+          const mask = new Uint8Array(w * h);
+          let differing = 0;
+          let over16 = 0;
+          for (let i = 0; i < w * h; i++) {
+            let d = 0;
+            for (let k = 0; k < 3; k++)
+              d = Math.max(d, Math.abs(A.data[i * 4 + k] - B.data[i * 4 + k]));
+            if (d > 0) {
+              mask[i] = 1;
+              differing++;
+              if (d > 16) over16++;
+            }
+          }
+          let largest = 0;
+          let box = null;
+          const stack = [];
+          for (let s = 0; s < w * h; s++) {
+            if (mask[s] !== 1) continue;
+            mask[s] = 2;
+            stack.push(s);
+            let size = 0;
+            let x0 = w;
+            let x1 = 0;
+            let y0 = h;
+            let y1 = 0;
+            while (stack.length) {
+              const p = stack.pop();
+              size++;
+              const px = p % w;
+              const py = (p - px) / w;
+              if (px < x0) x0 = px;
+              if (px > x1) x1 = px;
+              if (py < y0) y0 = py;
+              if (py > y1) y1 = py;
+              for (let dy = -1; dy <= 1; dy++)
+                for (let dx = -1; dx <= 1; dx++) {
+                  const qx = px + dx;
+                  const qy = py + dy;
+                  if (qx < 0 || qy < 0 || qx >= w || qy >= h) continue;
+                  const q = qy * w + qx;
+                  if (mask[q] === 1) {
+                    mask[q] = 2;
+                    stack.push(q);
+                  }
+                }
+            }
+            if (size > largest) {
+              largest = size;
+              box = [x0, y0, x1, y1];
+            }
+          }
+          return { pixels: w * h, differing, over16, largest, box };
+        },
+        [a, b],
+      );
+    const shot = async (file) => {
+      const buf = await page.screenshot({ path: `${dir}/${file}.png` });
+      return buf.toString('base64');
+    };
+    await hook('setFamilyHidden', 'clouds', true);
+    await hook('pinWaterClock', 1);
+    const pixels = {};
+    for (const v of costViews) {
+      await setPhase(v.night ? 0.96 : 0.5);
+      await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
+      await page.waitForTimeout(3000);
+      await dismissToasts();
+      const baseShot = await shot(`${v.name}-base`);
+      const again = await shot(`${v.name}-base2`);
+      pixels[v.name] = { 'base-repeat': await compare(baseShot, again) };
+      for (const name of (ONLY_CASES ?? []).filter((n) => n !== 'base' && n in CASES)) {
+        await CASES[name].on();
+        await page.waitForTimeout(Math.max(CASE_WAIT, 1500));
+        const s = await shot(`${v.name}-${name}`);
+        await CASES[name].off();
+        await page.waitForTimeout(700);
+        pixels[v.name][name] = await compare(baseShot, s);
+        console.log('pixels', v.name, name, JSON.stringify(pixels[v.name][name]));
+      }
+      console.log('pixels', v.name, 'base-repeat', JSON.stringify(pixels[v.name]['base-repeat']));
+    }
+    await hook('setFamilyHidden', 'clouds', false);
+    await hook('pinWaterClock', null);
+    writeFileSync(`${out}/pixels-${TAG}.json`, `${JSON.stringify(pixels, null, 2)}\n`);
+  }
+
   if (DRIFT) {
     // The overview read again and again from the settled state, then after each switch is put back: whether a read depends on what was done before it.
     const v = VIEWS.find((x) => x.name === DRIFT);
@@ -1906,7 +2057,9 @@ try {
       await read('idle');
       await page.waitForTimeout(3000);
     }
-    for (const name of ['suncast-off', 'post-off', 'bloom-off', 'shadows-off']) {
+    for (const name of flag('drift-cases', 'suncast-off,post-off,bloom-off,shadows-off').split(
+      ',',
+    )) {
       await CASES[name].on();
       await page.waitForTimeout(700);
       await read(`${name} on`);
@@ -1919,7 +2072,7 @@ try {
     writeFileSync(`${out}/drift-${TAG}.json`, `${JSON.stringify(reads, null, 2)}\n`);
   }
 
-  if (ABLATE) {
+  if (ABLATE && !args.includes('--no-timing')) {
     const names = (ONLY_CASES ?? Object.keys(CASES)).filter((n) => n in CASES);
     const samples = {};
     const keep = (view, name, m) => {
@@ -1942,6 +2095,10 @@ try {
           await CASES[name].on();
           await page.waitForTimeout(CASE_WAIT);
           const m = await measure(Math.min(FRAMES, 120));
+          // Draws by pass, after the view tests (the shadow pass counts only meshes still casting).
+          const rows = await hook('familyCensus');
+          m.mainDraws = rows.reduce((a, r) => a + r.drawnMain, 0);
+          m.shadowDraws = rows.reduce((a, r) => a + r.drawnShadow, 0);
           await CASES[name].off();
           // A case that makes the page throw is not a read of the shipped frame: say so as it happens.
           if (errors.length > seenErrors) {
@@ -1973,6 +2130,8 @@ try {
         uploadMB: stat(list.map((m) => m.uploadMB)),
         uploadCalls: stat(list.map((m) => m.uploadCalls)),
         drawCalls: last.drawCalls,
+        mainDraws: last.mainDraws,
+        shadowDraws: last.shadowDraws,
         triangles: last.triangles,
         post: last.post,
       };
@@ -1989,13 +2148,13 @@ try {
     const lines = [
       `# Ablation (${TAG}, ${standing.length} buildings, ${RUNS} runs${NOAA ? ', no antialiasing' : ''})`,
       '',
-      '| View | Case | GPU ms (sd) | js render ms | frame mean ms (sd) | frame p95 ms (sd) | upload ms | upload MB | draw calls | triangles |',
-      '| ---- | ---- | ----------- | ------------ | ------------------ | ----------------- | --------- | --------- | ---------- | --------- |',
+      '| View | Case | GPU ms (sd) | js render ms | frame mean ms (sd) | frame p95 ms (sd) | upload ms | upload MB | draw calls | main / shadow draws | triangles | post |',
+      '| ---- | ---- | ----------- | ------------ | ------------------ | ----------------- | --------- | --------- | ---------- | ------------------- | --------- | ---- |',
     ];
     for (const [view, cases] of Object.entries(table))
       for (const [name, r] of Object.entries(cases))
         lines.push(
-          `| ${view} | ${name} | ${r.gpuMs.mean.toFixed(1)} (${r.gpuMs.sd.toFixed(1)}) | ${r.jsRenderMs.mean.toFixed(1)} | ${r.meanMs.mean.toFixed(1)} (${r.meanMs.sd.toFixed(1)}) | ${r.p95Ms.mean.toFixed(1)} (${r.p95Ms.sd.toFixed(1)}) | ${r.uploadMs.mean.toFixed(1)} | ${r.uploadMB.mean.toFixed(2)} | ${r.drawCalls} | ${r.triangles} |`,
+          `| ${view} | ${name} | ${r.gpuMs.mean.toFixed(1)} (${r.gpuMs.sd.toFixed(1)}) | ${r.jsRenderMs.mean.toFixed(1)} | ${r.meanMs.mean.toFixed(1)} (${r.meanMs.sd.toFixed(1)}) | ${r.p95Ms.mean.toFixed(1)} (${r.p95Ms.sd.toFixed(1)}) | ${r.uploadMs.mean.toFixed(1)} | ${r.uploadMB.mean.toFixed(2)} | ${r.drawCalls} | ${r.mainDraws} / ${r.shadowDraws} | ${r.triangles} | ${r.post ? `${r.post.bloom}/${r.post.scene}` : ''} |`,
         );
     writeFileSync(`${out}/ablate-${TAG}.md`, `${lines.join('\n')}\n`);
     writeFileSync(`${out}/ablate-${TAG}.json`, `${JSON.stringify(result.ablate, null, 2)}\n`);

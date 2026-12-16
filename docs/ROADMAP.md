@@ -68,7 +68,8 @@ again, update the figure here and nowhere else.
   standing buildings draws at 60 to 66 frames a second up close and 45 in
   the overview, against a 60 fps target; slices 1 to 3c are built
   ([spec](specs/frame-cost.md)). The overview is bound by the page's walk
-  over about 1,000 draws; no cut that loses nothing is measured yet.
+  over about 1,000 draws. Small things out of the shadow pass save 1.8 ms
+  there, read at noon only and on one card.
   One placement there costs a frame of
   92 to 375 ms against 33: height patches, lamps and road chunks
   ([spec](specs/change-cost.md)); none has been measured with traffic.

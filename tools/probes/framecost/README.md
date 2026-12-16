@@ -1020,6 +1020,85 @@ Only the buildings group and the water stand clear of the noise. The oblique rea
 
 Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --exact --census --profile --profile-views 3-overview --views 3-overview,2-oblique --cases base,hide-buildings,base,fam-lots,base,fam-roadsmesh,base,hide-trees,base,hide-water,base,hide-terrain,base,fam-houses,base,fam-parked,base,hide-vehicles,base --runs 3 --tag <t> --out <dir>`; `--pipes` for the counts; the base and cell comparison `--cases base,base,base --runs 3` with and without `--cell 16`, two launches each; `SHOTS_DISCRETE_GPU=1` for the discrete card.
 
+## Slice 5: a quiet machine
+
+Measure only, no game code changed (main 4b63d489); the probe gained `cast-off-<set>` cases, `--case-pixels`, `--drift-cases`, `--no-timing` and main/shadow draws per case. 5,023 standing (`--buildings 13700`), settled, sim paused, WebGPU, 1280x800, shipped post pass (the sun's shadow never toggled). Each launch is 3 runs of 3 reads; frame ms is the mean of the launch's reads, sd across them.
+
+**Launch against launch moves more than a launch moves inside itself.** The integrated overview base read 29.0 (sd 1.5), 25.2 (3.2), 23.6 (1.2), 23.6 (0.3) and 20.7 (0.1) ms in five launches (GPU 17.6 to 12.4), the oblique 21.1, 17.8, 17.5, 16.9 and 14.5. Only a case read between bases of its own launch is a difference. Machine load at launch (node processes, CPU of four 2 s samples; the earliest are single samples): ceilings 10 / 25%, pixels 23 / 22%, switch A 30 / 18%, cells 10 / 3 to 24%, small-caster repeat 10 / 15%. Another project's node processes (23 to 30) were up during the pixels and switch A launches, which is where the wide sd's are.
+
+### Base (integrated; frame ms mean (sd); render call ms; GPU ms; draws; triangles)
+
+| View       | ceilings launch (n=30) | cell-2 launches a, b   | small repeat (n=12)    | discrete a, b                                           | draws | triangles |
+| ---------- | ---------------------- | ---------------------- | ---------------------- | ------------------------------------------------------- | ----- | --------- |
+| 3-overview | 29.0 (1.5); 28.2; 17.6 | 23.6 (1.2), 20.7 (0.1) | 23.6 (0.3); 22.6; 14.3 | 11.0 (0.8), 11.5 (0.7); render 10.4, 10.9; GPU 5.9, 5.6 | 1,004 | 12.40 M   |
+| 2-oblique  | 21.1 (1.2); 20.3; 9.8  | 17.5 (2.0), 14.5 (1.1) | 16.9 (0.2); 15.9; 7.4  | 7.4 (0.4), 7.9 (0.6); render 6.8, 7.3; GPU 3.9, 3.8     | 504   | 9.28 M    |
+
+The integrated overview is page-bound (render call 22.6 of 23.6 ms, GPU 14.3); the discrete card too (render call 10.4 of 11.0, GPU 5.9). Draws split 822 main / 165 shadow (overview), 305 / 182 (oblique).
+
+### Ceiling per family (integrated, hidden, base interleaved, 3 runs; frame / render call / GPU ms freed; draws freed)
+
+| Family hidden           | Overview             | Oblique               |
+| ----------------------- | -------------------- | --------------------- |
+| Buildings group         | 9.6 / 9.8 / 5.8; 310 | 9.0 / 15.3 / 5.1; 301 |
+| House parts             | 6.9 / 6.9 / 3.7; 24  | 4.3 / 4.4 / 3.5; 24   |
+| Water and sea           | 4.2 / 4.3 / -3.7; 1  | 4.2 / 4.1 / -4.3; 1   |
+| Lots                    | 3.6 / 3.6 / 2.8; 107 | 0.8 / 0.7 / 0.3; 17   |
+| Parked (cars and paint) | 1.9 / 1.9 / 0.8; 140 | 0.5 / 0.4 / 0.1; 14   |
+| Terrain                 | 1.6 / 1.6 / 0.3; 113 | 0.4 / 0.5 / 0.5; 28   |
+| Roads (roadsmesh)       | 1.6 / 1.5 / 1.5; 107 | 0.6 / 0.6 / 0.3; 17   |
+| Trees                   | 1.2 / 1.2 / 0.2; 119 | 1.5 / 1.5 / 0.5; 54   |
+| Vehicles group          | 0.3 / 0.3 / 0.6; 4   | -2.8 / 0.1 / 0.1; 4   |
+
+Base sd 1.5 (overview) and 1.2 (oblique), case sd 0.1 to 1.0: everything from the water up stands clear of the noise; trees, roads, terrain and parked are 1.2 to 1.9 ms (overview) and inside the spread in the oblique. House parts are the new finding: 24 draws, 133 k instances, 2 M triangles, in the main and the shadow pass, free 6.9 ms of the overview (Slice 4 read -1.1 under load). The water frees page time (4.2) and costs GPU (-3.7 to -4.3: the screen read it skips is what hiding the water removes).
+
+### Switch A: small casters out of the shadow pass (`castShadow = false` on the family's meshes; bodies keep casting)
+
+Meshes switched: props 6, road furniture 5, parked cars 111 (the `parked:cells` and `houses:cells` pools), house parts 12, kit parts 14, trees 189 (`trees` and `trees:cells`); all together 337. **The post pass is not demoted**: `--drift 3-overview --drift-cases cast-off-small` read `bloom: true` on every read (16 idle, on, four after), 22.6 to 24.2 ms, one 29.5 outlier after.
+
+Timing, switch A launch (loaded, base n=24: overview 25.2 (3.2), oblique 17.8 (3.1)). Frame / render call / GPU ms freed; shadow-pass draws (base 165 overview, 182 oblique):
+
+| Set            | Overview                | Oblique                 |
+| -------------- | ----------------------- | ----------------------- |
+| props          | -2.2 / -2.4 / -1.7; 159 | 0.7 / 0.8 / -0.7; 176   |
+| road furniture | 0.4 / 0.2 / 0.1; 162    | 1.5 / 1.5 / 0.1; 179    |
+| parked cars    | 2.5 / 2.2 / 1.3; 159    | -0.2 / -0.1 / 0.0; 173  |
+| house parts    | 2.0 / 1.7 / -0.3; 153   | 0.8 / 0.8 / -0.9; 170   |
+| kit parts      | 2.0 / 1.7 / 0.8; 152    | 0.8 / 0.7 / -0.3; 169   |
+| trees          | 0.7 / 0.4 / 0.9; 153    | -1.9 / -1.9 / -1.0; 164 |
+| all together   | 2.7 / 2.4 / 0.7; 113    | 1.4 / 1.4 / -1.1; 121   |
+
+Every row is inside the base sd (3.2 and 3.1): no single family is measurable. Repeated on the quiet machine, all together against base (4 runs, base n=12): overview **1.8 ms frame (23.6 to 21.7, sd 0.3 and 0.2), render call 1.7, GPU -0.4**; oblique **2.9 ms frame (16.9 to 14.0, sd 0.2 and 1.6), render call 2.9, GPU -0.2**. The saving is page work (52 and 61 fewer shadow draws), not GPU.
+
+Pixels against base (clouds out, wave clock pinned, base shot twice: 0 differing pixels in all three views, so the frames repeat byte for byte). Differing pixels (of 1,024,000; by more than 16 of 255; largest 8-connected patch) in 1-street / 2-oblique / 3-overview:
+
+| Set                                                           | 1-street | 2-oblique                              | 3-overview | Reading                   |
+| ------------------------------------------------------------- | -------- | -------------------------------------- | ---------- | ------------------------- |
+| props, road furniture, parked cars, house parts, trees (each) | 0        | 0                                      | 0          | nothing changes on screen |
+| kit parts, all together                                       | 0        | 3,848; 804; 739 (x 688-750, y 747-799) | 9; 7; 4    | edge pixels only          |
+
+The oblique patch is one kit's shadow under the blurred bottom HUD bar; a player sees a slightly lighter blur. **The pixel test is weak, and a control says why**: with the bodies (buildings, builtins, garages: 146 meshes) not casting either, the frames differ by 0 (street), 469 (oblique; 53 over 16; patch 129) and 6 (overview) pixels. At the probe's sun (day phase 0.5) the sun's shadow is almost invisible in all three views, so "nothing changes" holds for any caster; it does not show the small casters cost nothing at another hour of the day (not measured).
+
+### Switch B: fewer, larger static chunks (`--cell N`: the parked-car and tree pool cells, shipped N = 2 chunks of 16 tiles = 640 m)
+
+| Card       | View       | N = 2 (a, b)                            | N = 4             | N = 8             |
+| ---------- | ---------- | --------------------------------------- | ----------------- | ----------------- |
+| integrated | 3-overview | 23.6 (1.2) / 14.2 and 20.7 (0.1) / 12.4 | 23.8 (0.4) / 14.4 | 26.7 (0.5) / 14.7 |
+| integrated | 2-oblique  | 17.5 (2.0) / 7.3 and 14.5 (1.1) / 6.4   | 18.6 (0.5) / 9.3  | 23.6 (0.1) / 11.7 |
+| discrete   | 3-overview | 11.0 (0.8) / 5.9 and 11.5 (0.7) / 5.6   | 10.3 (0.5) / 6.4  | 10.8 (0.4) / 6.9  |
+| discrete   | 2-oblique  | 7.4 (0.4) / 3.9 and 7.9 (0.6) / 3.8     | 7.4 (0.5) / 4.6   | 9.8 (0.1) / 5.7   |
+
+Cells are frame ms (sd) / GPU ms. Draws and triangles (the same on both cards): overview 1,004 and 12.40 M, 908 and 15.16 M, 869 and 21.23 M; oblique 504 and 9.28 M, 475 and 12.99 M, 464 and 20.26 M. Integrated launches ran in the order 2a, 4, 2b, 8. The overview at 4 (23.8) is inside the spread of the two 2 launches (20.7 to 23.6); the oblique rise (18.6 against 14.5 and 17.5) and its GPU rise (9.3 against 6.4 and 7.3) are outside it. **Drop**: 4 and 8 save 96 and 135 draws for 2.8 M and 8.8 M more triangles, which every view pays for on the GPU (the cars and trees are drawn whole, none culled by cell); the discrete overview is the one read that is lower (10.3 against 11.0 and 11.5, GPU 0.5 to 1.0 higher).
+
+**Lots and roads are not on this switch.** Their chunk is `CHUNK_TILES` = 16 tiles (320 m), the same constant as terrain (`src/shared/constants.ts`, used by `lots.ts` and `roadsmesh.ts`); `?cell=N` reads only `cellpool.ts`. The probe cannot vary it without a src change, so it was not changed or read.
+
+### Reading
+
+- The largest saving that loses nothing a player sees: small casters out of the shadow pass, **1.8 ms on the integrated overview** (2.9 oblique), about 8% of the frame, which leaves 21.7 ms. In src it is `castShadow = false` on the meshes of props, road furniture, car pools, house parts and trees (and kit parts, for 739 px under the HUD) where they are made; no other change.
+- Visible, ceiling only: house parts hidden free 6.9 ms (overview); lots 3.6; water 4.2 page ms for a GPU rise; a coarser overview of the lot ground would be seen. The whole shadow pass is 5.4 ms of the overview's render call (Slice 3 profile) and the control above shows the bodies' shadows are 6 pixels of the overview and 469 of the oblique at this sun: skipping it above a camera distance is the largest lead, and needs a src change that does not toggle the sun's shadow (it demotes the post pass); not measured here.
+- No family reaches 16.7 ms: the quiet integrated overview is 20.7 to 23.6 ms.
+
+Re-run: `node tools/probes/frame-budget.mjs <url> --webgpu --buildings 13700 --ablate --exact --census --views 3-overview,2-oblique --cases base,hide-buildings,base,fam-lots,base,fam-roadsmesh,base,hide-trees,base,hide-water,base,hide-terrain,base,fam-houses,base,fam-parked,base,hide-vehicles,base --runs 3 --tag <t> --out <dir>` (ceilings); the same with `--cases base,cast-off-props,base,cast-off-roadfurniture,base,cast-off-cars,base,cast-off-houseparts,base,cast-off-kitparts,base,cast-off-trees,base,cast-off-small,base` (switch A; `base,cast-off-small,base,cast-off-small,base --runs 4` for the repeat); pixels `--ablate --no-timing --views 1-street,2-oblique,3-overview --cases <cast-off cases> --case-pixels <dir>` (control `--cases cast-off-buildings+builtins+garages`); drift `--drift 3-overview --drift-cases cast-off-small --cases cast-off-small`; cells `--cases base,base,base --runs 3` with and without `--cell 4` and `--cell 8`, `SHOTS_DISCRETE_GPU=1` for the discrete card.
+
 ## Files
 
 `ablate-<tag>.json` and `.md` (all cases, per view, with spreads), `census-<tag>.json` (triangles by group and mesh, all views), `profile-<tag>.json` (main-thread profile), `result-<tag>.json` and `.md` (the probe's standard report for the run, including the empty-map baseline and the first city read). Tags: `integrated`, `discrete`, `noaa-integrated`, `noaa-discrete`, `scale-500`, `scale-1500`, `scale-6000`. Re-run: `node tools/probes/frame-budget.mjs http://localhost:5173 --webgpu --buildings 3000 --out tools/probes/framecost --ablate --census --profile --tag <name>`.

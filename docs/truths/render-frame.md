@@ -53,7 +53,7 @@ Back to [the index](../GROUND-TRUTHS.md).
   hundred metres. A lawn pad 0.08 m over the terrain once striped every lot
   in the overview, and the stripes moved with how the ground was cut. Its
   triangles follow the terrain's planes, one piece a tile where it is flat.
-  — [frame-cost.md](../specs/frame-cost.md#where-the-overview-goes)
+  — [frame-cost-overview.md](../specs/frame-cost-overview.md#lot-surfaces-and-roads)
 - [R-render-064] The whole-city sweeps a snapshot marks (wild trees off roads and
   buildings; lamps, signs and poles where a drive moved) run on the first
   frame after the one the snapshot landed in, or once the mark has waited
