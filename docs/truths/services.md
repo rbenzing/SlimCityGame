@@ -332,3 +332,11 @@ Back to [the index](../GROUND-TRUTHS.md).
   paused once had no power and no lamps until it was unpaused. —
   [utilities-model.md](../world-sim/utilities-model.md); `utilitiesDirty` in
   `src/sim/worker.entry.ts`
+- [R-services-046] Power, water and sewage cross between the two halves of a corridor,
+  divided or not: what reaches one half reaches the other and what stands
+  beside it, as mains and cables cross under a real road. Only utilities
+  cross; services, traffic and the road graph still treat the halves as
+  roads of their own `[R-roads-051]`. A pipe to one half of a six-lane road
+  once left the other half and every home along it dry and unsewered. —
+  [utilities-model.md](../world-sim/utilities-model.md); `isCorridorPartner`
+  in `src/world/roads.ts`, `src/sim/network.ts`
