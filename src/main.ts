@@ -29,6 +29,7 @@ import type {
   FramedParcel,
   GrowthWaiting,
   ParcelFrame,
+  RoadNet,
   RoadProfile,
   SaveHeader,
   Incident,
@@ -52,6 +53,7 @@ import {
   VEHICLE_STRIDE,
   VehicleKind,
   ZoneType,
+  corridorHalfOf,
   flowDirection,
   isFrontageTier,
   isRailTier,
@@ -68,7 +70,10 @@ import {
   kerbWidthOf,
   presetProfileForTier,
   profilesEqual,
+  reversedInWorld,
 } from './shared/roadprofile';
+import { mainLinesOf, pairMiddleToward, type MainLine } from './shared/mainlines';
+import { corridorPartnerTile } from './shared/corridor';
 import { laneMovementsFor, pocketLaneMovements } from './shared/approach';
 import catalogData from './data/catalog.json';
 import roadsData from './data/roads.json';
@@ -90,7 +95,9 @@ import { roundaboutGroundOf } from './world/roundabouts';
 import { buildingCorners, type WorldPoint } from './shared/lotframe';
 import { platOf, platSourceOf, type Parcel, type Plat, type PlatSource } from './world/plat';
 import { parcelWithYard, yardRowsBehind, yardTilesOf } from './world/yard';
-import { buildRoadCells, type RoadCells } from './world/roadnet';
+import { buildRoadCells, freeRoadCarriesWater, type RoadCells } from './world/roadnet';
+import { freeMainRuns, mainPairNear, waterMainOnTile } from './world/mains';
+import type { MPoint } from './shared/roadgeom';
 import { freeRoadCover } from './world/freeroads';
 import { ROUNDABOUT_CODE } from './shared/roundabout';
 import { CENTRED_ROUNDABOUT_CODE } from './shared/centredring';
@@ -216,7 +223,12 @@ import {
   type Roadside,
   type Spot,
 } from './render/roadsidespace';
-import { PipeOverlayRenderer, type PipeConnection, type PipeLead } from './render/pipes';
+import {
+  PipeOverlayRenderer,
+  type MainTile,
+  type PipeConnection,
+  type PipeLead,
+} from './render/pipes';
 import { CableOverlayRenderer } from './render/cables';
 import { UndergroundView } from './render/underground';
 import {
@@ -525,7 +537,16 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
    * depot is never set down over lots the player has painted unseen.
    */
   let latestLandValue: Uint8Array | undefined;
-  let platCells: { version: number; cells: RoadCells } | null = null;
+  let platCells: { net: RoadNet; version: number; cells: RoadCells } | null = null;
+  /** The cells of the road network, kept until the network changes. */
+  const roadCellsNow = (): RoadCells | null => {
+    const net = clientGrid.roads;
+    if (!net) return null;
+    if (platCells === null || platCells.net !== net || platCells.version !== net.version) {
+      platCells = { net, version: net.version, cells: buildRoadCells(net, clientGrid.size) };
+    }
+    return platCells.cells;
+  };
   const plattedZonesFor = (tool: ToolId): readonly ZoneType[] => {
     if (tool.startsWith('plop.')) return PLATTED_ZONES;
     const zone = ZONE_TOOL_TO_TYPE[tool];
@@ -535,10 +556,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
   let standingRects: { all: WorldPoint[][]; framed: WorldPoint[][] } | null = null;
   // The world as the plat and the yards behind its lots read it.
   const platSourceNow = (): PlatSource => {
-    const net = clientGrid.roads;
-    if (net && (platCells === null || platCells.version !== net.version)) {
-      platCells = { version: net.version, cells: buildRoadCells(net, clientGrid.size) };
-    }
+    const cells = roadCellsNow();
     if (standingRects === null) {
       standingRects = { all: [], framed: [] };
       for (const b of knownBuildings.values()) {
@@ -552,7 +570,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
     }
     return platSourceOf(
       clientGrid,
-      net ? platCells!.cells : null,
+      cells,
       latestLandValue,
       (id) => clientGrid.profileById(id),
       standingRects.all,
@@ -2111,18 +2129,20 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
   const carriesWaterAt = (x: number, z: number): boolean => {
     if (!inBounds(x, z)) return false;
     if (clientGrid.waterPipeAt(x, z)) return true;
-    const i = z * clientGrid.size + x;
-    if (clientGrid.buildingId[i] !== 0) return true;
-    const tier = (clientGrid.roadTier[i] ?? 0) as RoadTier;
-    return isStreetTier(tier) && roadSpecByTier.get(tier)?.carriesWater !== false;
+    if (clientGrid.buildingId[z * clientGrid.size + x] !== 0) return true;
+    return mainAt(x, z);
   };
-  /** Whether a street tile's main carries water: the town's own pipe under it. */
-  const mainAt = (x: number, z: number): boolean => {
-    if (!inBounds(x, z)) return false;
-    const i = z * clientGrid.size + x;
-    const tier = (clientGrid.roadTier[i] ?? 0) as RoadTier;
-    return isStreetTier(tier) && roadSpecByTier.get(tier)?.carriesWater !== false;
+  /** Whether a street tile on the grid carries a main: the town's own pipe under it. */
+  const gridMainAt = (x: number, z: number): boolean =>
+    waterMainOnTile(clientGrid.roadTier, clientGrid.size, null, x, z);
+  /** Whether a road off the grid carries a main on the tile. */
+  const freeMainAt = (x: number, z: number): boolean => {
+    const cells = roadCellsNow();
+    return cells !== null && inBounds(x, z) && freeRoadCarriesWater(cells, z * clientGrid.size + x);
   };
+  /** Whether a street's main carries water under the tile, on the grid or off it: the sim's own answer. */
+  const mainAt = (x: number, z: number): boolean =>
+    waterMainOnTile(clientGrid.roadTier, clientGrid.size, roadCellsNow(), x, z);
   /** The water buildings: where the buried system comes up into a riser. */
   const isWaterBuilding = (catalogId: string): boolean =>
     catalogId.startsWith('water-') || catalogId === 'sewage-works';
@@ -2132,10 +2152,48 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
    * street into its lot, and the water buildings' risers.
    */
   const pipeSystemView = (): Parameters<typeof pipes.rebuild>[0] => {
-    const mains: TilePoint[] = [];
+    // Where a grid street's lines lie depends on its cross-section, the half of a corridor it is and
+    // the way it runs, so they are worked out once for each kind of tile.
+    const linesByKind = new Map<string, readonly MainLine[]>();
+    const linesAt = (x: number, z: number): readonly MainLine[] => {
+      const i = z * clientGrid.size + x;
+      const stored = clientGrid.roadFlow[i] ?? 0;
+      const half = corridorHalfOf(stored);
+      const key = `${clientGrid.roadProfile[i] ?? 0}|${clientGrid.roadTier[i] ?? 0}|${half}|${reversedInWorld(stored)}`;
+      let lines = linesByKind.get(key);
+      if (!lines) {
+        const profile =
+          clientGrid.ownProfileAt(x, z) ??
+          presetProfileForTier((clientGrid.roadTier[i] ?? RoadTier.TwoLane) as RoadTier);
+        lines = mainLinesOf(profile, half);
+        linesByKind.set(key, lines);
+      }
+      return lines;
+    };
+    const flowAt = (x: number, z: number): number =>
+      inBounds(x, z) ? (clientGrid.roadFlow[z * clientGrid.size + x] ?? 0) : 0;
+    const profileIdAt = (x: number, z: number): number =>
+      inBounds(x, z) ? (clientGrid.roadProfile[z * clientGrid.size + x] ?? 0) : 0;
+    const mains: MainTile[] = [];
     for (let z = 0; z < clientGrid.size; z++) {
-      for (let x = 0; x < clientGrid.size; x++) if (mainAt(x, z)) mains.push({ x, z });
+      for (let x = 0; x < clientGrid.size; x++) {
+        if (!gridMainAt(x, z)) continue;
+        const partner = corridorPartnerTile(x, z, flowAt, profileIdAt);
+        mains.push({
+          x,
+          z,
+          lines: linesAt(x, z),
+          ...(partner ? { partner: { dx: partner.x - x, dz: partner.z - z } } : {}),
+        });
+      }
     }
+    const cells = roadCellsNow();
+    const freeMains = cells ? freeMainRuns(cells, (id) => clientGrid.profileById(id)) : [];
+    // A lead off a road off the grid leaves its main where the main passes the road tile's middle.
+    const leadFrom = (tx: number, tz: number): MPoint | undefined =>
+      !gridMainAt(tx, tz) && freeMainAt(tx, tz)
+        ? mainPairNear(freeMains, { x: (tx + 0.5) * TILE_METERS, z: (tz + 0.5) * TILE_METERS })
+        : undefined;
     const leads: PipeLead[] = [];
     const risers: TilePoint[] = [];
     const connections: PipeConnection[] = [];
@@ -2188,11 +2246,28 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       const intoLotM = b.frame
         ? undefined
         : frontWallSetbackM(entry, b.x, b.z, edge.side, roadAt, street, b.rotation, kerb);
-      leads.push({ x: edge.roadTileX, z: edge.roadTileZ, dx: step[0]!, dz: step[1]!, intoLotM });
+      // The lead leaves the pair nearer the lot: the road's middle where it carries one pair.
+      const startM = gridMainAt(edge.roadTileX, edge.roadTileZ)
+        ? pairMiddleToward(
+            linesAt(edge.roadTileX, edge.roadTileZ),
+            step[0]! + step[1]! > 0 ? 1 : -1,
+          )
+        : 0;
+      leads.push({
+        x: edge.roadTileX,
+        z: edge.roadTileZ,
+        dx: step[0]!,
+        dz: step[1]!,
+        intoLotM,
+        from: leadFrom(edge.roadTileX, edge.roadTileZ),
+        startM,
+      });
     }
     return {
       pipes: clientGrid.waterPipeTiles(),
       mains,
+      freeMains,
+      onFreeRoad: freeMainAt,
       leads,
       risers,
       connections,

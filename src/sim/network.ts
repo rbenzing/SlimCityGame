@@ -57,19 +57,22 @@ import {
 import { averageOutputMW } from '../shared/power';
 import { footprintForRotation } from '../shared/footprint';
 import { standingTiles } from './buildings';
-import { roadStep } from '../world/roads';
-import { cellTile, freeCellsOn, neighbours, roadCellsOf } from '../world/roadnet';
+import { isAcrossCorridor, roadStep } from '../world/roads';
+import {
+  cellCarriesWater,
+  cellTile,
+  freeCellsOn,
+  freeRoadCarriesWater,
+  neighbours,
+  roadCellsOf,
+} from '../world/roadnet';
+import { tierCarriesWater } from '../shared/roadprofile';
 import type { RoadCells } from '../world/roadnet';
 import roadsData from '../data/roads.json';
 
 const ROAD_DATA = roadsData as { specs: RoadSpec[]; classes: RoadClassSpec[] };
 const ROAD_SPECS = ROAD_DATA.specs;
 const SURFACE_BY_CLASS = new Map(ROAD_DATA.classes.map((c) => [c.id, c.surface]));
-
-/** RoadTier -> whether the tier's pipes carry water (default true; highways set false). */
-const CARRIES_WATER_BY_TIER = new Map<number, boolean>(
-  ROAD_SPECS.map((s) => [s.tier, s.carriesWater ?? true]),
-);
 
 /**
  * RoadTier -> whether the road is sealed. A cable is laid in a made-up road
@@ -85,10 +88,6 @@ const IS_SEALED_BY_TIER = new Map<number, boolean>(
     return [s.tier, surface === undefined || surface === 'paved'];
   }),
 );
-
-function tierCarriesWater(tier: number): boolean {
-  return CARRIES_WATER_BY_TIER.get(tier) ?? true;
-}
 
 /** Whether the tier's road is made up; an unknown tier is assumed sealed. */
 export function tierIsSealed(tier: number): boolean {
@@ -251,7 +250,8 @@ function networkCellsAdjacentTo(
  * A utility travels two ways: along the roads built to carry it, where it goes
  * only where the road network joins one road to the next — over a road it
  * crosses and never down into it, and never across to a road that merely lies
- * alongside — and along its own line (a power line, a water pipe), which is
+ * alongside, except from one half of a corridor to the other — and along its
+ * own line (a power line, a water pipe), which is
  * not a road and hands it on to whatever stands next to it.
  *
  * Returns each reached tile with its steps along the network: a seed is 1,
@@ -316,7 +316,17 @@ function reachableNetworkTiles(
         const next = roadStep(g, cur, ddx, ddz);
         if (next !== null && next < n && isLine(next)) out.push(next);
       }
-    } else {
+    }
+    if (cur < n) {
+      // The other half of a corridor is one road to the mains and cables under it.
+      const x = cur % g.size;
+      const z = (cur - x) / g.size;
+      for (const [ddx, ddz] of ORTHOGONAL) {
+        if (!isAcrossCorridor(g, x, z, x + ddx, z + ddz)) continue;
+        out.push(tileIndex(x + ddx, z + ddz));
+      }
+    }
+    if (cur >= keys) {
       for (const tile of besideTile(cellTile(cells, cur))) if (isLine(tile)) out.push(tile);
     }
     return out;
@@ -426,8 +436,7 @@ function streetCarriesPower(tier: number): boolean {
  */
 function conductsWater(g: GridState, cells: RoadCells, id: number): boolean {
   if (id < g.size * g.size && g.waterPipe[id] === 1) return true;
-  const tier = cells.tier[id] ?? 0;
-  return isStreetTier(tier) && tierCarriesWater(tier as RoadTier);
+  return cellCarriesWater(cells, id);
 }
 
 /**
@@ -441,8 +450,8 @@ function mainBeside(g: GridState, tiles: readonly number[]): boolean {
     for (const ni of besideTile(idx)) {
       if (g.waterPipe[ni] === 1) return true;
       const tier = g.roadTier[ni]!;
-      if (isStreetTier(tier) && tierCarriesWater(tier as RoadTier)) return true;
-      if (cells && freeCellsOn(cells, ni).some((c) => conductsWater(g, cells, c))) return true;
+      if (isStreetTier(tier) && tierCarriesWater(tier)) return true;
+      if (cells && freeRoadCarriesWater(cells, ni)) return true;
     }
   }
   return false;

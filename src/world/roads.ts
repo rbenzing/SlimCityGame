@@ -229,29 +229,46 @@ export type NetworkTiers = (tier: RoadTier) => boolean;
  * opposite halves of it, and lie beside each other across the way they run.
  */
 function isCorridorPartner(g: GridState, x: number, z: number, nx: number, nz: number): boolean {
-  if (!inBoundsOf(g.size, nx, nz)) return false;
-  const i = indexOf(g.size, x, z);
-  const n = indexOf(g.size, nx, nz);
-  const here = g.roadFlow[i] ?? 0;
-  const there = g.roadFlow[n] ?? 0;
   return (
-    corridorPartners(
-      corridorHalfOf(here),
-      corridorHalfOf(there),
-      g.roadProfile[i] ?? 0,
-      g.roadProfile[n] ?? 0,
-      flowDirection(here),
-      nx - x,
-      nz - z,
-    ) &&
+    isAcrossCorridor(g, x, z, nx, nz) &&
     !medianOpens(
       x,
       z,
       nx - x,
       nz - z,
       (tx, tz, sx, sz) => crossesInto(g, tx, tz, sx, sz),
-      g.oneCarriageway?.has(g.roadProfile[i] ?? 0) ?? false,
+      g.oneCarriageway?.has(g.roadProfile[indexOf(g.size, x, z)] ?? 0) ?? false,
     )
+  );
+}
+
+/**
+ * Whether the tile at (nx, nz) lies across the corridor from (x, z): the other
+ * half of the road (x, z) is half of, wherever a street crosses it or not. The
+ * halves are one road to whatever runs beneath it, so utilities step between
+ * them even where the median is open.
+ */
+export function isAcrossCorridor(
+  g: GridState,
+  x: number,
+  z: number,
+  nx: number,
+  nz: number,
+): boolean {
+  const i = indexOf(g.size, x, z);
+  const here = g.roadFlow[i] ?? 0;
+  const half = corridorHalfOf(here);
+  if (half === 'none' || !inBoundsOf(g.size, nx, nz)) return false;
+  const n = indexOf(g.size, nx, nz);
+  const there = g.roadFlow[n] ?? 0;
+  return corridorPartners(
+    half,
+    corridorHalfOf(there),
+    g.roadProfile[i] ?? 0,
+    g.roadProfile[n] ?? 0,
+    flowDirection(here),
+    nx - x,
+    nz - z,
   );
 }
 
