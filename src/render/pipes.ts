@@ -25,9 +25,18 @@
 import * as THREE from 'three';
 import type { TilePoint } from '../shared/types';
 import { TILE_METERS } from '../shared/constants';
-import { MAIN_PAIR_OFFSET_M } from '../shared/mainlines';
+import { MAIN_PAIR_OFFSET_M, NARROW_MAIN_LINES, type MainLine } from '../shared/mainlines';
 import type { MPoint } from '../shared/roadgeom';
 import { offsetPolyline, type MainRun } from '../world/mains';
+import {
+  PIPE_STRIP_WIDTH_M,
+  carrierStrips,
+  linkLines,
+  sameLines,
+  type Deep,
+  type Joins,
+  type Strip,
+} from './pipestrips';
 import {
   UNDERGROUND_DRY_HEX,
   UNDERGROUND_SEWER_HEX,
@@ -38,10 +47,8 @@ import {
 const WATER_Y_OFFSET = 0.05;
 const SEWER_Y_OFFSET = 0.06;
 /** Each flow's strip, and how far either side of the tile's centre line it runs. */
-export const PIPE_STRIP_WIDTH_M = 1.2;
+export { PIPE_STRIP_WIDTH_M };
 export const PIPE_STRIP_OFFSET_M = MAIN_PAIR_OFFSET_M;
-/** The hub every pipe tile draws, joined or not, so a lone tile still shows. */
-const HUB_HALF_M = 1.5;
 /** How far a building's lead runs into its lot past the road tile's edge. */
 export const LEAD_INTO_LOT_M = 2;
 const PIPE_OPACITY = 0.85;
@@ -77,6 +84,16 @@ export interface PipeLead {
   intoLotM?: number;
   /** Where on the main of a road off the grid the lead leaves from, world metres; a grid street's lead leaves its tile's centre. */
   from?: MPoint;
+  /** How far toward the lot, from the tile's centre, a grid street's lead leaves: the nearer side's pair of a wide road. */
+  startM?: number;
+}
+
+/** A street tile on the grid whose main carries water, and where its lines lie across it. */
+export interface MainTile extends TilePoint {
+  /** The lines of the tile's road; the pair down the middle where none are given. */
+  lines?: readonly MainLine[];
+  /** The step to the other half of the corridor the tile is half of: the halves' mains do not join across their shared edge. */
+  partner?: { dx: number; dz: number };
 }
 
 /** A riser's run out to a carrier beyond its building's edge. */
@@ -91,8 +108,8 @@ export interface PipeConnection {
 export interface PipeSystemView {
   /** The tiles the player laid pipe on. */
   pipes: readonly TilePoint[];
-  /** The street tiles on the grid whose main carries water. */
-  mains: readonly TilePoint[];
+  /** The street tiles on the grid whose main carries water, each with the lines its road carries. */
+  mains: readonly MainTile[];
   /** The mains under the roads off the grid, each along the road's own line. */
   freeMains: readonly MainRun[];
   /** Whether a road off the grid carries a main on the tile: an arm reaching it runs on to the tile's middle. */
@@ -168,50 +185,16 @@ const SEWER = rgbOf(SEWER_RGB);
 const DRY = rgbOf(DRY_RGB);
 
 /**
- * The strips a carrier tile draws, in tile-local metres: a hub at the centre
+ * The strips a laid pipe tile draws, in tile-local metres: a hub at the centre
  * and an arm out to each edge whose neighbour carries water. Each strip is
  * given as (x0, z0, x1, z1) for the blue run; the brown run is the same
  * rectangle shifted to the other side of the centre line. Pure and exported
  * for tests.
  */
-export function pipeStrips(
-  joins: {
-    east: boolean;
-    west: boolean;
-    south: boolean;
-    north: boolean;
-  },
-  /** The arms that run on past the tile's edge to the middle of the tile beyond it. */
-  deep: { east?: boolean; west?: boolean; south?: boolean; north?: boolean } = {},
-): Array<readonly [number, number, number, number]> {
-  const mid = TILE_METERS / 2;
-  const past = (arm: boolean | undefined): number => (arm ? mid : 0);
-  const half = PIPE_STRIP_WIDTH_M / 2;
-  const off = PIPE_STRIP_OFFSET_M;
-  const out: Array<readonly [number, number, number, number]> = [];
-  // Along X: the strip lies off the centre line in Z; along Z, off it in X.
-  const alongX = (x0: number, x1: number): readonly [number, number, number, number] => [
-    x0,
-    mid - off - half,
-    x1,
-    mid - off + half,
-  ];
-  const alongZ = (z0: number, z1: number): readonly [number, number, number, number] => [
-    mid - off - half,
-    z0,
-    mid - off + half,
-    z1,
-  ];
-  // The hub lies along the axes the arms leave on, so a straight run is one
-  // unbroken strip and never a run of cross ticks; a lone tile draws both.
-  const alone = !joins.east && !joins.west && !joins.south && !joins.north;
-  if (alone || joins.east || joins.west) out.push(alongX(mid - HUB_HALF_M, mid + HUB_HALF_M));
-  if (alone || joins.south || joins.north) out.push(alongZ(mid - HUB_HALF_M, mid + HUB_HALF_M));
-  if (joins.east) out.push(alongX(mid, TILE_METERS + past(deep.east)));
-  if (joins.west) out.push(alongX(0 - past(deep.west), mid));
-  if (joins.south) out.push(alongZ(mid, TILE_METERS + past(deep.south)));
-  if (joins.north) out.push(alongZ(0 - past(deep.north), mid));
-  return out;
+export function pipeStrips(joins: Joins, deep: Deep = {}): Strip[] {
+  return carrierStrips(joins, NARROW_MAIN_LINES, deep)
+    .filter((s) => s.flow === 'water')
+    .map((s) => s.strip);
 }
 
 /**
@@ -223,15 +206,17 @@ export function leadStrip(
   dx: number,
   dz: number,
   intoLotM = LEAD_INTO_LOT_M,
+  startM = 0,
 ): readonly [number, number, number, number] {
   const mid = TILE_METERS / 2;
   const half = PIPE_STRIP_WIDTH_M / 2;
   const off = PIPE_STRIP_OFFSET_M;
   const reach = TILE_METERS + intoLotM;
-  if (dx === 1) return [mid, mid - off - half, reach, mid - off + half];
-  if (dx === -1) return [TILE_METERS - reach, mid - off - half, mid, mid - off + half];
-  if (dz === 1) return [mid - off - half, mid, mid - off + half, reach];
-  return [mid - off - half, TILE_METERS - reach, mid - off + half, mid];
+  const start = mid + startM;
+  if (dx === 1) return [start, mid - off - half, reach, mid - off + half];
+  if (dx === -1) return [TILE_METERS - reach, mid - off - half, start, mid - off + half];
+  if (dz === 1) return [mid - off - half, start, mid - off + half, reach];
+  return [mid - off - half, TILE_METERS - reach, mid - off + half, start];
 }
 
 /**
@@ -319,7 +304,10 @@ export class PipeOverlayRenderer {
       f.colors = [];
     }
     for (const { x, z } of view.pipes) this.pushCarrier(view, x, z, this.pipeWater, this.pipeSewer);
-    for (const { x, z } of view.mains) this.pushCarrier(view, x, z, this.mainWater, this.mainSewer);
+    for (const { x, z, lines, partner } of view.mains) {
+      this.pushCarrier(view, x, z, this.mainWater, this.mainSewer, lines, partner);
+    }
+    this.pushLinks(view);
     for (const run of view.freeMains) this.pushFreeMain(view, run);
     for (const lead of view.leads) this.pushLead(view, lead);
     for (const run of view.connections) this.pushConnection(view, run);
@@ -393,9 +381,11 @@ export class PipeOverlayRenderer {
     z: number,
     water: FlowMesh,
     sewer: FlowMesh,
+    lines: readonly MainLine[] = NARROW_MAIN_LINES,
+    partner?: { dx: number; dz: number },
   ): void {
-    const [east, west, south, north] = ORTHOGONAL.map(([dx, dz]) =>
-      view.carriesWater(x + dx, z + dz),
+    const [east, west, south, north] = ORTHOGONAL.map(
+      ([dx, dz]) => !(partner?.dx === dx && partner.dz === dz) && view.carriesWater(x + dx, z + dz),
     ) as [boolean, boolean, boolean, boolean];
     const waterRgb = view.wet(x, z) ? WATER : DRY;
     const sewerRgb = view.drained(x, z) ? SEWER : DRY;
@@ -405,9 +395,113 @@ export class PipeOverlayRenderer {
       south: south && view.onFreeRoad(x, z + 1),
       north: north && view.onFreeRoad(x, z - 1),
     };
-    for (const strip of pipeStrips({ east, west, south, north }, deep)) {
-      this.pushFlows(x, z, strip, water, waterRgb, sewer, sewerRgb);
+    for (const { flow, strip } of carrierStrips({ east, west, south, north }, lines, deep)) {
+      const isWater = flow === 'water';
+      this.pushStrip(
+        x,
+        z,
+        strip,
+        isWater ? water : sewer,
+        isWater ? waterRgb : sewerRgb,
+        isWater ? WATER_Y_OFFSET : SEWER_Y_OFFSET,
+      );
     }
+  }
+
+  /**
+   * Where two neighbouring tiles carry lines that do not meet at their shared
+   * edge — a narrow street beside a wide one, a laid pipe beside a wide main —
+   * a short strip across the edge steps each line over to the one it joins.
+   */
+  private pushLinks(view: PipeSystemView): void {
+    const linesAt = new Map<
+      number,
+      {
+        x: number;
+        z: number;
+        lines: readonly MainLine[];
+        main: boolean;
+        partner?: { dx: number; dz: number };
+      }
+    >();
+    const keyOf = (x: number, z: number): number => z * 65536 + x;
+    for (const t of view.pipes) {
+      linesAt.set(keyOf(t.x, t.z), { x: t.x, z: t.z, lines: NARROW_MAIN_LINES, main: false });
+    }
+    for (const t of view.mains) {
+      linesAt.set(keyOf(t.x, t.z), {
+        x: t.x,
+        z: t.z,
+        lines: t.lines ?? NARROW_MAIN_LINES,
+        main: true,
+        partner: t.partner,
+      });
+    }
+    const mid = TILE_METERS / 2;
+    const half = PIPE_STRIP_WIDTH_M / 2;
+    for (const a of linesAt.values()) {
+      for (const [dx, dz] of [
+        [1, 0],
+        [0, 1],
+      ] as const) {
+        const b = linesAt.get(keyOf(a.x + dx, a.z + dz));
+        if (!b || sameLines(a.lines, b.lines)) continue;
+        // The two halves of a corridor are not joined across the edge they share.
+        if (a.partner?.dx === dx && a.partner.dz === dz) continue;
+        const mains = a.main && b.main;
+        const waterRgb = view.wet(a.x, a.z) ? WATER : DRY;
+        const sewerRgb = view.drained(a.x, a.z) ? SEWER : DRY;
+        for (const { flow, from, to } of linkLines(a.lines, b.lines)) {
+          if (from === to) continue;
+          const lo = Math.min(from, to);
+          const hi = Math.max(from, to);
+          // The strip lies along the edge, across the run, from one line's offset to the other's.
+          const strip: Strip =
+            dx === 1
+              ? [TILE_METERS - half, mid + lo - half, TILE_METERS + half, mid + hi + half]
+              : [mid + lo - half, TILE_METERS - half, mid + hi + half, TILE_METERS + half];
+          const water = flow === 'water';
+          this.pushStrip(
+            a.x,
+            a.z,
+            strip,
+            water
+              ? mains
+                ? this.mainWater
+                : this.pipeWater
+              : mains
+                ? this.mainSewer
+                : this.pipeSewer,
+            water ? waterRgb : sewerRgb,
+            water ? WATER_Y_OFFSET : SEWER_Y_OFFSET,
+          );
+        }
+      }
+    }
+  }
+
+  /** One strip, tile-local, as a conforming quad of the mesh in the colour. */
+  private pushStrip(
+    x: number,
+    z: number,
+    [x0, z0, x1, z1]: Strip,
+    mesh: FlowMesh,
+    rgb: readonly [number, number, number],
+    yOffset: number,
+  ): void {
+    const baseX = x * TILE_METERS;
+    const baseZ = z * TILE_METERS;
+    pushConformingQuad(
+      mesh.positions,
+      mesh.colors,
+      this.heightAt,
+      baseX + x0,
+      baseZ + z0,
+      baseX + x1,
+      baseZ + z1,
+      yOffset,
+      rgb,
+    );
   }
 
   /**
@@ -475,7 +569,7 @@ export class PipeOverlayRenderer {
     // A lead off a road off the grid is laid in world metres from the point of its main.
     const strip = lead.from
       ? leadStripFrom(lead.from, lead.x, lead.z, lead.dx, lead.dz, lead.intoLotM)
-      : leadStrip(lead.dx, lead.dz, lead.intoLotM);
+      : leadStrip(lead.dx, lead.dz, lead.intoLotM, lead.startM);
     this.pushFlows(
       lead.from ? 0 : lead.x,
       lead.from ? 0 : lead.z,

@@ -6,11 +6,12 @@ import {
   hasFootway,
   hasKerbs,
   parkingSides,
-  plainLaneCentres,
+  pieceAtOffset,
   presetProfileForTier,
   ROAD_PRESETS,
   withTurnPocket,
 } from '../shared/roadprofile';
+import { mainLinesOf } from '../shared/mainlines';
 import { RoadTier } from '../shared/types';
 import type { JunctionControl, MapData, RoadProfile } from '../shared/types';
 import { createGrid } from '../world/grid';
@@ -103,15 +104,22 @@ const spotOf = (p: SignPlacement): { x: number; z: number } => {
 
 const presets = ROAD_PRESETS.filter((s) => s.profile);
 
-describe('a manhole cover lies in the middle of one plain lane', () => {
+describe('a manhole cover lies over a sewer, inside one plain lane', () => {
   for (const spec of presets) {
-    it(`on tier ${spec.tier}: off every painted line, band and rail, in one lane along the run`, () => {
+    it(`on tier ${spec.tier}: off every painted line, band and rail, in a line over each sewer along the run`, () => {
       const profile = spec.profile!;
       const covers = computeManholePlacements(row(10, 0, 59, { tier: spec.tier, profile }));
       const plan = markingPlan(profile);
-      const lanes = plainLaneCentres(profile);
+      const sewers = mainLinesOf(profile)
+        .filter((l) => l.flow === 'sewer')
+        .map((l) => l.offset);
       for (const c of covers) {
-        expect(lanes.some((l) => Math.abs(l - c.lateral) < 1e-9)).toBe(true);
+        expect(sewers.some((s) => Math.abs(s - c.lateral) < 1e-9)).toBe(true);
+        // The whole cover lies inside one plain travel lane.
+        const lane = pieceAtOffset(profile, c.lateral);
+        expect(lane?.kind).toBe('travel');
+        expect(pieceAtOffset(profile, c.lateral - COVER_RADIUS_M)).toBe(lane);
+        expect(pieceAtOffset(profile, c.lateral + COVER_RADIUS_M)).toBe(lane);
         for (const line of [...plan.solid, ...plan.dashed]) {
           expect(Math.abs(line.at - c.lateral)).toBeGreaterThanOrEqual(
             COVER_RADIUS_M + PAINT_HALF_WIDTH_M,
@@ -127,7 +135,7 @@ describe('a manhole cover lies in the middle of one plain lane', () => {
           expect(c.lateral + COVER_RADIUS_M <= from || c.lateral - COVER_RADIUS_M >= to).toBe(true);
         }
       }
-      expect(new Set(covers.map((c) => c.lateral)).size).toBeLessThanOrEqual(1);
+      expect(new Set(covers.map((c) => c.lateral)).size).toBeLessThanOrEqual(sewers.length);
     });
   }
 
@@ -165,9 +173,8 @@ describe('a manhole cover lies in the middle of one plain lane', () => {
     };
     const covers = computeManholePlacements(row(10, 0, 59, { profile: lanes }));
     expect(covers.length).toBeGreaterThan(0);
-    // The first plain travel lane from the low side: past the bike and bus lanes.
-    for (const c of covers) expect(c.lateral).toBeCloseTo(plainLaneCentres(lanes)[0]!, 9);
-    expect(plainLaneCentres(lanes)[0]!).toBeGreaterThan(-3.75 - 1.875 - 3.75 / 2 + 3.75);
+    // Over the sewer, which lies in a travel lane here: never in the bike or the bus lane.
+    for (const c of covers) expect(pieceAtOffset(lanes, c.lateral)?.kind).toBe('travel');
     const pocket = withTurnPocket(presetProfileForTier(RoadTier.TwoLane), 1);
     if (pocket) {
       expect(computeManholePlacements(row(10, 0, 59, { profile: pocket }))).toEqual([]);

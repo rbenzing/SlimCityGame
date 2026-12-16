@@ -896,6 +896,43 @@ export function plainLaneCentres(profile: RoadProfile): number[] {
   return out;
 }
 
+/**
+ * Metres from the carriageway's centre line to the middle of each travel lane,
+ * low side first: tram-carrying lanes and turn bays included; a bus lane, a
+ * bike lane, a parking lane and a tram reservation are not travel lanes.
+ */
+export function travelLaneCentres(profile: RoadProfile): number[] {
+  const centres = pieceCentres(profile);
+  const out: number[] = [];
+  profile.pieces.forEach((piece, i) => {
+    const at = centres[i];
+    if (piece.kind === 'travel' && at != null) out.push(at);
+  });
+  return out;
+}
+
+/** How many travel lanes a cross-section has, both directions summed; a piece for both ways is two. */
+export function travelLaneCount(profile: RoadProfile): number {
+  return profile.pieces.reduce(
+    (n, p) => (p.kind === 'travel' ? n + ((p.flow ?? 'both') === 'both' ? 2 : 1) : n),
+    0,
+  );
+}
+
+/**
+ * The carriageway piece lying `offset` metres from its centre line (low side
+ * negative), or null where the offset is off the carriageway.
+ */
+export function pieceAtOffset(profile: RoadProfile, offset: number): LanePiece | null {
+  let from = -carriagewayHalfWidthOf(profile);
+  for (const piece of profile.pieces) {
+    if (!CARRIAGEWAY_KINDS.has(piece.kind)) continue;
+    if (offset >= from && offset < from + piece.width) return piece;
+    from += piece.width;
+  }
+  return null;
+}
+
 function pieceCentres(profile: RoadProfile): (number | null)[] {
   let offset = -carriagewayHalfWidthOf(profile);
   return profile.pieces.map((piece) => {

@@ -53,6 +53,7 @@ import {
   VEHICLE_STRIDE,
   VehicleKind,
   ZoneType,
+  corridorHalfOf,
   flowDirection,
   isFrontageTier,
   isRailTier,
@@ -69,7 +70,10 @@ import {
   kerbWidthOf,
   presetProfileForTier,
   profilesEqual,
+  reversedInWorld,
 } from './shared/roadprofile';
+import { mainLinesOf, pairMiddleToward, type MainLine } from './shared/mainlines';
+import { corridorPartnerTile } from './shared/corridor';
 import { laneMovementsFor, pocketLaneMovements } from './shared/approach';
 import catalogData from './data/catalog.json';
 import roadsData from './data/roads.json';
@@ -219,7 +223,12 @@ import {
   type Roadside,
   type Spot,
 } from './render/roadsidespace';
-import { PipeOverlayRenderer, type PipeConnection, type PipeLead } from './render/pipes';
+import {
+  PipeOverlayRenderer,
+  type MainTile,
+  type PipeConnection,
+  type PipeLead,
+} from './render/pipes';
 import { CableOverlayRenderer } from './render/cables';
 import { UndergroundView } from './render/underground';
 import {
@@ -2143,12 +2152,43 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
    * street into its lot, and the water buildings' risers.
    */
   const pipeSystemView = (): Parameters<typeof pipes.rebuild>[0] => {
-    const mains: TilePoint[] = [];
+    // Where a grid street's lines lie depends on its cross-section, the half of a corridor it is and
+    // the way it runs, so they are worked out once for each kind of tile.
+    const linesByKind = new Map<string, readonly MainLine[]>();
+    const linesAt = (x: number, z: number): readonly MainLine[] => {
+      const i = z * clientGrid.size + x;
+      const stored = clientGrid.roadFlow[i] ?? 0;
+      const half = corridorHalfOf(stored);
+      const key = `${clientGrid.roadProfile[i] ?? 0}|${clientGrid.roadTier[i] ?? 0}|${half}|${reversedInWorld(stored)}`;
+      let lines = linesByKind.get(key);
+      if (!lines) {
+        const profile =
+          clientGrid.ownProfileAt(x, z) ??
+          presetProfileForTier((clientGrid.roadTier[i] ?? RoadTier.TwoLane) as RoadTier);
+        lines = mainLinesOf(profile, half);
+        linesByKind.set(key, lines);
+      }
+      return lines;
+    };
+    const flowAt = (x: number, z: number): number =>
+      inBounds(x, z) ? (clientGrid.roadFlow[z * clientGrid.size + x] ?? 0) : 0;
+    const profileIdAt = (x: number, z: number): number =>
+      inBounds(x, z) ? (clientGrid.roadProfile[z * clientGrid.size + x] ?? 0) : 0;
+    const mains: MainTile[] = [];
     for (let z = 0; z < clientGrid.size; z++) {
-      for (let x = 0; x < clientGrid.size; x++) if (gridMainAt(x, z)) mains.push({ x, z });
+      for (let x = 0; x < clientGrid.size; x++) {
+        if (!gridMainAt(x, z)) continue;
+        const partner = corridorPartnerTile(x, z, flowAt, profileIdAt);
+        mains.push({
+          x,
+          z,
+          lines: linesAt(x, z),
+          ...(partner ? { partner: { dx: partner.x - x, dz: partner.z - z } } : {}),
+        });
+      }
     }
     const cells = roadCellsNow();
-    const freeMains = cells ? freeMainRuns(cells) : [];
+    const freeMains = cells ? freeMainRuns(cells, (id) => clientGrid.profileById(id)) : [];
     // A lead off a road off the grid leaves its main where the main passes the road tile's middle.
     const leadFrom = (tx: number, tz: number): MPoint | undefined =>
       !gridMainAt(tx, tz) && freeMainAt(tx, tz)
@@ -2206,6 +2246,13 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
       const intoLotM = b.frame
         ? undefined
         : frontWallSetbackM(entry, b.x, b.z, edge.side, roadAt, street, b.rotation, kerb);
+      // The lead leaves the pair nearer the lot: the road's middle where it carries one pair.
+      const startM = gridMainAt(edge.roadTileX, edge.roadTileZ)
+        ? pairMiddleToward(
+            linesAt(edge.roadTileX, edge.roadTileZ),
+            step[0]! + step[1]! > 0 ? 1 : -1,
+          )
+        : 0;
       leads.push({
         x: edge.roadTileX,
         z: edge.roadTileZ,
@@ -2213,6 +2260,7 @@ async function startGame(session: Extract<AppSession, { screen: 'playing' }>): P
         dz: step[1]!,
         intoLotM,
         from: leadFrom(edge.roadTileX, edge.roadTileZ),
+        startM,
       });
     }
     return {

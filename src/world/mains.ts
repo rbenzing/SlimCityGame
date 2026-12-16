@@ -6,15 +6,21 @@
  */
 import { inBounds } from '../shared/constants';
 import type { MPoint } from '../shared/roadgeom';
-import { NARROW_MAIN_LINES, type MainFlow } from '../shared/mainlines';
-import { tierCarriesWater } from '../shared/roadprofile';
+import { mainLinesOf, type MainFlow } from '../shared/mainlines';
+import { presetProfileForTier, tierCarriesWater } from '../shared/roadprofile';
 import { isStreetTier } from '../shared/types';
+import type { RoadProfile, RoadTier } from '../shared/types';
 import { cellCarriesWater, freeRoadCarriesWater, type RoadCells } from './roadnet';
 
-/** One buried line under a road off the grid: its flow and its course, world metres. */
+/**
+ * One buried line under a road off the grid: its flow and its course, world
+ * metres, and the pair it belongs to (the water line and the sewer beside it
+ * share a number).
+ */
 export interface MainRun {
   flow: MainFlow;
   points: MPoint[];
+  pair: number;
 }
 
 /** The longest a miter may stretch a line's offset at a sharp vertex, as a multiple of that offset. */
@@ -93,47 +99,47 @@ export function closestPointOn(points: readonly MPoint[], p: MPoint): MPoint {
 }
 
 /**
- * The middle of the pair of mains nearest `p`: between the point of a water
- * line nearest it and the point of a sewer nearest it, or undefined where there
- * is no run of either.
+ * The middle of the pair of mains nearest `p`: between the nearest points of
+ * that pair's water line and its sewer, or undefined where there is no run.
  */
 export function mainPairNear(runs: readonly MainRun[], p: MPoint): MPoint | undefined {
-  const nearest = (flow: MainFlow): MPoint | undefined => {
-    let best: MPoint | undefined;
-    let bestD = Infinity;
-    for (const run of runs) {
-      if (run.flow !== flow) continue;
-      const q = closestPointOn(run.points, p);
-      const dist = Math.hypot(p.x - q.x, p.z - q.z);
-      if (dist < bestD) {
-        bestD = dist;
-        best = q;
-      }
-    }
-    return best;
-  };
-  const water = nearest('water');
-  const sewer = nearest('sewer');
+  const nearest = new Map<number, { dist: number; water?: MPoint; sewer?: MPoint }>();
+  for (const run of runs) {
+    const q = closestPointOn(run.points, p);
+    const entry = nearest.get(run.pair) ?? { dist: Infinity };
+    entry[run.flow] = q;
+    entry.dist = Math.min(entry.dist, Math.hypot(p.x - q.x, p.z - q.z));
+    nearest.set(run.pair, entry);
+  }
+  let best: { dist: number; water?: MPoint; sewer?: MPoint } | undefined;
+  for (const entry of nearest.values()) if (!best || entry.dist < best.dist) best = entry;
+  if (!best) return undefined;
+  const { water, sewer } = best;
   if (!water || !sewer) return water ?? sewer;
   return { x: (water.x + sewer.x) / 2, z: (water.z + sewer.z) / 2 };
 }
 
 /**
  * Every main under a road off the grid whose tier carries water: for each
- * segment, a water line and a sewer, offset from the segment's own centre line. A line keeps to one side of the road end to end: the side the
+ * segment, the lines its cross-section calls for, offset from the segment's own
+ * centre line. A line keeps to one side of the road end to end: the side the
  * segment's chord leans toward east and south is the high one.
  */
-export function freeMainRuns(cells: RoadCells): MainRun[] {
+export function freeMainRuns(
+  cells: RoadCells,
+  profileOf: (id: number) => RoadProfile | null,
+): MainRun[] {
   const keys = 2 * cells.size * cells.size;
-  const bySegment = new Map<number, MPoint[]>();
+  const bySegment = new Map<number, { cell: number; points: MPoint[] }>();
   for (let i = 0; i < cells.freeSeg.length; i++) {
     const seg = cells.freeSeg[i]!;
     if (seg < 0 || !cellCarriesWater(cells, keys + i)) continue;
-    let points = bySegment.get(seg);
-    if (!points) {
-      points = [];
-      bySegment.set(seg, points);
+    let entry = bySegment.get(seg);
+    if (!entry) {
+      entry = { cell: keys + i, points: [] };
+      bySegment.set(seg, entry);
     }
+    const points = entry.points;
     const shape = cells.freeShape[i]!;
     for (let k = 0; k + 1 < shape.length; k += 2) {
       const p = { x: shape[k]!, z: shape[k + 1]! };
@@ -142,8 +148,11 @@ export function freeMainRuns(cells: RoadCells): MainRun[] {
     }
   }
   const runs: MainRun[] = [];
-  for (const points of bySegment.values()) {
+  let pairs = 0;
+  for (const { cell, points } of bySegment.values()) {
     if (points.length < 2) continue;
+    const profile =
+      profileOf(cells.profile[cell] ?? 0) ?? presetProfileForTier(cells.tier[cell] as RoadTier);
     const first = points[0]!;
     const last = points[points.length - 1]!;
     const dx = last.x - first.x;
@@ -151,9 +160,16 @@ export function freeMainRuns(cells: RoadCells): MainRun[] {
     // A line is offset along the normal (-dz, dx); the high side is the one leaning east and south.
     const lean = dx - dz;
     const side = lean > 0 || (lean === 0 && dz < 0) ? 1 : -1;
-    for (const line of NARROW_MAIN_LINES) {
-      runs.push({ flow: line.flow, points: offsetPolyline(points, line.offset * side) });
-    }
+    // Lines come low offset first, a water line and its sewer to a pair; each pair's own number.
+    const lines = mainLinesOf(profile);
+    lines.forEach((line, i) => {
+      runs.push({
+        flow: line.flow,
+        points: offsetPolyline(points, line.offset * side),
+        pair: pairs + Math.floor(i / 2),
+      });
+    });
+    pairs += Math.ceil(lines.length / 2);
   }
   return runs;
 }

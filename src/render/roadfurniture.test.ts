@@ -35,10 +35,11 @@ import {
   composeProfile,
   corridorHalfProfile,
   NO_EDITS,
-  plainLaneCentres,
+  pieceAtOffset,
   presetProfileForTier,
   withTurnPocket,
 } from '../shared/roadprofile';
+import { MAIN_PAIR_OFFSET_M, mainLinesOf } from '../shared/mainlines';
 import { TILE_METERS } from '../shared/constants';
 
 const flatHeightAt = (): number => 0;
@@ -265,15 +266,61 @@ describe('road-furniture placement (pure)', () => {
     }
   });
 
-  it('lays every cover in the middle of one plain lane of its road, in a line down the run', () => {
+  it('lays every cover over a sewer of its road, in a plain lane, in a line down the run', () => {
     for (const tier of PAVED_TIERS) {
+      const profile = presetProfileForTier(tier);
+      const sewers = mainLinesOf(profile)
+        .filter((l) => l.flow === 'sewer')
+        .map((l) => l.offset);
       const manholes = computeManholePlacements(strip(0, 0, 40, 'ew', tier));
-      // A road with a raised median carries none; every other paved road gets
-      // a line of them, all in the same lane.
-      const lanes = plainLaneCentres(presetProfileForTier(tier));
-      expect(new Set(manholes.map((m) => m.lateral)).size).toBeLessThanOrEqual(1);
-      for (const m of manholes) expect(lanes).toContain(m.lateral);
+      // One line of covers over each sewer the road has, in lines that never wander.
+      expect(new Set(manholes.map((m) => m.lateral)).size).toBeLessThanOrEqual(sewers.length);
+      for (const m of manholes) {
+        expect(sewers).toContain(m.lateral);
+        const lane = pieceAtOffset(profile, m.lateral - carriagewayShiftOf(profile));
+        expect(lane?.kind).toBe('travel');
+        expect(lane?.tram).not.toBe(true);
+        expect(lane?.bay).not.toBe(true);
+      }
     }
+  });
+
+  it('lays one line of covers down the middle of a narrow road and a line over each side’s sewer on a wide one', () => {
+    // Row 1: on row 0 every cover tile of a one-way road carries a lane arrow.
+    const lines = (tier: RoadTier): number[] =>
+      [
+        ...new Set(computeManholePlacements(strip(1, 0, 80, 'ew', tier)).map((m) => m.lateral)),
+      ].sort((a, b) => a - b);
+    expect(lines(RoadTier.TwoLane)).toEqual([MAIN_PAIR_OFFSET_M]);
+    expect(lines(RoadTier.OneWay)).toEqual([MAIN_PAIR_OFFSET_M]);
+    for (const tier of [RoadTier.Avenue, RoadTier.FourLane]) {
+      const both = lines(tier);
+      expect(both).toHaveLength(2);
+      expect(both[0]).toBeCloseTo(-both[1]!, 9);
+      // Each well clear of the road's middle, and so of any median.
+      expect(both[1]).toBeGreaterThan(4);
+    }
+  });
+
+  it('lays a corridor half’s covers over its outer sewer only, none on the edge the halves share', () => {
+    const whole = composeProfile(presetProfileForTier(RoadTier.Avenue), { ...NO_EDITS, lanes: 3 });
+    const half = (which: 'left' | 'right', z: number): FurnitureRoadTile[] =>
+      Array.from({ length: 60 }, (_, i) => ({
+        x: i,
+        z,
+        tier: RoadTier.Avenue,
+        profile: corridorHalfProfile(whole, which),
+        flow: storedFlow(RoadFlow.East, which),
+      }));
+    const lowHalf = computeManholePlacements(half('left', 10));
+    const highHalf = computeManholePlacements(half('right', 11));
+    expect(lowHalf.length).toBeGreaterThan(0);
+    expect(highHalf.length).toBeGreaterThan(0);
+    expect(new Set(lowHalf.map((m) => m.lateral)).size).toBe(1);
+    expect(new Set(highHalf.map((m) => m.lateral)).size).toBe(1);
+    // The low half's cover lies on its low side, the high half's on its high side.
+    expect(lowHalf[0]!.lateral).toBeLessThan(0);
+    expect(highHalf[0]!.lateral).toBeGreaterThan(0);
   });
 
   it('spaces covers a sewer run apart, not one on every few tiles', () => {
@@ -1118,10 +1165,11 @@ describe('a sewer cover sits ON the road, not under it', () => {
     for (const tier of [RoadTier.TwoLane, RoadTier.Alley, RoadTier.FourLane]) {
       expect(computeManholePlacements(run(tier)).length, `tier ${tier}`).toBeGreaterThan(0);
     }
-    // The avenue's median is where the centreline would be. Its sewer runs
-    // under one carriageway rather than under the planting, and rather than
-    // guess which, it carries no covers.
-    expect(computeManholePlacements(run(RoadTier.Avenue))).toEqual([]);
+    // The avenue's median is where the centreline would be, so its sewers run
+    // under its two outer lanes and it carries covers there, none on the planting.
+    const avenue = computeManholePlacements(run(RoadTier.Avenue));
+    expect(avenue.length).toBeGreaterThan(0);
+    expect(avenue.every((m) => Math.abs(m.lateral) > 5)).toBe(true);
     expect(computeManholePlacements(run(RoadTier.Gravel))).toEqual([]);
     expect(computeManholePlacements(run(RoadTier.RailTrack))).toEqual([]);
   });
@@ -1525,14 +1573,18 @@ describe('an undivided arterial laid across two tiles is furnished as the one ro
     }
   });
 
-  it('lays each half’s covers in the middle of its own first lane, never on the edge they share', () => {
+  it('lays each half’s covers over its own outer sewer, never on the edge they share', () => {
     const covers = computeManholePlacements(corridor());
     expect(covers.length).toBeGreaterThan(0);
     for (const c of covers) {
-      const half = corridorHalfProfile(arterial, c.z === 4 ? 'left' : 'right');
+      const side = c.z === 4 ? 'left' : 'right';
+      const half = corridorHalfProfile(arterial, side);
+      const sewer = mainLinesOf(half, side).find((l) => l.flow === 'sewer')!.offset;
       expect(c.axis).toBe('z');
-      expect(c.lateral).toBeCloseTo(plainLaneCentres(half)[0]! + carriagewayShiftOf(half), 6);
-      expect(Math.abs(c.lateral)).toBeLessThan(TILE_METERS / 2 - 1);
+      expect(c.lateral).toBeCloseTo(sewer, 6);
+      // Well clear of the shared edge: the low half's lies on the tile's high side, the high half's on its low.
+      const shared = (side === 'left' ? 1 : -1) * (TILE_METERS / 2);
+      expect(Math.abs(c.lateral - shared)).toBeGreaterThan(3);
     }
     for (const z of [4, 5]) {
       expect(new Set(covers.filter((c) => c.z === z).map((c) => c.lateral)).size).toBe(1);

@@ -37,9 +37,12 @@ const offLine = (p: P, a: P, b: P): number =>
 const A = { x: 1010, z: 1010 };
 const B = { x: 1190, z: 1090 };
 
+/** Roads here are presets: a profile id names nothing the table must resolve. */
+const noProfiles = (): null => null;
+
 describe('the mains under a road off the grid', () => {
   it('run along a straight road at its own angle, a water main and a sewer a pair apart', () => {
-    const runs = freeMainRuns(lay(RoadTier.TwoLane, A, B));
+    const runs = freeMainRuns(lay(RoadTier.TwoLane, A, B), noProfiles);
     expect(runs.map((r) => r.flow).sort()).toEqual(['sewer', 'water']);
     for (const run of runs) {
       for (const p of run.points) {
@@ -59,7 +62,7 @@ describe('the mains under a road off the grid', () => {
 
   it('follow a curve through its arc rather than the tiles it crosses', () => {
     const control = { x: 1190, z: 1010 };
-    const runs = freeMainRuns(lay(RoadTier.TwoLane, A, B, control));
+    const runs = freeMainRuns(lay(RoadTier.TwoLane, A, B, control), noProfiles);
     expect(runs).toHaveLength(2);
     // The arc: a quadratic Bezier, sampled finely.
     const arc: P[] = Array.from({ length: 400 }, (_, i) => {
@@ -82,9 +85,27 @@ describe('the mains under a road off the grid', () => {
     }
   });
 
+  it('run a pair under each outermost lane of a wide road, and none down its middle', () => {
+    for (const tier of [RoadTier.Avenue, RoadTier.FourLane]) {
+      const runs = freeMainRuns(lay(tier, A, B), noProfiles);
+      expect(runs.map((r) => r.flow)).toEqual(['water', 'sewer', 'sewer', 'water']);
+      expect(new Set(runs.map((r) => r.pair)).size).toBe(2);
+      const off = runs.map((r) => offLine(r.points[3]!, A, B));
+      // The lines cluster in two pairs, one on each side, a lane's width or more from the middle.
+      expect(Math.min(...off)).toBeGreaterThan(4);
+      const sides = runs.map((r) => {
+        const p = r.points[3]!;
+        return Math.sign((B.x - A.x) * (p.z - A.z) - (B.z - A.z) * (p.x - A.x));
+      });
+      expect(sides).toEqual([1, 1, -1, -1].map((s) => s * sides[0]!));
+      // A pair's two lines lie a pair apart.
+      expect(Math.abs(off[0]! - off[1]!)).toBeCloseTo(2 * MAIN_PAIR_OFFSET_M, 3);
+    }
+  });
+
   it('are laid for no road whose tier carries no water: dirt, motorway, ramp', () => {
     for (const tier of [RoadTier.Gravel, RoadTier.Highway, RoadTier.Ramp]) {
-      expect(freeMainRuns(lay(tier, A, B))).toEqual([]);
+      expect(freeMainRuns(lay(tier, A, B), noProfiles)).toEqual([]);
     }
   });
 
@@ -128,10 +149,24 @@ describe('offsetPolyline', () => {
 
 describe('mainPairNear', () => {
   it('is the middle between the nearest water line and sewer, and nothing where there is no run', () => {
-    const runs = freeMainRuns(lay(RoadTier.TwoLane, A, B));
+    const runs = freeMainRuns(lay(RoadTier.TwoLane, A, B), noProfiles);
     const mid = { x: (A.x + B.x) / 2, z: (A.z + B.z) / 2 };
     const pair = mainPairNear(runs, mid)!;
     expect(offLine(pair, A, B)).toBeLessThan(0.15);
     expect(mainPairNear([], mid)).toBeUndefined();
+  });
+
+  it('is the nearer side’s pair on a wide road, never a water line from one side and a sewer from the other', () => {
+    const runs = freeMainRuns(lay(RoadTier.Avenue, A, B), noProfiles);
+    const mid = { x: (A.x + B.x) / 2, z: (A.z + B.z) / 2 };
+    // A point on the south-east side of the road, level with the middle.
+    const side = { x: mid.x + 9 * (80 / 197), z: mid.z - 9 * (180 / 197) };
+    const south = { x: mid.x - 9 * (80 / 197), z: mid.z + 9 * (180 / 197) };
+    for (const p of [side, south]) {
+      const pair = mainPairNear(runs, p)!;
+      // The pair's middle is the lane's middle, 6.225 m from the road's, on the point's own side.
+      expect(offLine(pair, A, B)).toBeCloseTo(6.225, 1);
+      expect(Math.hypot(pair.x - p.x, pair.z - p.z)).toBeLessThan(3.5);
+    }
   });
 });
