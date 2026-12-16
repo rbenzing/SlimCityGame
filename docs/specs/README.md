@@ -43,3 +43,4 @@ One spec a built feature, card first; the template is [_template.md](_template.m
 | [water-surface.md](water-surface.md) | Which water is ocean, lake or river, the waves and current each carries, the light in it, and the height a boat reads |
 | [change-cost.md](change-cost.md) | What the page may do when a snapshot arrives or one thing is placed: meshes kept, work sized by the change, the 33 ms target |
 | [frame-cost.md](frame-cost.md) | The frame-time target for a city of 5,000 on the card a browser picks, where a frame goes, and the cuts proposed |
+| [frame-cost-overview.md](frame-cost-overview.md) | The overview view family by family on each card, and every cut measured after slice 2, kept or dropped |

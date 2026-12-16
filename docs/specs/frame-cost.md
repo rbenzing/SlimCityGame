@@ -191,48 +191,7 @@ BatchedMesh is ruled out: on WebGPU it issues one draw for each instance.
 
 ## Where the overview goes
 
-5,023 standing, settled, sim paused, integrated card, after house pools by shape. The overview is 32.1 ms a frame, 31.0 of it the page's render call and 23.1 GPU, at 1,004 draws: bound by the page, not the card. Discrete-card ceilings are not measured yet. Tables and re-run: `tools/probes/framecost/README.md` "Slice 3".
-
-| Hidden | Frame freed | GPU freed | Draws |
-| ------ | ----------- | --------- | ----- |
-| Lot surfaces | 7.6 ms | 7.5 ms | 107 |
-| Roads | 5.8 | 5.8 | 107 |
-| Building bodies, kit and house parts | 5.2 | 2.8 | 308 |
-| The vehicles group (read again: 0.0 to 0.7) | 4.3 | 0 | 4 |
-| Water | 4.0 | −2.3 | 2 |
-| Cars on lots and drives | 3.2 | 3.5 | 65 |
-
-- **Draws do not price the frame.** 185 body draws free 0.5 ms, where 107 lot-surface draws free 7.6.
-- **The vehicles group's 4.3 ms does not reproduce.** Read with the base and the hidden case alternating (`--exact`), hiding it frees −0.2 to 0.7 ms, inside the spread, and no member alone moves the frame; the page's script outside the render call is 0.6 ms whatever is hidden. The first read shared a page with cases that demote the post pass. Pairs of cases are read alternating from now on (`tools/probes/framecost/README.md` "Slice 3b").
-- **The render call.** Shadow pass 5.4 ms, `setPipeline` 4.9 ms (under 1% up close), projecting objects 2.7, `updateMatrixWorld` 1.9, `writeBuffer` 1.7, sorting under 1%.
-
-Slice 3a, measured on both cards, 3 runs; frame ms before and after. Re-run and tables: `tools/probes/framecost/README.md` "Slice 3a".
-
-| Step | Integrated overview | Integrated oblique | Discrete overview | Discrete oblique | Kept |
-| ---- | ------------------- | ------------------ | ----------------- | ---------------- | ---- |
-| Vehicle meshes off the uniform path `[R-render-061]` | 32.0 to 31.8 | 16.7 to 16.5 | 15.0 to 14.3 | 9.8 to 9.3 | yes |
-| Static meshes skip their world-matrix update | 31.8 to 31.5 | 16.5 to 16.6 | 14.3 to 15.1 | 9.3 to 9.5 | no |
-
-- **Vehicle meshes.** The 3 traffic and 6 service-vehicle meshes held exactly 1,024 slots, so three rewrote them on every draw of every pass with the sim paused: 1.21 MB a frame, now 0.07.
-- **Static meshes.** `updateMatrixWorld` did not fall (three still walks every object) and the discrete card rose.
-- **Pipeline switches.** 295 `setPipeline` calls over 123 pipelines in the overview's main pass, 107 over 79 in its shadow pass, under 0.3 ms in all since the vehicle meshes left the uniform path: a sort has nothing to win.
-
-Slice 3c, lot surfaces and roads `[R-render-063]`. Their cost was their triangles: every lot and road surface was cut in 2 m cells (`CONFORM_MAX_CELL_M`) on ground that is two planes a tile. Laid one piece a terrain tile where the ground is flat, lots fall from 4.38 to 1.34 million triangles and roads from 3.28 to 0.58. A depth bias of 3 units, no slope term (`GROUND_DEPTH_BIAS`, `src/render/nightlook.ts`), first ended the lawn stripes of the overview, where a pad 0.08 m over the terrain tied with it; a slope term buried the houses.
-
-| View | Integrated frame | Integrated GPU | Discrete frame | Discrete GPU |
-| ---- | ---------------- | -------------- | -------------- | ------------ |
-| Overview | 32.3 to 22.3 | 23.8 to 12.4 | 17.4 to 17.4 | 8.3 to 5.6 |
-| Oblique | 16.9 to 15.1 | 8.0 to 6.3 | 11.2 to 12.0 | 4.0 to 3.6 |
-
-The discrete card is bound by the page and moves within its spread of about 1 ms. Against the bias alone the close frames differ by 36 to 415 edge pixels and the overview by 1.2%, none of it visible.
-
-Slice 4, measured only on a loaded machine: frames spread 2 ms or more, counts exact (the same README, "Slice 4").
-
-- **Bound by the page:** integrated overview 21 to 24 ms, 13 of it GPU. No function is hot: three walks about 1,000 draws, 5.6 ms of it the shadow pass.- **Cars and trees in one pool a kind is slower:** 834 draws for 1,004 but 21.3 M triangles for 12.4 M; the oblique rises 15.8 to 22.7 ms.
-- **Not measured:** fewer, larger static meshes; small casters out of the shadow pass.
-
-Slice 3d, measured and not kept: drawing that ground from shared vertices stores 45% fewer lot and 33% fewer road vertices, 65 MB less, but draws as many, and the integrated frame did not fall (`tools/probes/framecost/README.md` "Slice 3d").
-- **What would show:** the post pass off frees 6.1 ms of the page and costs 1.8 ms of GPU, and water and night bloom lose their look; antialiasing off frees 4.0 ms.
+The overview, family by family, and every cut measured after slice 2, kept or dropped: [frame-cost-overview.md](frame-cost-overview.md).
 
 ## What was measured wrong before
 
