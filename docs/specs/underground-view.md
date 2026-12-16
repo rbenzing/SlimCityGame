@@ -89,7 +89,13 @@ Opacity is a material property, so the no-custom-shaders rule holds. Lot and roa
 
 Every carrier of water, drawn as what it is.
 
-- **Street mains.** Under every street that carries water, a muted run of pipe down the road's centre: the system the town got for free.
+- **Street mains.** Under every street that carries water, a muted run of pipe: the system the town got for free `[R-world-075]`. A road off the grid carries its mains along its own line or arc, as a grid street does along its tiles.
+
+  | Road | Mains |
+  | ---- | ----- |
+  | Up to three travel lanes (two-lane, one-way, alley, bus, bike, tram street) | One pair, water beside sewer, down the middle |
+  | Four or more (avenue, four-lane road, a wider custom profile, a corridor across its two halves) | One pair along each side, under the outermost travel lane |
+  | Dirt road, highway, ramp, rail | None `[R-services-006]` |
 - **Laid pipes.** The player's own runs, brighter than the mains, since they are the part the player is responsible for.
 - **Service connections.** From each building on the mains, a short lead from the main to the building's lot, so a served building visibly hangs off the network and an unserved one does not.
 - **Risers.** A tower, a pumping station, a drain and a works each show a riser, the point where the buried system comes up into the building and the one place a pipe can be joined to it. Each kit gains one, drawn only underground, at the footprint tile the network reaches through.
