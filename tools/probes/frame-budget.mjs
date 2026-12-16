@@ -40,6 +40,9 @@
  *   --drift-cases a,b  the switches `--drift` puts on and back (default the four above);
  *   --case-pixels dir  with `--ablate`: each `--cases` case's frame against base in each view (clouds out, wave clock held; base shot twice), PNGs in dir and pixels-name.json: pixels differing, differing by over 16, the largest 8-connected patch;
  *                  cases `cast-off-<props|roadfurniture|cars|houseparts|kitparts|trees|small>` (or `cast-off-fam+fam`) stop those meshes casting into the sun's shadow map;
+ *   --close-pixels  with `--case-pixels`: also the close civic block and close mid-rise street (the `--close-shots` views; `--views` names them 6-close-civic, 7-close-midrise);
+ *   --phase t      the day phase every daylight view is read at (default 0.5 noon; 0.3 morning and 0.7 evening put the sun 18 degrees up); use a separate out directory per phase;
+ *   --sweep d1,d2  adds the default oblique at each camera distance in metres as a view named 8-sweep-<d> (read by `--views`);
  *   --no-timing    with `--ablate`: skip the timed table (the settle, `--case-pixels` and `--drift` still run);
  *   --exact        run `--cases` in the order given, base only where named; `--case-wait ms` waits that long after a case's switch (default 700; a shadow change recompiles for seconds);
  *   --tag name     names the files written to the out directory (ablate-name.json / .md);
@@ -189,6 +192,8 @@ const flagValues = new Set([
   '--case-pixels',
   '--bias-sweep',
   '--case-wait',
+  '--phase',
+  '--sweep',
 ]);
 const base =
   args.find((a, i) => !a.startsWith('--') && !flagValues.has(args[i - 1] ?? '')) ??
@@ -236,6 +241,9 @@ const SIM_RUNS = Number(flag('sim-runs', 3));
 const HOLD_SECONDS = Number(flag('hold-seconds', 120));
 const ONLY_CASES = flag('cases', undefined)?.split(',');
 const ONLY_VIEWS = flag('views', undefined)?.split(',');
+/** The day phase every daylight view is read at (0.5 noon; 0.3 and 0.7 a sun 18 degrees up in the morning and the evening). */
+const CLOSE_PIXELS = args.includes('--close-pixels');
+const DAY_PHASE = Number(flag('phase', 0.5));
 const WARMUP = 30;
 mkdirSync(out, { recursive: true });
 
@@ -907,6 +915,18 @@ try {
         ]
       : []),
   ];
+  // `--sweep d1,d2` adds the default oblique again at each of those camera distances (metres), named 8-sweep-<d>.
+  for (const d of (flag('sweep', '') || '').split(',').filter(Boolean).map(Number))
+    VIEWS.push({
+      name: `8-sweep-${d}`,
+      label: `default oblique at ${d} m`,
+      tx: down.x0,
+      tz: zMid,
+      distance: d,
+      yaw: 0,
+      pitch: 0.7,
+      night: false,
+    });
   result.views = VIEWS.map(({ name, label, tx, tz, distance }) => ({
     name,
     label,
@@ -1017,7 +1037,7 @@ try {
   const readViews = async (tag) => {
     const rows = [];
     for (const v of VIEWS) {
-      await setPhase(v.night ? 0.96 : 0.5);
+      await setPhase(v.night ? 0.96 : DAY_PHASE);
       await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
       await page.waitForTimeout(2500);
       await dismissToasts();
@@ -1461,7 +1481,7 @@ try {
   // Frame and render-call time every few seconds from the moment the build settles, in the oblique view: the work the renderers still owe a fresh city.
   if (ABLATE || CENSUS || PROFILE) {
     const v = VIEWS[1];
-    await setPhase(0.5);
+    await setPhase(DAY_PHASE);
     await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
     result.settle = [];
     const t0 = Date.now();
@@ -1838,35 +1858,36 @@ try {
   if (ABLATE || CENSUS || PROFILE || PIPES || CLOSE_SHOTS || flag('case-pixels', undefined))
     await page.waitForTimeout(20000);
 
+  // The probe views plus a close frame of the kit-heavy civic block and of a mid-rise street, at fixed cameras, for a byte comparison between builds.
+  const civic =
+    all.find((p) => p.catalogId === 'hospital') ?? all.find((p) => p.district === 'kit');
+  const midrise = standing.find((b) => byId.get(b.catalogId)?.kind === 'midrise');
+  const closeViews = [
+    ...VIEWS,
+    ...(civic
+      ? [{ name: '6-close-civic', tx: civic.x, tz: civic.z, distance: 110, yaw: 0.5, pitch: 0.6 }]
+      : []),
+    ...(midrise
+      ? [
+          {
+            name: '7-close-midrise',
+            tx: midrise.x,
+            tz: midrise.z,
+            distance: 70,
+            yaw: 0.4,
+            pitch: 0.35,
+          },
+        ]
+      : []),
+  ];
+
   if (CLOSE_SHOTS) {
-    // The probe views plus a close frame of the kit-heavy civic block and of a mid-rise street, at fixed cameras, for a byte comparison between builds.
-    const civic =
-      all.find((p) => p.catalogId === 'hospital') ?? all.find((p) => p.district === 'kit');
-    const midrise = standing.find((b) => byId.get(b.catalogId)?.kind === 'midrise');
-    const closeViews = [
-      ...VIEWS,
-      ...(civic
-        ? [{ name: '6-close-civic', tx: civic.x, tz: civic.z, distance: 110, yaw: 0.5, pitch: 0.6 }]
-        : []),
-      ...(midrise
-        ? [
-            {
-              name: '7-close-midrise',
-              tx: midrise.x,
-              tz: midrise.z,
-              distance: 70,
-              yaw: 0.4,
-              pitch: 0.35,
-            },
-          ]
-        : []),
-    ];
     mkdirSync(CLOSE_SHOTS, { recursive: true });
     // Clouds drift and waves run on the wall clock: a frame is only repeatable with the clouds out and the wave clock held.
     await hook('setFamilyHidden', 'clouds', true);
     await hook('pinWaterClock', 1);
     for (const v of closeViews) {
-      await setPhase(v.night ? 0.96 : 0.5);
+      await setPhase(v.night ? 0.96 : DAY_PHASE);
       await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
       await page.waitForTimeout(3000);
       await dismissToasts();
@@ -1898,7 +1919,7 @@ try {
       await hook('moveFamilyLast', ORDER_CHECK, true);
       mkdirSync(`${CLOSE_SHOTS}-last`, { recursive: true });
       for (const v of closeViews) {
-        await setPhase(v.night ? 0.96 : 0.5);
+        await setPhase(v.night ? 0.96 : DAY_PHASE);
         await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
         await page.waitForTimeout(3000);
         await dismissToasts();
@@ -1914,7 +1935,7 @@ try {
         await hook('regrowHousePools', reverse);
         mkdirSync(`${CLOSE_SHOTS}-${name}`, { recursive: true });
         for (const v of closeViews) {
-          await setPhase(v.night ? 0.96 : 0.5);
+          await setPhase(v.night ? 0.96 : DAY_PHASE);
           await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
           await page.waitForTimeout(3000);
           await dismissToasts();
@@ -2008,8 +2029,12 @@ try {
     await hook('setFamilyHidden', 'clouds', true);
     await hook('pinWaterClock', 1);
     const pixels = {};
-    for (const v of costViews) {
-      await setPhase(v.night ? 0.96 : 0.5);
+    // `--close-pixels` adds the close civic block and the close mid-rise street to the views read.
+    const pixelViews = CLOSE_PIXELS
+      ? closeViews.filter((v) => !ONLY_VIEWS || ONLY_VIEWS.includes(v.name))
+      : costViews;
+    for (const v of pixelViews) {
+      await setPhase(v.night ? 0.96 : DAY_PHASE);
       await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
       await page.waitForTimeout(3000);
       await dismissToasts();
@@ -2035,7 +2060,7 @@ try {
   if (DRIFT) {
     // The overview read again and again from the settled state, then after each switch is put back: whether a read depends on what was done before it.
     const v = VIEWS.find((x) => x.name === DRIFT);
-    await setPhase(v.night ? 0.96 : 0.5);
+    await setPhase(v.night ? 0.96 : DAY_PHASE);
     await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
     const reads = [];
     const read = async (label) => {
@@ -2082,7 +2107,7 @@ try {
     let seenErrors = errors.length;
     for (let run = 0; run < RUNS; run++) {
       for (const v of costViews) {
-        await setPhase(v.night ? 0.96 : 0.5);
+        await setPhase(v.night ? 0.96 : DAY_PHASE);
         await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
         await page.waitForTimeout(2500);
         await dismissToasts();
@@ -2164,7 +2189,7 @@ try {
   if (CENSUS) {
     const census = {};
     for (const v of costViews) {
-      await setPhase(v.night ? 0.96 : 0.5);
+      await setPhase(v.night ? 0.96 : DAY_PHASE);
       await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
       await page.waitForTimeout(2500);
       await dismissToasts();
@@ -2264,7 +2289,7 @@ try {
   if (PIPES) {
     const pipes = {};
     for (const v of costViews) {
-      await setPhase(v.night ? 0.96 : 0.5);
+      await setPhase(v.night ? 0.96 : DAY_PHASE);
       await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
       await page.waitForTimeout(3000);
       await dismissToasts();
@@ -2305,7 +2330,7 @@ try {
       };
       for (const h of hides) await hideHook(h, true);
       for (const v of costViews.filter((x) => profileViews.includes(x.name))) {
-        await setPhase(0.5);
+        await setPhase(DAY_PHASE);
         await camera(v.tx, v.tz, v.distance, v.yaw, v.pitch);
         await page.waitForTimeout(2500);
         await cdp.send('Profiler.start');
