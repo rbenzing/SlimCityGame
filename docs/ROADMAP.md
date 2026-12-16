@@ -42,10 +42,10 @@ again, update the figure here and nowhere else.
   page, `[R-architecture-018]`). No CI step runs the stall probe.
 - A road off the grid laid beside a powered street carried no power in a
   test rig; whether a player's does is not checked.
-- Water and sewage never cross between a corridor's two halves: a pipe to
-  one half leaves the other, and the homes along it, dry and unsewered
-  (`isSeparateRoad` in `src/world/roads.ts`). Underground, the mains of two
-  roads off the grid end at the node where they meet, unjoined.
+- Water and sewage never cross a corridor's two halves: a pipe to one
+  leaves the other and its homes dry and unsewered (`isSeparateRoad`,
+  `src/world/roads.ts`). Two roads off the grid end their mains, unjoined,
+  at the node they meet.
 - The slow test files build one world a case; the land-value and
   scatter-clearance files could share one a `describe`.
 - Growth, measured in a scripted town: a works levels only where it has
