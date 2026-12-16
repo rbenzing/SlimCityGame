@@ -30,7 +30,9 @@ import type { MPoint } from '../shared/roadgeom';
 import { offsetPolyline, type MainRun } from '../world/mains';
 import {
   PIPE_STRIP_WIDTH_M,
+  branchArms,
   carrierStrips,
+  type ArmLines,
   linkLines,
   sameLines,
   type Deep,
@@ -95,6 +97,18 @@ export interface MainTile extends TilePoint {
   /** The step to the other half of the corridor the tile is half of: the halves' mains do not join across their shared edge. */
   partner?: { dx: number; dz: number };
 }
+
+/** A carrier tile as the renderer works with it: its lines, and which arms end on a road crossing them. */
+interface CarrierTile {
+  x: number;
+  z: number;
+  lines: readonly MainLine[];
+  main: boolean;
+  partner?: { dx: number; dz: number };
+  branch?: Joins;
+}
+
+const tileKeyOf = (x: number, z: number): number => z * 65536 + x;
 
 /** A riser's run out to a carrier beyond its building's edge. */
 export interface PipeConnection {
@@ -303,11 +317,24 @@ export class PipeOverlayRenderer {
       f.positions = [];
       f.colors = [];
     }
-    for (const { x, z } of view.pipes) this.pushCarrier(view, x, z, this.pipeWater, this.pipeSewer);
-    for (const { x, z, lines, partner } of view.mains) {
-      this.pushCarrier(view, x, z, this.mainWater, this.mainSewer, lines, partner);
+    const tiles = new Map<number, CarrierTile>();
+    for (const t of view.pipes) {
+      tiles.set(tileKeyOf(t.x, t.z), { x: t.x, z: t.z, lines: NARROW_MAIN_LINES, main: false });
     }
-    this.pushLinks(view);
+    for (const t of view.mains) {
+      tiles.set(tileKeyOf(t.x, t.z), {
+        x: t.x,
+        z: t.z,
+        lines: t.lines ?? NARROW_MAIN_LINES,
+        main: true,
+        partner: t.partner,
+      });
+    }
+    for (const t of tiles.values()) {
+      if (t.main) this.pushCarrier(view, t, tiles, this.mainWater, this.mainSewer);
+      else this.pushCarrier(view, t, tiles, this.pipeWater, this.pipeSewer);
+    }
+    this.pushLinks(view, tiles);
     for (const run of view.freeMains) this.pushFreeMain(view, run);
     for (const lead of view.leads) this.pushLead(view, lead);
     for (const run of view.connections) this.pushConnection(view, run);
@@ -377,16 +404,23 @@ export class PipeOverlayRenderer {
 
   private pushCarrier(
     view: PipeSystemView,
-    x: number,
-    z: number,
+    tile: CarrierTile,
+    tiles: ReadonlyMap<number, CarrierTile>,
     water: FlowMesh,
     sewer: FlowMesh,
-    lines: readonly MainLine[] = NARROW_MAIN_LINES,
-    partner?: { dx: number; dz: number },
   ): void {
+    const { x, z, lines, partner } = tile;
     const [east, west, south, north] = ORTHOGONAL.map(
       ([dx, dz]) => !(partner?.dx === dx && partner.dz === dz) && view.carriesWater(x + dx, z + dz),
     ) as [boolean, boolean, boolean, boolean];
+    const joins = { east, west, south, north };
+    // What carrier lies beyond each arm, and so which lines a branch arm is drawn at.
+    const armLines: ArmLines = {};
+    ORTHOGONAL.forEach(([dx, dz], i) => {
+      const beyond = tiles.get(tileKeyOf(x + dx, z + dz));
+      if (beyond) armLines[(['east', 'west', 'south', 'north'] as const)[i]!] = beyond.lines;
+    });
+    tile.branch = branchArms(joins, lines, armLines);
     const waterRgb = view.wet(x, z) ? WATER : DRY;
     const sewerRgb = view.drained(x, z) ? SEWER : DRY;
     const deep = {
@@ -395,7 +429,7 @@ export class PipeOverlayRenderer {
       south: south && view.onFreeRoad(x, z + 1),
       north: north && view.onFreeRoad(x, z - 1),
     };
-    for (const { flow, strip } of carrierStrips({ east, west, south, north }, lines, deep)) {
+    for (const { flow, strip } of carrierStrips(joins, lines, deep, armLines)) {
       const isWater = flow === 'water';
       this.pushStrip(
         x,
@@ -413,30 +447,7 @@ export class PipeOverlayRenderer {
    * edge — a narrow street beside a wide one, a laid pipe beside a wide main —
    * a short strip across the edge steps each line over to the one it joins.
    */
-  private pushLinks(view: PipeSystemView): void {
-    const linesAt = new Map<
-      number,
-      {
-        x: number;
-        z: number;
-        lines: readonly MainLine[];
-        main: boolean;
-        partner?: { dx: number; dz: number };
-      }
-    >();
-    const keyOf = (x: number, z: number): number => z * 65536 + x;
-    for (const t of view.pipes) {
-      linesAt.set(keyOf(t.x, t.z), { x: t.x, z: t.z, lines: NARROW_MAIN_LINES, main: false });
-    }
-    for (const t of view.mains) {
-      linesAt.set(keyOf(t.x, t.z), {
-        x: t.x,
-        z: t.z,
-        lines: t.lines ?? NARROW_MAIN_LINES,
-        main: true,
-        partner: t.partner,
-      });
-    }
+  private pushLinks(view: PipeSystemView, linesAt: ReadonlyMap<number, CarrierTile>): void {
     const mid = TILE_METERS / 2;
     const half = PIPE_STRIP_WIDTH_M / 2;
     for (const a of linesAt.values()) {
@@ -444,10 +455,13 @@ export class PipeOverlayRenderer {
         [1, 0],
         [0, 1],
       ] as const) {
-        const b = linesAt.get(keyOf(a.x + dx, a.z + dz));
+        const b = linesAt.get(tileKeyOf(a.x + dx, a.z + dz));
         if (!b || sameLines(a.lines, b.lines)) continue;
         // The two halves of a corridor are not joined across the edge they share.
         if (a.partner?.dx === dx && a.partner.dz === dz) continue;
+        // A branch arm is already drawn at the lines of the carrier beyond it.
+        if ((dx === 1 ? a.branch?.east : a.branch?.south) === true) continue;
+        if ((dx === 1 ? b.branch?.west : b.branch?.north) === true) continue;
         const mains = a.main && b.main;
         const waterRgb = view.wet(a.x, a.z) ? WATER : DRY;
         const sewerRgb = view.drained(a.x, a.z) ? SEWER : DRY;

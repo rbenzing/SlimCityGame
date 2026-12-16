@@ -39,11 +39,49 @@ export type Deep = { east?: boolean; west?: boolean; south?: boolean; north?: bo
 
 const FLOWS: readonly MainFlow[] = ['water', 'sewer'];
 
+/** The lines of the carrier beyond each edge, where there is one. */
+export type ArmLines = Partial<Record<keyof Joins, readonly MainLine[]>>;
+
+const DIRECTIONS: ReadonlyArray<keyof Joins> = ['east', 'west', 'south', 'north'];
+
+/**
+ * The arms of a junction (three or more arms) that end on a road crossing
+ * them rather than running through: the stem of a T, and any arm whose
+ * carrier beyond has other lines than the tile's own, as a narrow street has
+ * at a wide road. Such an arm is drawn at the lines of the carrier beyond it
+ * and stops at the crossing road's nearest line of the same flow.
+ */
+export function branchArms(
+  joins: Joins,
+  lines: readonly MainLine[],
+  armLines: ArmLines = {},
+): Joins {
+  const none: Joins = { east: false, west: false, south: false, north: false };
+  const arms = DIRECTIONS.filter((d) => joins[d]);
+  if (arms.length < 3) return none;
+  const axisOf = (d: keyof Joins): 'x' | 'z' => (d === 'east' || d === 'west' ? 'x' : 'z');
+  const count = (axis: 'x' | 'z'): number => arms.filter((d) => axisOf(d) === axis).length;
+  const differs = (d: keyof Joins): boolean => {
+    const beyond = armLines[d];
+    return beyond !== undefined && !sameLines(beyond, lines);
+  };
+  const out = { ...none };
+  for (const d of arms) {
+    const across = arms.filter((o) => axisOf(o) !== axisOf(d));
+    const stem = count(axisOf(d)) === 1 && across.length === 2;
+    // A differing arm ends on the road crossing it only if some arm across it runs through.
+    const crossed = across.some((o) => !differs(o));
+    out[d] = stem || (differs(d) && crossed);
+  }
+  return out;
+}
+
 /** The strips a carrier tile with these `lines` draws, one set for every line. */
 export function carrierStrips(
   joins: Joins,
   lines: readonly MainLine[] = NARROW_MAIN_LINES,
   deep: Deep = {},
+  armLines: ArmLines = {},
 ): FlowStrip[] {
   const mid = TILE_METERS / 2;
   const half = PIPE_STRIP_WIDTH_M / 2;
@@ -52,6 +90,36 @@ export function carrierStrips(
   const onX = joins.east || joins.west;
   const onZ = joins.south || joins.north;
   const arms = [joins.east, joins.west, joins.south, joins.north].filter(Boolean).length;
+
+  if (arms >= 3) {
+    const branch = branchArms(joins, lines, armLines);
+    const end = (d: keyof Joins): number =>
+      d === 'east' || d === 'south' ? TILE_METERS + past(deep[d]) : 0 - past(deep[d]);
+    for (const d of DIRECTIONS) {
+      if (!joins[d]) continue;
+      const alongX = d === 'east' || d === 'west';
+      const side = d === 'east' || d === 'south' ? 1 : -1;
+      for (const { flow, offset } of branch[d] ? (armLines[d] ?? lines) : lines) {
+        // A branch stops on the crossing road's like line nearest its edge; an arm through runs to the middle.
+        let stop = mid;
+        if (branch[d]) {
+          const crossing = lines.filter((l) => l.flow === flow);
+          if (crossing.length > 0) {
+            stop =
+              mid + crossing.reduce((a, b) => (b.offset * side > a.offset * side ? b : a)).offset;
+          }
+        }
+        const [from, to] = side > 0 ? [stop, end(d)] : [end(d), stop];
+        out.push({
+          flow,
+          strip: alongX
+            ? [from, mid + offset - half, to, mid + offset + half]
+            : [mid + offset - half, from, mid + offset + half, to],
+        });
+      }
+    }
+    return out;
+  }
 
   if (arms === 2 && onX && onZ) {
     const sx = joins.east ? 1 : -1;

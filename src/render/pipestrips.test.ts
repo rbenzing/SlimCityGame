@@ -87,18 +87,74 @@ describe('a wide road’s tile', () => {
     }
   });
 
-  it('runs a branch’s lines in to the middle of a junction, past the road it meets', () => {
-    const strips = carrierStrips({ ...none, east: true, west: true, south: true }, AVENUE);
-    const branch = strips.filter((s) => s.strip[3] - s.strip[1] > s.strip[2] - s.strip[0]);
-    // Every line of the branch reaches the tile's middle row.
-    expect(branch.length).toBeGreaterThanOrEqual(AVENUE.length);
-    for (const flow of ['water', 'sewer'] as const) {
-      for (const run of runsOf(strips, flow)) {
-        expect(reachesX(run, 0)).toBe(true);
-        expect(reachesX(run, TILE_METERS)).toBe(true);
-      }
+  /** Whether a point lies on the tile's boundary or inside one of the strips. */
+  const joined = (p: [number, number], strips: Strip[]): boolean => {
+    const eps = 1e-6;
+    if (p.some((v) => v <= eps || v >= TILE_METERS - eps)) return true;
+    return strips.some(
+      (s) => s[0] - eps <= p[0] && p[0] <= s[2] + eps && s[1] - eps <= p[1] && p[1] <= s[3] + eps,
+    );
+  };
+
+  /** The line-end points of a strip that are free: neither on the tile's edge nor on another strip of its flow. */
+  const freeEnds = (strips: FlowStrip[]): Array<[number, number]> => {
+    const free: Array<[number, number]> = [];
+    for (const { flow, strip: s } of strips) {
+      const others = strips.filter((o) => o.flow === flow && o.strip !== s).map((o) => o.strip);
+      const alongX = s[2] - s[0] > s[3] - s[1];
+      const ends: Array<[number, number]> = alongX
+        ? [
+            [s[0], (s[1] + s[3]) / 2],
+            [s[2], (s[1] + s[3]) / 2],
+          ]
+        : [
+            [(s[0] + s[2]) / 2, s[1]],
+            [(s[0] + s[2]) / 2, s[3]],
+          ];
+      for (const e of ends) if (!joined(e, others)) free.push(e);
     }
-    expect(branch.every((s) => s.strip[3] >= mid - 1e-9)).toBe(true);
+    return free;
+  };
+
+  it('ends no line free inside a junction: every line meets the edge or the crossing road’s line', () => {
+    const t = { ...none, east: true, west: true, south: true };
+    const cross = { ...none, east: true, west: true, south: true, north: true };
+    const narrow = { south: NARROW_MAIN_LINES, north: NARROW_MAIN_LINES };
+    for (const [joins, lines, beyond] of [
+      [t, AVENUE, { south: NARROW_MAIN_LINES }],
+      [t, AVENUE, { south: AVENUE }],
+      [t, FOUR_LANE, { south: AVENUE }],
+      [t, NARROW_MAIN_LINES, { south: NARROW_MAIN_LINES }],
+      [cross, AVENUE, narrow],
+      [cross, AVENUE, { south: AVENUE, north: AVENUE }],
+      [cross, NARROW_MAIN_LINES, narrow],
+    ] as const) {
+      const strips = carrierStrips(joins, lines, {}, beyond);
+      expect(freeEnds(strips)).toEqual([]);
+    }
+  });
+
+  it('runs a narrow street’s pair up to the wide road’s nearer like line and stops there', () => {
+    const strips = carrierStrips(
+      { ...none, east: true, west: true, south: true },
+      AVENUE,
+      {},
+      {
+        south: NARROW_MAIN_LINES,
+      },
+    );
+    const stem = strips.filter((s) => s.strip[3] - s.strip[1] > s.strip[2] - s.strip[0]);
+    expect(stem).toHaveLength(2);
+    const water = stem.find((s) => s.flow === 'water')!;
+    const sewer = stem.find((s) => s.flow === 'sewer')!;
+    // The stem lies at the street's own lines, mid -/+ 0.9 m, and ends on the avenue's south water main and sewer.
+    expect((water.strip[0] + water.strip[2]) / 2).toBeCloseTo(mid - 0.9, 9);
+    expect((sewer.strip[0] + sewer.strip[2]) / 2).toBeCloseTo(mid + 0.9, 9);
+    const southWater = AVENUE.filter((l) => l.flow === 'water' && l.offset > 0)[0]!.offset;
+    const southSewer = AVENUE.filter((l) => l.flow === 'sewer' && l.offset > 0)[0]!.offset;
+    expect(water.strip[1]).toBeCloseTo(mid + southWater, 9);
+    expect(sewer.strip[1]).toBeCloseTo(mid + southSewer, 9);
+    expect(water.strip[3]).toBe(TILE_METERS);
   });
 
   it('runs a laid pipe’s arm on to the middle of a road off the grid beside it, whatever its lines', () => {
