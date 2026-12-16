@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.110.1](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.110.0...slimcity-v1.110.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **render:** tram poles, tram arms and signal frames keep casting [R-render-065] ([455f422](https://github.com/rbenzing/SlimCityGame/commit/455f4228dec3ed35f08bf7833fac8228341094a6))
+
+
+### Performance Improvements
+
+* **render:** props, parked cars and road furniture leave the shadow pass [R-render-065] ([bb99907](https://github.com/rbenzing/SlimCityGame/commit/bb99907f2a1ebad0f22df17032bba72872c5cca7))
+* **render:** small casters nobody sees leave the shadow pass [R-render-065] ([6469c2c](https://github.com/rbenzing/SlimCityGame/commit/6469c2ccbd795427770e882772bce5ae20bfa5a7))
+
 ## [1.110.0](https://github.com/rbenzing/SlimCityGame/compare/slimcity-v1.109.9...slimcity-v1.110.0) (2026-12-16)
 
 
